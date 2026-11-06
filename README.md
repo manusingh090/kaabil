@@ -46,6 +46,15 @@ pytest server/tests
 
 API docs are served at `http://localhost:8000/docs` once the API is running.
 
+## Claude Code setup (every member)
+
+There are two instruction files:
+
+- **`CLAUDE.md`** is committed and shared by the whole team. It holds the layout, commands, contracts and architecture rules.
+- **`CLAUDE.local.md`** is gitignored and personal. Create yours once with `cp CLAUDE.local.md.example CLAUDE.local.md` and fill it in.
+
+**Sync rule:** every major or structural change updates `CLAUDE.md` in the same commit, and CI's `claude-md` job enforces this. Run `git pull` before each Claude session, and restart Claude after a pull that changed `CLAUDE.md`. A SessionStart hook warns you when your checkout is behind.
+
 ## Working rules
 
 - `infra/openapi.yaml` is the contract. It is frozen at noon on day 1; changes after that need the integration lead (workstream A).

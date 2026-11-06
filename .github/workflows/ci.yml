@@ -6,6 +6,20 @@ on:
   pull_request:
 
 jobs:
+  claude-md:
+    # Structural changes must update the team CLAUDE.md in the same push/PR (see CLAUDE.md "Keeping this file in sync").
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Structural changes must update CLAUDE.md
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/check-claude-md.sh
+
   server:
     runs-on: ubuntu-latest
     steps:

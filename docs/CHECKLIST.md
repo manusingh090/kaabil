@@ -1,6 +1,6 @@
 # Kaabil PoC checklist
 
-Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-06. Author: manusingh 090.
+Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-07. Author: manusingh 090.
 
 **How to use:** tick `- [x]` when an item meets its definition of done (merged to `main`, CI green, demoed at a checkpoint). Partly finished items stay unticked and carry a *started:* note. Workstreams: **A** backend/platform · **B** Flutter app · **C** voice/devices/messaging/teacher · **D** AI and trust · **E** data/partner portal/field test.
 
@@ -9,7 +9,7 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-06. Author: manusingh 09
 <!-- PROGRESS:START -->
 | Section | Done | Total | |
 |---|---:|---:|---|
-| 0. Planning and repo setup | 14 | 17 | `████████░░` 82% |
+| 0. Planning and repo setup | 17 | 22 | `████████░░` 77% |
 | 1. Pre-work (Day 0: accounts and paperwork, no code) | 0 | 25 | `░░░░░░░░░░` 0% |
 | 2. Workstream A: Backend and platform | 4 | 37 | `█░░░░░░░░░` 11% |
 | 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
@@ -20,7 +20,7 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-06. Author: manusingh 09
 | 8. Demo readiness (8-minute story) | 1 | 13 | `█░░░░░░░░░` 8% |
 | 9. Verification (plan section 12) | 0 | 13 | `░░░░░░░░░░` 0% |
 | 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
-| **Overall** | **26** | **223** | **12%** |
+| **Overall** | **29** | **228** | **13%** |
 <!-- PROGRESS:END -->
 
 ---
@@ -41,6 +41,11 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-06. Author: manusingh 09
 - [x] Web platform folder generated for `partner_web/`
 - [x] `flutter analyze` clean and widget tests passing for `app/` and `partner_web/`; `dart analyze` clean for `kaabil_core`
 - [x] Server tests passing locally (`/health`, all 19 routers registered)
+- [x] Team `CLAUDE.md` (shared, committed): layout, commands, architecture rules, contracts, sync rule, change log
+- [x] `CLAUDE.local.md.example` template for personal instructions; `CLAUDE.local.md` gitignored
+- [x] CI `claude-md` job: structural changes fail without a `CLAUDE.md` update (`[skip claude-md]` escape hatch)
+- [ ] SessionStart sync hook registered in `.claude/settings.json` (*started:* `.claude/hooks/claude-md-sync-check.sh` written; settings file still to add)
+- [ ] Every member has created their own `CLAUDE.local.md` (1 of 5: manusingh 090)
 - [ ] Teammates added as GitHub collaborators
 - [ ] Branch protection on `main` (require passing CI)
 - [ ] Owners assigned to workstreams A–E

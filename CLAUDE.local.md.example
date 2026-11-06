@@ -1,0 +1,31 @@
+# Personal Claude instructions (template)
+
+Copy this file to `CLAUDE.local.md` (gitignored) and fill it in:
+
+    cp CLAUDE.local.md.example CLAUDE.local.md
+
+Claude loads it after the team `CLAUDE.md`. Use it only for things about YOU. Project facts belong in `CLAUDE.md`,
+and if you find yourself writing one here, put it in the team file through a commit instead.
+
+## Me
+
+- Name / git author: <your name as it should appear on commits>
+- GitHub username: <username>
+- Workstream I own: <A | B | C | D | E>
+- Workstream I help on: <optional>
+
+## Git
+
+- Commit author name: <exact name>. Set it with `git config user.name "<name>"` in this repo.
+- Co-author / attribution lines on commits and PRs: <e.g. "none">
+
+## My machine
+
+- OS / shell: <e.g. Windows 11 + PowerShell, macOS + zsh>
+- Flutter SDK path: <e.g. C:\src\flutter>
+- Test phone(s): <e.g. 2 GB Android 8, device id ...>
+- Local quirks: <e.g. Android cmdline-tools missing, use emulator X>
+
+## Preferences
+
+- <how you like Claude to work: explain before editing, run tests after every change, language for explanations, ...>
