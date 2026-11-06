@@ -1,0 +1,360 @@
+# Kaabil PoC checklist
+
+Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-06. Author: manusingh 090.
+
+**How to use:** tick `- [x]` when an item meets its definition of done (merged to `main`, CI green, demoed at a checkpoint). Partly finished items stay unticked and carry a *started:* note. Workstreams: **A** backend/platform · **B** Flutter app · **C** voice/devices/messaging/teacher · **D** AI and trust · **E** data/partner portal/field test.
+
+## Progress
+
+<!-- PROGRESS:START -->
+| Section | Done | Total | |
+|---|---:|---:|---|
+| 0. Planning and repo setup | 14 | 17 | `████████░░` 82% |
+| 1. Pre-work (Day 0: accounts and paperwork, no code) | 0 | 25 | `░░░░░░░░░░` 0% |
+| 2. Workstream A: Backend and platform | 4 | 37 | `█░░░░░░░░░` 11% |
+| 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
+| 4. Workstream C: Voice, devices, messaging, teacher mode | 0 | 29 | `░░░░░░░░░░` 0% |
+| 5. Workstream D: AI and trust | 2 | 29 | `█░░░░░░░░░` 7% |
+| 6. Workstream E: Data, partner portal, field test | 1 | 26 | `░░░░░░░░░░` 4% |
+| 7. Data collection (plan section 7) | 1 | 2 | `█████░░░░░` 50% |
+| 8. Demo readiness (8-minute story) | 1 | 13 | `█░░░░░░░░░` 8% |
+| 9. Verification (plan section 12) | 0 | 13 | `░░░░░░░░░░` 0% |
+| 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
+| **Overall** | **26** | **223** | **12%** |
+<!-- PROGRESS:END -->
+
+---
+
+## 0. Planning and repo setup
+
+- [x] Plan reviewed and revised to v2 (`Kaabil_PoC_Plan_v2.pdf`)
+- [x] Monorepo created with the v2 layout (`packages/kaabil_core`, `app`, `partner_web`, `server`, `rules`, `data`, `infra`, `docs`)
+- [x] Git initialised on `main`, author set to manusingh 090
+- [x] GitHub repo `manusingh090/kaabil` created (private) and pushed
+- [x] Apache 2.0 `LICENSE` (Copyright 2026 manusingh 090)
+- [x] `README.md` first draft: modules, layout, setup, working rules
+- [x] `.gitignore`, `.gitattributes` (LF), `.editorconfig`
+- [x] CI workflow written (`.github/workflows/ci.yml`: server pytest, kaabil_core analyze/test, Flutter analyze for app and partner_web)
+- [x] CI confirmed green on GitHub Actions (runs for `507ac36`, `6c61f41`, `168536e` all passed)
+- [x] Flutter SDK 3.47.9 installed on manusingh 090's laptop (`C:\src\flutter`, on PATH)
+- [x] Android platform folder generated for `app/` (org `in.kaabil`)
+- [x] Web platform folder generated for `partner_web/`
+- [x] `flutter analyze` clean and widget tests passing for `app/` and `partner_web/`; `dart analyze` clean for `kaabil_core`
+- [x] Server tests passing locally (`/health`, all 19 routers registered)
+- [ ] Teammates added as GitHub collaborators
+- [ ] Branch protection on `main` (require passing CI)
+- [ ] Owners assigned to workstreams A–E
+
+## 1. Pre-work (Day 0: accounts and paperwork, no code)
+
+Every item needs a yes/no answer by the evening before day 1.
+
+- [ ] Groq API key created
+  - [ ] Free-tier limits confirmed for the chosen LLM
+  - [ ] Free-tier limits confirmed for the Whisper speech-to-text model
+  - [ ] Second Groq key as a rate-limit backup
+- [ ] BHASHINI (ULCA) registration done and a test ASR call works
+- [ ] Supabase project created
+  - [ ] Phone auth enabled
+  - [ ] Test phone numbers return `123456`
+  - [ ] pgvector extension enabled
+  - [ ] Storage buckets for audio and photos
+- [ ] Razorpay test account (Payment Gateway) with test keys
+- [ ] RazorpayX test mode for payouts: **yes / no** (if no, the mock payout provider is the plan of record)
+- [ ] Meta WhatsApp Cloud API test number
+  - [ ] Demo mentor's phone added as one of the 5 allowed recipients
+  - [ ] Webhook verify token chosen
+- [ ] Exotel or Twilio trial, with demo phones verified as recipients
+- [ ] Test phones
+  - [ ] 2 GB Android 8 phone in developer mode
+  - [ ] Android 11+ phone in developer mode
+- [ ] Field test site (school or NGO) confirmed
+- [ ] Written consent from parents and the school for 6 to 8 students (voice recording and data use)
+- [ ] Flutter toolchain on all 5 laptops (1 of 5 done: manusingh 090)
+  - [ ] Android SDK command-line tools installed (missing on manusingh 090's laptop)
+  - [ ] Android licences accepted (`flutter doctor --android-licenses`)
+- [ ] Hosting picked: Oracle free tier VM (4 GB+ RAM) or team laptop + Cloudflare Tunnel
+
+---
+
+## 2. Workstream A: Backend and platform
+
+### Day 1: Foundations
+- [x] Monorepo and CI files
+- [ ] Supabase schema migrated (all tables in section 4 of the plan)
+  - [ ] users, schools, classes, enrolments, consents, skills, profiles
+  - [ ] careers, courses, exams, schemes, plans
+  - [ ] missions, mission_attempts, credentials
+  - [ ] mentors, threads, messages, listings, applications, nominations
+  - [ ] modules, lessons, purchases, wallet_ledger, events, audit_log
+- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* skeleton with `/health` and bearer auth only)
+- [ ] Prism mock server live from `openapi.yaml`
+- [ ] Auth: `POST /auth/otp`, `POST /auth/verify` through Supabase (test numbers return `123456`)
+- [ ] Consent: `POST /consent`, `GET /consent`
+- [ ] Uploads: `POST /uploads/sign` (signed Storage URLs)
+- [x] FastAPI app skeleton: `/health`, 19 routers registered, `app/config.py` settings
+- [x] `infra/.env.example` lists every key
+- [x] `server/Dockerfile` and `infra/docker-compose.yml` (api + Metabase)
+- [ ] Metabase image pinned to an exact tag
+
+### Day 2: P0 core
+- [ ] `POST /sync/events`: batch upsert by event UUID (idempotent)
+- [ ] `GET /content-pack?since=`: zip delta of careers, courses, exams, schemes, skills, prompts
+- [ ] Missions API: `GET/POST /missions`, `POST /missions/{id}/attempts`, `POST /attempts/{id}/approve`
+- [ ] Listings and applications: `GET/POST /listings`, `POST /applications`, `GET /me/applications`
+- [ ] Wallet API: `GET /wallet`
+
+### Day 3: P0 complete, P1 start
+- [ ] Credentials: `POST /credentials/issue`, `GET /credentials/verify/{id}`, `GET /me/credentials`
+- [ ] Mentors and threads: `POST /mentors/invite`, `POST /mentors/verify`, `GET/POST /threads/{id}/messages`
+- [ ] `payments.py`: Razorpay checkout order creation
+- [ ] `POST /webhooks/razorpay` updates `purchases` (signature verified)
+- [ ] `POST /wallet/payout` via RazorpayX test mode or mock provider
+- [ ] `demo_reset --beat N` resets every demo beat (*started:* CLI stub only)
+
+### Day 4: P1 complete
+- [ ] Beckn adapter: `POST /beckn/search`, `POST /beckn/on_search`
+- [ ] Admin review queue: `GET /admin/review-queue`, `POST /admin/review/{id}`
+- [ ] Metabase district dashboard: students onboarded, scholarships found, applications, missions, money unlocked
+- [ ] Deployed to VM + Cloudflare Tunnel (public HTTPS for webhooks)
+
+### Day 5: Harden and ship
+- [ ] Secrets only in `.env` (none in repo or APK)
+- [ ] PII stripped before every LLM call
+- [ ] Audit log written for sensitive actions
+- [ ] Test: no student-token response contains `mentors.phone_enc`
+- [ ] Final deploy
+- [ ] README final, with 5-command setup
+
+---
+
+## 3. Workstream B: Flutter app
+
+### Day 1: Foundations
+- [x] `packages/kaabil_core` created (pure Dart, `rules.dart` interface)
+- [ ] Dart API client generated from `openapi.yaml` into `kaabil_core`
+- [x] App shell with Material 3 theme
+- [x] 3-button home: Know me, Plan my path, Find money (*buttons do nothing yet*)
+- [ ] go_router routes and Riverpod state set up
+- [ ] i18n: Hindi, Marathi, English strings
+- [ ] Drift tables (SQLCipher) for every table marked * in the data model
+- [ ] Runs on the 2 GB phone against the Prism mock
+
+### Day 2: P0 core
+- [ ] Kahani flow (voice stories → transcript → profile)
+- [ ] Kaabil Card: 5 skills, each with the student's own quote
+- [ ] Haq screens: eligible / maybe / no, reasons, documents, deadline, source link
+- [ ] "Maybe" asks the single `ask_fact` question and re-evaluates
+- [ ] Outbox table + workmanager sync to cloud
+- [ ] Sync on connectivity regain + "Sync now" button
+
+### Day 3: P0 complete
+- [ ] Career GPS: 3 fits + 2 wildcards compared on time, cost, income, odds
+- [ ] Plan screens: weekly plan with real courses and exam dates
+- [ ] Mission capture offline (photo + voice in airplane mode)
+- [ ] Credential card with QR code
+- [ ] Mentor threads UI (voice messages, teacher-visible)
+
+### Day 4: P1
+- [ ] Wallet and learning credits screen
+- [ ] Listings browse and apply flow
+- [ ] Exam countdowns and plan progress tracking
+- [ ] Performance pass on 2 GB phone: cold start < 5 s, memory < 300 MB
+
+### Day 5
+- [ ] Bug fixes from field test
+- [ ] Signed release APK (student + teacher modes)
+
+---
+
+## 4. Workstream C: Voice, devices, messaging, teacher mode
+
+### Day 1: Foundations
+- [ ] vosk_flutter with Hindi (~42 MB) and Indian English (~36 MB) models transcribing on device
+- [ ] Model download/packaging script (models stay out of git)
+- [ ] BHASHINI ASR service working (`services/bhashini.py`)
+- [ ] BHASHINI TTS service working
+- [ ] Audio chunker: split on silence into chunks of 30 s or less
+- [ ] `POST /speech/asr`, `POST /speech/tts`
+
+### Day 2: P0 core
+- [ ] Audio prompts recorded in Hindi and Marathi
+- [ ] Confirm-back UI with tap alternatives
+- [ ] Voice wired into Kahani
+- [ ] Groq Whisper fallback (`services/asr_fallback.py`)
+
+### Day 3: Hub and teacher mode
+- [ ] Hub server: shelf on port 8787 inside an Android foreground service
+- [ ] nsd discovery (`_kaabil._tcp`), no hard-coded IP
+- [ ] Student HTTP client bound to the Wi-Fi network
+- [ ] Two phones syncing via hub on Android 8
+- [ ] Two phones syncing via hub on Android 11+
+- [ ] Hub forwards outbox to cloud when online
+- [ ] Teacher mode: roster
+- [ ] Teacher mode: talent flags
+- [ ] Teacher mode: nominate (`POST /nominations`)
+- [ ] Teacher mode: shared device PIN switch
+- [ ] `GET /teacher/class`, `GET /teacher/flags`
+
+### Day 4: P1
+- [ ] WhatsApp bridge: `GET/POST /webhooks/whatsapp`, mentor-first join code flow
+- [ ] Inbound voice notes downloaded into Storage and shown in the right thread
+- [ ] `hello_world` template ping outside the 24 h window
+- [ ] SMS reminders (Exotel or Twilio trial)
+- [ ] Missed call reminders
+- [ ] Teacher lesson recording screen
+
+### Day 5
+- [ ] Voice fixes from field test
+- [ ] Marathi polish
+
+---
+
+## 5. Workstream D: AI and trust
+
+### Day 1: Foundations
+- [ ] `services/llm.py: complete_json(task, prompt, schema)` calling Groq, validated JSON (*started:* signature stub)
+- [ ] LLM cache keyed by `sha256(task + prompt)`
+- [x] Profile prompt v1 written (`server/app/prompts/profile.txt`)
+- [ ] Career embeddings (bge-m3) precomputed by script
+- [x] Rule evaluator spec written (`rules/SPEC.md`)
+
+### Day 2: P0 core
+- [ ] `POST /profile/extract` live, plus `GET/PUT /profile/me`
+- [ ] Profile validator: quotes are transcript substrings, ids exist
+- [ ] Profile embedding computed once on save
+- [ ] Offline skill tagger (dictionary match on transcript)
+- [ ] Career scoring: 0.40 cosine + 0.25 demand + 0.20 reach + 0.15 wage
+- [ ] `reach()` and wildcard selection as defined in the plan
+- [ ] `GET /careers/recommend`
+- [ ] Plan builder: `POST /plan`
+- [ ] Python evaluator (`services/rules.py`) implemented
+- [ ] Dart evaluator (`kaabil_core/lib/rules.dart`) implemented (*started:* interface and types only)
+- [ ] `POST /eligibility/check` with `ask_fact`
+- [ ] Both evaluators pass 60 of 60 (40 gold profiles + 20 maybe cases)
+
+### Day 3: P0 complete
+- [ ] VC issue and verify (`services/vc.py`, PyNaCl Ed25519)
+- [ ] Future Self: `POST /future-self/ask` with retrieval
+- [ ] Grounding validator: drop uncited sentences; fallback line if nothing survives
+- [ ] Mission AI photo check
+
+### Day 4: P1
+- [ ] Teacher module processing: micro lessons
+- [ ] Teacher module processing: quiz
+- [ ] Teacher module processing: Marathi translation
+- [ ] `POST /modules`, `POST /modules/{id}/process`, `POST /modules/{id}/buy`
+- [ ] LLM response caching in place for all tasks
+- [ ] Cached demo answers for every LLM/ASR demo beat
+- [ ] Prerecorded offline Future Self answers for the top 20 careers
+
+### Day 5
+- [ ] Prompt fixes from field test
+
+---
+
+## 6. Workstream E: Data, partner portal, field test
+
+### Day 1
+- [ ] 15 scheme rules (*started:* 1 of 30, NMMSS)
+- [ ] 20 gold profiles
+- [ ] 80 careers
+- [ ] Skill dictionary v1
+- [ ] LLM-assisted extraction script running
+
+### Day 2
+- [ ] 30 scheme rules, each checked against its official notice
+- [ ] 40 gold profiles + 20 "maybe" cases
+- [ ] 150 careers (at least 50 vocational or non-STEM)
+- [ ] 300 courses, 20 exams
+- [ ] Seed script for demo users
+- [x] Partner portal skeleton (Flutter web shell on `kaabil_core`)
+
+### Day 3
+- [ ] Partner portal: log in as panchayat, NGO, employer
+- [ ] Partner portal: post missions
+- [ ] Partner portal: post listings (apprenticeships, internships, jobs)
+- [ ] 8 pm internal demo 1 of the full P0 path
+- [ ] P1 cut order applied if P0 is not solid
+
+### Day 4
+- [ ] Field test with 6 to 8 consented students and 2 teachers
+  - [ ] Baseline survey
+  - [ ] Time to first profile measured
+- [ ] Field test data loaded into the dashboard
+- [ ] Feature freeze at the 8 pm checkpoint
+
+### Day 5
+- [ ] Field test report (`docs/field_test_results.md`) with real baseline numbers
+- [ ] Pitch deck with real numbers
+- [ ] Full 8-minute demo run at noon (stopwatch)
+- [ ] Full 8-minute demo run at 4 pm (stopwatch)
+- [ ] 3-minute backup demo video recorded
+
+---
+
+## 7. Data collection (plan section 7)
+
+| Dataset | Target | Done | File |
+|---|---|---|---|
+| Schemes and scholarships | 30 | 1 | `data/schemes.json` |
+| Careers | 150 (50+ vocational) | 0 | `data/careers.csv` (headers only) |
+| Courses | 300 | 0 | `data/courses.csv` (headers only) |
+| Exams | 20 | 0 | `data/exams.csv` (headers only) |
+| Apprenticeship listings (Pune) | 30 | 0 | `data/listings_seed.csv` (headers only) |
+| Skill dictionary | 300 terms | 0 | `data/skills_dictionary.csv` (headers only) |
+| Mission templates | 5 | 0 | `data/missions.json` |
+| Gold eligibility profiles | 40 | 0 | `data/gold_profiles.json` |
+| "Maybe" cases | 20 | 0 | `data/maybe_cases.json` |
+| Demo users | 1 district, 3 schools, 6 classes, 60 students, 4 teachers, 5 mentors, 3 partners | 0 | seed script |
+
+- [x] Data files created with the agreed columns
+- [ ] Every scheme has `source_url` and `last_checked` (*NMMSS `source_url` is still a TODO*)
+
+---
+
+## 8. Demo readiness (8-minute story)
+
+- [x] Demo script outline (`docs/demo_script.md`)
+- [ ] Beat 1, Know me: 3 min Hindi voice → Kaabil Card with 5 quoted skills
+- [ ] Beat 2, Future Self: voice question → grounded Hindi answer
+- [ ] Beat 3, Plan my path: 3 fits + 2 wildcards → weekly plan
+- [ ] Beat 4, Find money: eligible schemes + one "maybe" flips + SMS reminder
+- [ ] Beat 5, Gaon Mission: posted from laptop, captured offline in airplane mode
+- [ ] Beat 6, Classroom sync: hotspot hub sync, teacher approves
+- [ ] Beat 7, Proof of Skill: QR credential verified on laptop, payout shown
+- [ ] Beat 8, Door Opener: WhatsApp voice note appears in thread
+- [ ] Beat 9, Teacher earns: lesson → micro lessons + quiz + Marathi, bought at Rs 19
+- [ ] Beat 10, District dashboard
+- [ ] `demo_reset --beat N` works for every beat
+- [ ] Cached fallback answer for every LLM/ASR beat (used if live call takes > 6 s)
+
+---
+
+## 9. Verification (plan section 12)
+
+- [ ] Rules: 60 of 60 in pytest and `dart test`, every `ask_fact` matches
+- [ ] API: every router covered with a seeded DB *(started: `/health` and router registration only)*
+- [ ] API: contract tests compare responses to the OpenAPI schema
+- [ ] Grounding: 20 Future Self questions, all surviving sentences cite retrieved ids
+- [ ] Voice: WER logged for Vosk, BHASHINI, Whisper (20 Hindi + 10 Marathi sentences + one 5-min lesson)
+- [ ] Offline + hub: airplane-mode flow syncs via hub, no duplicate events in Postgres (Android 8 and 11+)
+- [ ] Credentials: valid, then invalid after one character changes
+- [ ] Payments: Razorpay test webhook updates `purchases`
+- [ ] Payouts: `wallet_ledger` written with the right provider
+- [ ] Messaging: WhatsApp test voice note lands in the right thread
+- [ ] Performance: cold start < 5 s, Career GPS < 4 s online, memory < 300 MB on 2 GB phone
+- [ ] Usability: 70% of field-test students finish a profile in 3 minutes unaided
+- [ ] End to end: 8-minute demo run twice on day 5, including one `demo_reset` recovery
+
+---
+
+## 10. Deliverables (end of day 5)
+
+- [ ] Signed APK (student + teacher modes)
+- [ ] Partner portal URL
+- [ ] Public GitHub repo, Apache 2.0, README with 5-command setup, OpenAPI docs at `/docs`, `rules/SPEC.md` *(started: repo exists but is private; license, draft README and SPEC done)*
+- [ ] District dashboard (Metabase) with seeded and field-test data
+- [ ] 3-minute backup demo video
+- [ ] Field test report with real baseline numbers
+- [ ] Pitch deck
