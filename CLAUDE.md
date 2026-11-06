@@ -48,7 +48,7 @@ server/                FastAPI: app/routers (19), app/services, app/workers, app
 rules/                 SPEC.md for the three-valued evaluator + test_vectors/
 data/                  schemes.json, careers/courses/exams/listings/skills CSVs, gold_profiles, maybe_cases, missions
 infra/                 docker-compose.yml, openapi.yaml (THE contract), .env.example, supabase/migrations, metabase
-docs/                  CHECKLIST.md, architecture, api, demo_script, field_test_results
+docs/                  CHECKLIST.md, architecture, api, demo_script, field_test_results, ai_voice_plan
 ```
 
 ## Commands
@@ -74,6 +74,14 @@ CI (`.github/workflows/ci.yml`) runs all of the above checks plus the `claude-md
 - **Hotspot hub:** discover it via nsd (`_kaabil._tcp`) only, and never hard-code an IP. Run it as a foreground service. Bind the student client to the Wi-Fi network.
 - **Embeddings:** career vectors are precomputed and profile vectors are computed once on save. Never embed at request time.
 - **Payments:** go through `payments.py` only. Use test modes only. `PAYOUT_PROVIDER` is `mock` unless RazorpayX is confirmed.
+
+## AI and voice (see `docs/ai_voice_plan.md`)
+
+- **Demo languages:** Hindi and English only.
+- **The phone sends audio, the server sends text back.** The server does speech-to-text with faster-whisper running inside it. Pick the speech provider with `ASR_PROVIDER` (`local | groq | bhashini`, default `local`), plus `ASR_MODEL` and `ASR_DEVICE`.
+- **The AI provider is swappable** with `LLM_PROVIDER` (`local | groq | fake`) and `LLM_BASE_URL` for a local Ollama or vLLM server. It always goes through `llm.py`. Tests use `fake`.
+- **The phone speaks replies** with its own TTS (`flutter_tts`). Only the first Kahani welcome question is pre-recorded.
+- **Kahani questions adapt to each student** through `POST /kahani/next`. When offline, the app uses a backup question bank, saves the audio to the outbox, and sends it on reconnect.
 
 ## Contracts and conventions
 
@@ -106,3 +114,4 @@ When an item in `docs/CHECKLIST.md` meets its definition of done (merged, CI gre
 ## Change log
 
 - 2026-11-07: Created. Two-file CLAUDE.md scheme, sync rule, SessionStart sync hook, CI `claude-md` check. Layout matches plan v2; Android and web platform folders generated.
+- 2026-11-07: AI and voice plan (`docs/ai_voice_plan.md`). Added `POST /kahani/next` to `infra/openapi.yaml`, and `ASR_PROVIDER`/`ASR_MODEL`/`ASR_DEVICE`/`LLM_PROVIDER`/`LLM_BASE_URL` to `infra/.env.example`. Added the "AI and voice" section.
