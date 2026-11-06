@@ -30,7 +30,81 @@ paths:
                   status:
                     type: string
                     example: ok
+  /kahani/next:
+    post:
+      tags: [profile]
+      summary: Next adaptive Kahani question
+      description: >
+        Takes the student's latest answer (audio or text) and the conversation so far.
+        Returns the next question as text (the phone speaks it), what is known so far,
+        and whether the story is complete enough to build the Kaabil Card.
+        See docs/ai_voice_plan.md.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/KahaniNextRequest"
+      responses:
+        "200":
+          description: Next question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KahaniNextResponse"
 components:
+  schemas:
+    KahaniTurn:
+      type: object
+      required: [question, answer]
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+          description: Transcript of the student's answer
+    KahaniNextRequest:
+      type: object
+      required: [lang, history]
+      properties:
+        lang:
+          type: string
+          enum: [hi, en]
+        audio:
+          type: string
+          format: binary
+          description: Latest answer as audio. Send this or answer_text.
+        answer_text:
+          type: string
+          description: Latest answer as text, if already transcribed.
+        history:
+          type: string
+          description: JSON array of KahaniTurn for the conversation so far.
+    KahaniNextResponse:
+      type: object
+      required: [transcript, done, known, missing_topics]
+      properties:
+        transcript:
+          type: string
+          description: Server transcript of the latest answer
+        question:
+          type: [string, "null"]
+          description: Next question in the student's language; null when done
+        topic:
+          type: string
+          enum: [interests, strengths, subjects, family_work, place, hopes]
+          description: Checklist topic the next question is aimed at
+        done:
+          type: boolean
+          description: True when enough is known to build the Kaabil Card
+        known:
+          type: object
+          additionalProperties: true
+          description: Facts and skills gathered so far
+        missing_topics:
+          type: array
+          items:
+            type: string
   securitySchemes:
     bearer:
       type: http
