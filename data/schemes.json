@@ -1,0 +1,69 @@
+[
+  {
+    "id": "nmmss",
+    "name": "National Means-cum-Merit Scholarship",
+    "benefit_inr": 12000,
+    "rule": {
+      "and": [
+        {
+          "in": [
+            {
+              "var": "class"
+            },
+            [
+              9,
+              10,
+              11,
+              12
+            ]
+          ]
+        },
+        {
+          "in": [
+            {
+              "var": "school_type"
+            },
+            [
+              "government",
+              "aided",
+              "local_body"
+            ]
+          ]
+        },
+        {
+          "<=": [
+            {
+              "var": "family_income"
+            },
+            350000
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "nmms_exam_passed"
+            },
+            true
+          ]
+        }
+      ]
+    },
+    "facts_needed": [
+      "class",
+      "school_type",
+      "family_income",
+      "nmms_exam_passed"
+    ],
+    "documents": [
+      "income_certificate",
+      "school_bonafide",
+      "aadhaar",
+      "bank_account"
+    ],
+    "deadline": null,
+    "apply_url": "https://scholarships.gov.in",
+    "source_url": "TODO: official notice URL",
+    "last_checked": "2026-11-06",
+    "version": 1
+  }
+]

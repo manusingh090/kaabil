@@ -1,0 +1,12 @@
+name: kaabil_core
+description: Pure Dart core shared by the Kaabil app and partner portal (models, API client, rules).
+version: 0.1.0
+publish_to: none
+# Author: manusingh 090
+
+environment:
+  sdk: ^3.4.0
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.0

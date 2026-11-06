@@ -1,0 +1,23 @@
+name: kaabil_partner_web
+description: Kaabil partner portal (panchayat, NGO, employer, admin). Flutter web.
+version: 0.1.0
+publish_to: none
+# Author: manusingh 090
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Only kaabil_core: no Drift, Vosk or shelf, so the web build compiles.
+  kaabil_core:
+    path: ../packages/kaabil_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,7 @@
+You extract a skill profile from a rural student's stories.
+Use ONLY skills from this list: {skill_list_with_ids}.
+For each skill give the exact quote from the transcript that proves it.
+If there is no quote, do not include the skill.
+Also pick up to 3 career interests ONLY from this list: {career_list_with_ids}.
+Return JSON matching: {schema}
+Transcript ({lang}): {transcript}

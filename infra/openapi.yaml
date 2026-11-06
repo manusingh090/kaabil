@@ -1,0 +1,38 @@
+# Kaabil API contract. Frozen at noon on day 1; served by a Prism mock for parallel work:
+#   npx @stoplight/prism-cli mock infra/openapi.yaml
+# Endpoint list: Kaabil_PoC_Plan_v2.pdf section 5.
+openapi: 3.1.0
+info:
+  title: Kaabil API
+  version: 0.1.0
+  contact:
+    name: manusingh 090
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://localhost:8000
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      tags: [meta]
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
