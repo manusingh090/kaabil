@@ -73,6 +73,7 @@ Supporting platform pieces: offline outbox sync, a teacher-phone hotspot hub, co
 - **Repo tooling:** CI (server tests, Dart/Flutter analyze and tests, the `claude-md` check), the two-file CLAUDE.md scheme, and a checklist with a progress table.
 
 **Written but never run against the live service** (each is a *started* item in the checklist):
+- Setup for a real AI machine is in `docs/ai_setup.md` (Ollama + faster-whisper + bge-m3). `python -m scripts.ai_smoke_test` checks the whole AI chain against a running server and reports whether the real AI or a fallback answered. It passes in fake mode.
 - faster-whisper on real audio, a real local LLM (Ollama or vLLM), and Groq (LLM and Whisper).
 - BHASHINI ASR, TTS and translation. This is the riskiest, because it was written from the public ULCA API description.
 - Supabase OTP and Storage, and Razorpay orders.
@@ -82,7 +83,7 @@ Supporting platform pieces: offline outbox sync, a teacher-phone hotspot hub, co
 - In the app: Drift/SQLCipher (the cache and outbox use `shared_preferences` today), the hotspot hub, Vosk on the phone, the offline Kahani content pack, and the Openings, teacher modules and mentor screens.
 - The Dart rules evaluator.
 - The Metabase dashboards. In the portal, partner photo viewing and closing missions have no endpoint yet.
-- Real data in `data/`: only NMMSS exists. Careers, courses, skills and the gold test profiles are empty, so Career GPS returns nothing and no credentials are issued in the demo until workstream E fills them in.
+- Full real data in `data/`. Starter data exists (41 skills, 16 careers, 10 ITI courses, 1 exam), so Career GPS and the Kaabil Card work. **The wages, costs and demand levels in `careers.csv` are rough estimates** that workstream E must check against official sources. Schemes (only NMMSS) and the gold test profiles are still missing.
 - Splitting audio into 30-second chunks, and the image-based mission photo check (a rule-based check stands in for now).
 - The SessionStart hook registration (`.claude/settings.json` does not exist yet; see section 4).
 
@@ -201,7 +202,7 @@ server/                 FastAPI backend. Design: docs/server-design.md
   app/services/         business logic (see "Service map" below)
   app/prompts/          profile.txt, future_self.txt, kahani_next.txt, lessons.txt, kahani_questions.json (all shipped
                         in content packs)
-  scripts/              seed.py, demo_reset.py, export_openapi.py, gen_schema_sql.py
+  scripts/              seed.py, demo_reset.py, export_openapi.py, gen_schema_sql.py, ai_smoke_test.py
   tests/                conftest.py (fixtures + synthetic catalog), test_rules, test_units, test_auth_profile,
                         test_missions_sync, test_connect_commerce, test_kahani, test_health
 
@@ -210,7 +211,7 @@ data/                   schemes.json, careers.csv, courses.csv, exams.csv, listi
                         gold_profiles.json, maybe_cases.json, missions.json, common_careers.json
 infra/                  openapi.yaml (GENERATED contract), supabase/migrations/0001_init.sql (GENERATED),
                         docker-compose.yml (api + metabase), .env.example, metabase/dashboards/
-docs/                   CHECKLIST.md, server-design.md, ai_voice_plan.md, api.md, architecture.md, demo_script.md,
+docs/                   CHECKLIST.md, server-design.md, ai_voice_plan.md, ai_setup.md, api.md, architecture.md, demo_script.md,
                         field_test_results.md
 ```
 
@@ -608,6 +609,11 @@ Newest first.
   - Offline: cached GETs (`OfflineClient`) and a persistent outbox (mission attempts with uploads, `profile.facts_updated`, `application.created`, teacher reviews).
   - `kaabil_core`: student models (`student.dart`), app API methods (multipart Kahani and ASR, signed uploads with the dev-storage host rewrite, sync, plan, wallet, teacher review, download); `Attempt` gained `missionId` and `photoKeys`.
   - `app` now needs Dart ^3.8; added the web platform and Android permissions. 9 app tests.
+- 2026-11-07: Starter data and AI setup (JagdeepSingh13):
+  - `data/`: 41 skills (Hindi, English and Hinglish synonyms), 16 careers (wages, costs and demand are rough estimates to verify), 10 ITI courses, 1 exam, `common_careers.json`.
+  - `docs/ai_setup.md`: how to run Ollama, faster-whisper and bge-m3 on a GPU machine.
+  - `scripts/ai_smoke_test.py`: end-to-end check of speech, Kahani, Kaabil Card, careers and Future Self.
+  - Future Self template no longer prints "None hours" when a course has no hours.
 
 - 2026-11-07: Partner types:
   - `users.partner_type` (panchayat, ngo, employer) plus server-defined capabilities (`app/core/roles.py`), returned in `UserOut.capabilities` and enforced by `require_capability`. A panchayat cannot post openings; an employer cannot post missions.

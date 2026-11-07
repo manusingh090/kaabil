@@ -147,14 +147,14 @@ Every item needs a yes/no answer by the evening before day 1.
 
 ### Day 2: P0 core
 - [ ] Kahani flow (voice stories → transcript → profile) (*started:* screen done and checked live with typed answers through `/kahani/next` and `/profile/extract`; recorded-voice path not yet run against real ASR)
-- [ ] Kaabil Card: 5 skills, each with the student's own quote (*started:* card built (tap a skill to see its quote, remove it, WhatsApp share, QR); shows no skills until `data/skills_dictionary.csv` is filled)
+- [ ] Kaabil Card: 5 skills, each with the student's own quote (*started:* card built (tap a skill to see its quote, remove it, WhatsApp share, QR); starter skills now in `data/`; not yet checked live with them)
 - [x] Haq screens: eligible / maybe / no, reasons, documents, deadline, source link
 - [x] "Maybe" asks the single `ask_fact` question and re-evaluates (tap, type or voice; answer saved via `profile.facts_updated`)
 - [ ] Outbox table + workmanager sync to cloud (*started:* persistent outbox with client UUIDs in `shared_preferences`; Drift table and workmanager pending)
 - [x] Sync on connectivity regain + "Sync now" button
 
 ### Day 3: P0 complete
-- [ ] Career GPS: 3 fits + 2 wildcards compared on time, cost, income, odds (*started:* screen built; empty until `data/careers.csv` is filled)
+- [ ] Career GPS: 3 fits + 2 wildcards compared on time, cost, income, odds (*started:* screen built; starter careers now in `data/`, not yet checked live with them)
 - [ ] Plan screens: weekly plan with real courses and exam dates (*started:* timeline with tickable tasks and exam milestones built; needs course and exam data)
 - [ ] Mission capture offline (photo + voice in airplane mode) (*started:* photos + voice note + text queued in the outbox and uploaded on reconnect (unit-tested); not yet tried in airplane mode on a phone)
 - [ ] Credential card with QR code (*started:* Wallet and Kaabil Card show a QR of `verify_url`; no credential in the demo until skills exist)
@@ -308,11 +308,11 @@ Every item needs a yes/no answer by the evening before day 1.
 | Dataset | Target | Done | File |
 |---|---|---|---|
 | Schemes and scholarships | 30 | 1 | `data/schemes.json` |
-| Careers | 150 (50+ vocational) | 0 | `data/careers.csv` (headers only) |
-| Courses | 300 | 0 | `data/courses.csv` (headers only) |
-| Exams | 20 | 0 | `data/exams.csv` (headers only) |
+| Careers | 150 (50+ vocational) | 16 | `data/careers.csv` (16 starter rows; wages, costs and demand are rough estimates to verify) |
+| Courses | 300 | 10 | `data/courses.csv` (10 ITI trades; hours not filled) |
+| Exams | 20 | 1 | `data/exams.csv` (Maharashtra ITI admission; dates not filled) |
 | Apprenticeship listings (Pune) | 30 | 0 | `data/listings_seed.csv` (headers only) |
-| Skill dictionary | 300 terms | 0 | `data/skills_dictionary.csv` (headers only) |
+| Skill dictionary | 300 terms | 41 skills (~250 terms) | `data/skills_dictionary.csv` (Hindi, English and Hinglish synonyms) |
 | Mission templates | 5 | 5 | `data/missions.json` (served by `GET /missions/templates`) |
 | Gold eligibility profiles | 40 | 0 | `data/gold_profiles.json` |
 | "Maybe" cases | 20 | 0 | `data/maybe_cases.json` |

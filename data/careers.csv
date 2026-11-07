@@ -1,1 +1,17 @@
 id,nco_code,title_en,title_hi,title_mr,nsqf_level,skill_ids,train_months,train_cost_inr,entry_wage_month_inr,wage_5y_month_inr,needs_migration,demand_tag,source_url
+electrician,,Electrician (ITI),इलेक्ट्रीशियन,इलेक्ट्रिशियन,,electrical_work;fixing_things;maths;measurement;problem_solving,24,10000,12000,22000,false,high,https://dgt.gov.in
+fitter,,Fitter (ITI),फिटर,फिटर,,metal_work;measurement;maths;fixing_things,24,10000,12000,20000,true,high,https://dgt.gov.in
+motor_mechanic,,Motor vehicle mechanic (ITI),मोटर मैकेनिक,मोटार मेकॅनिक,,vehicle_repair;fixing_things;problem_solving;physical_strength,24,10000,10000,20000,false,high,https://dgt.gov.in
+electronics_mechanic,,Electronics mechanic (ITI),इलेक्ट्रॉनिक्स मैकेनिक,इलेक्ट्रॉनिक्स मेकॅनिक,,electronics;fixing_things;mobile_phones;problem_solving,24,10000,10000,18000,false,medium,https://dgt.gov.in
+mobile_repair_technician,,Mobile phone repair technician,मोबाइल रिपेयर टेक्नीशियन,मोबाइल दुरुस्ती तंत्रज्ञ,,mobile_phones;electronics;fixing_things;talking_to_people,3,15000,8000,18000,false,high,
+computer_operator,,Computer operator (ITI COPA),कंप्यूटर ऑपरेटर,संगणक ऑपरेटर,,computers;typing;data_entry;english,12,8000,10000,16000,true,medium,https://dgt.gov.in
+plumber,,Plumber (ITI),प्लंबर,प्लंबर,,plumbing;fixing_things;measurement;physical_strength,12,6000,10000,20000,false,high,https://dgt.gov.in
+welder,,Welder (ITI),वेल्डर,वेल्डर,,metal_work;measurement;physical_strength,12,6000,12000,22000,true,high,https://dgt.gov.in
+tailor,,Tailor / sewing technician (ITI),दर्ज़ी / सिलाई टेक्नीशियन,शिंपी / शिवणकाम तंत्रज्ञ,,sewing;designing;measurement;patience,12,6000,7000,14000,false,medium,https://dgt.gov.in
+beautician,,Beautician (ITI cosmetology),ब्यूटीशियन,ब्युटिशियन,,beauty_care;talking_to_people;designing,12,8000,8000,18000,false,medium,https://dgt.gov.in
+solar_technician,,Solar technician (ITI),सोलर टेक्नीशियन,सोलर तंत्रज्ञ,,electrical_work;fixing_things;physical_strength;measurement,12,8000,12000,22000,false,high,https://dgt.gov.in
+agri_drone_operator,,Agricultural drone operator,कृषि ड्रोन ऑपरेटर,कृषी ड्रोन ऑपरेटर,,farming;electronics;computers;problem_solving,1,40000,15000,25000,false,high,
+dairy_farmer,,Dairy farmer,डेयरी किसान,दुग्ध व्यावसायिक,,animal_care;farming;handling_money,3,5000,8000,20000,false,medium,
+health_worker,,Auxiliary nurse midwife (ANM),एएनएम स्वास्थ्य कार्यकर्ता,एएनएम आरोग्य सेविका,,caring_for_people;first_aid;biology;patience,24,30000,12000,22000,false,high,
+primary_teacher,,Primary school teacher,प्राथमिक शिक्षक,प्राथमिक शिक्षक,,teaching;talking_to_people;reading;patience,24,40000,12000,30000,false,medium,
+shop_sales_associate,,Shop sales associate,दुकान सेल्स सहायक,दुकान विक्री सहाय्यक,,selling;handling_money;talking_to_people;organising,1,0,8000,14000,false,medium,
