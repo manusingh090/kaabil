@@ -40,11 +40,16 @@ Supporting platform pieces: offline outbox sync, a teacher-phone hotspot hub, co
 
 **Built and tested:**
 - **Server (`server/`):**
-  - 19 routers, **76 operations**, 29 tables, **76 tests** passing.
+  - 19 routers, **78 operations**, 29 tables, **81 tests** passing.
   - Runs with **no keys**: SQLite, dev OTP `123456`, fake AI using the deterministic fallbacks, local file storage, mock payments, console SMS.
   - `demo_reset` replays every demo beat on a synthetic district.
 - **Partner portal (`partner_web/`), a Flutter web app:**
   - Sign in by OTP (login only, so it never creates accounts) for **partners and admins**. Students and teachers are refused.
+  - **Each organisation type gets its own portal** (menu, wording, accent colour, dashboard), built from the server's capabilities:
+    - **Gram Panchayat:** Village tasks with templates, Scheme help for families, and gram sabha deadline reminders.
+    - **NGO:** Outreach camp (screen students in a row with a running tally), community missions, internships.
+    - **Employer:** Openings, Talent pool (privacy-safe counts), Verify candidate.
+    - **District admin:** everything, plus the review queue and admin tools.
   - Dashboard: partner totals, plus district stats and pending reviews for admins.
   - Gaon Missions: list, post with a live student preview, and a detail page with privacy-safe attempts.
   - Openings: list, post with a plain-language **rule builder**, and a detail page with applications.
@@ -208,7 +213,7 @@ Versions: Flutter 3.47.x stable, Dart 3.13, Python 3.11. Run the server commands
 
 ```bash
 pip install -e "server[dev]"                    # backend + pytest  (extras: [asr] faster-whisper, [ml] bge-m3)
-cd server && pytest                             # 76 tests, in-memory SQLite, no keys
+cd server && pytest                             # 81 tests, in-memory SQLite, no keys
 cd server && python -m scripts.seed --demo      # load data/ + synthetic demo district into the dev DB
 cd server && uvicorn app.main:app --reload      # http://localhost:8000/docs
 cd server && python -m scripts.demo_reset --beat N   # wipe + reseed + replay state up to demo beat N (1-10)
@@ -246,6 +251,21 @@ npx @stoplight/prism-cli mock infra/openapi.yaml         # mock API for app work
 4. Every other call sends `Authorization: Bearer <token>`. The user always comes from the token.
 
 **Roles:** `student`, `teacher`, `mentor`, `partner`, `admin`.
+
+**Partner types and capabilities (`app/core/roles.py`).** A partner account has a `partner_type`: `panchayat`, `ngo` or `employer`. What any account may do is a set of **capabilities**, computed by `capabilities_for(role, partner_type)`:
+- The server returns them in `UserOut.capabilities` and enforces them with `require_capability(Cap.X)`.
+- The portal builds its menu and route guards from the same list.
+
+| Account | Capabilities (plus `verify_credentials`, `catalog`, `suggest_fix` for every partner) |
+|---|---|
+| panchayat | `post_missions`, `mission_templates`, `scheme_checker` |
+| ngo | `post_missions`, `mission_templates`, `post_listings`, `scheme_checker`, `outreach_camp` |
+| employer | `post_listings`, `talent_pool` |
+| partner with no type (legacy) | the union of panchayat and NGO, minus `outreach_camp` |
+| admin | all, including `district_stats`, `review_changes`, `admin_tools` |
+| teacher | `post_missions`, `mission_templates`, `scheme_checker`, `suggest_fix`, `verify_credentials`, `catalog` |
+
+To give a type a new power, add the capability in `roles.py`, guard the endpoint with `require_capability`, then add the menu item in `partner_web/lib/ui/shell.dart` (`navFor`, `routeCapabilities`).
 - "Teacher of a student" means the teacher teaches a class the student is enrolled in (`services/classes.py: can_act_for_student`). Admins pass every such check.
 
 **Errors:** every error is `{"error": {"code": "...", "message": "..."}}`, raised as `AppError` or a helper (`not_found`, `forbidden`, `bad_request`, `conflict`, `unavailable`).
@@ -271,7 +291,7 @@ The server checks some combinations at startup: `LLM_PROVIDER=groq` needs a key 
 
 ---
 
-## 9. Endpoint map (contract: `infra/openapi.yaml`, 76 operations)
+## 9. Endpoint map (contract: `infra/openapi.yaml`, 78 operations)
 
 | Router | Endpoints | Who may call |
 |---|---|---|
@@ -284,15 +304,15 @@ The server checks some combinations at startup: `LLM_PROVIDER=groq` needs a key 
 | plan | `POST /plan`, `GET /plan/me` | student |
 | eligibility | `POST /eligibility/check`, `GET /schemes` | any user. Students' stored profile facts are merged under the request facts; a check never writes facts |
 | sync | `GET /content-pack?since=` (zip), `POST /sync/events` | any user. A teacher may relay events for their own students (`user_id` on the event) |
-| missions | `GET/POST /missions`, `GET /missions/{id}`, `POST/GET /missions/{id}/attempts`, `GET /me/attempts`, `GET /attempts/pending`, `POST /attempts/{id}/approve` | post a mission: partner, teacher, admin. Attempt: student. List attempts: the poster, teachers (own students), admin. Pending and approve: the student's teacher, or admin |
+| missions | `GET/POST /missions`, `GET /missions/templates` (ready-made tasks from `data/missions.json`), `GET /missions/{id}`, `POST/GET /missions/{id}/attempts`, `GET /me/attempts`, `GET /attempts/pending`, `POST /attempts/{id}/approve` | post a mission: capability `post_missions`; templates: `mission_templates`. Attempt: student. List attempts: the poster, teachers (own students), admin. Pending and approve: the student's teacher, or admin |
 | credentials | `POST /credentials/issue`, `GET /credentials/issuer`, `GET /credentials/verify/{id}`, `POST /credentials/verify`, `GET /me/credentials` | issue: the student's teacher or admin; issuer and verify: **public** |
 | mentors | `POST /mentors/invite`, `POST /mentors/verify`, `GET /threads`, `GET/POST /threads/{id}/messages` | invite: the student's teacher; verify: public (OTP); threads: participants (student, mentor, teacher) or admin |
 | listings | `GET/POST /listings`, `GET /listings/{id}`, `GET /listings/{id}/applications`, `POST /applications`, `GET /me/applications` | post: partner or admin. Applications for a listing: the listing's owner or admin. Apply: student. Students' list includes eligibility and `ask_fact` |
 | modules | `GET/POST /modules`, `GET /modules/{id}`, `POST /modules/{id}/process` (202, background), `POST /modules/{id}/publish`, `POST /modules/{id}/buy` | create, process, publish: the owning teacher or admin. Buy: any user. Lessons stay locked until bought (free modules are open) |
 | wallet | `GET /wallet`, `POST /wallet/payout` | any user; payout is adults only |
 | teacher | `GET /teacher/class`, `GET /teacher/flags`, `POST /teacher/classes`, `POST /teacher/classes/{id}/students`, `GET/POST /nominations` | teacher or admin (students may GET their own nominations) |
-| partner | `GET /partner/missions`, `GET /partner/listings` | partner (their own) or admin |
-| admin | `POST /admin/users`, `POST /admin/schools`, `POST /admin/change-requests`, `GET /admin/review-queue`, `POST /admin/review/{id}`, `POST /admin/reminders/run`, `GET /admin/stats` | admin. Partners and teachers may also submit change requests |
+| partner | `GET /partner/missions`, `GET /partner/listings`, `GET /partner/talent-pool?district=` | missions and listings: partner (their own) or admin. Talent pool: `talent_pool` (employer, admin). It returns counts only, and any count under 3 is `null` |
+| admin | `POST /admin/users` (`partner_type` required for partners), `POST /admin/schools`, `POST /admin/change-requests`, `GET /admin/review-queue`, `POST /admin/review/{id}`, `POST /admin/reminders/run`, `GET /admin/stats` | admin. Change requests: capability `suggest_fix` (partners, teachers) |
 | beckn | `POST /beckn/search`, `POST /beckn/on_search` | public and unsigned (PoC) |
 | meta | `GET /health` | public |
 
@@ -305,7 +325,7 @@ Some endpoints are left out of the contract on purpose:
 
 ## 10. Data model (29 tables; models in `server/app/models/`)
 
-- **People:** `schools`, `users` (role, `phone_hash`, `phone_enc`, lang, dob, district, school_id, consent fields), `classes`, `enrolments`, `consents`, `mentors` (join_code, verified_at, `whatsapp_opt_in_at` = last inbound message).
+- **People:** `schools`, `users` (role, `partner_type` for partners, `phone_hash`, `phone_enc`, lang, dob, district, school_id, consent fields), `classes`, `enrolments`, `consents`, `mentors` (join_code, verified_at, `whatsapp_opt_in_at` = last inbound message).
 - **Catalog** (from `data/`, carries `updated_at` for content-pack deltas):
   - `skills`
   - `careers` (wages in monthly rupees, `needs_migration`, `demand_tag`, `embedding` as a JSON list)
@@ -557,6 +577,13 @@ Contributors so far: manusingh 090 (repo owner `manusingh090`), JagdeepSingh13 (
 
 Newest first.
 
+- 2026-11-07: Partner types:
+  - `users.partner_type` (panchayat, ngo, employer) plus server-defined capabilities (`app/core/roles.py`), returned in `UserOut.capabilities` and enforced by `require_capability`. A panchayat cannot post openings; an employer cannot post missions.
+  - New `GET /missions/templates` (5 tasks in `data/missions.json`) and `GET /partner/talent-pool` (counts only, k ≥ 3).
+  - Admin account creation requires `partner_type`.
+  - The portal now differs per type: menu, wording, colour, dashboards, NGO outreach camp mode, panchayat templates, employer talent pool.
+  - Fixed a null-user build error when a session expires.
+  - 78 operations, 81 server tests. `0001_init.sql` regenerated (not yet applied).
 - 2026-11-07: Partner portal built (`partner_web`):
   - Screens: login, dashboard, missions, openings with rule builder, scheme checker, credential verify (public `#/check`), catalog, suggest a fix, admin review queue and tools, settings.
   - `kaabil_core` gained the typed `KaabilApi` client, models and formatters.

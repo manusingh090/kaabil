@@ -45,8 +45,15 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 24, runSpacing: 16, children: [
                 InfoTile(icon: Icons.person_outline, label: 'Name', value: user.name),
-                InfoTile(icon: Icons.badge_outlined, label: 'Role', value: user.isAdmin ? 'District admin' : 'Partner'),
+                InfoTile(icon: Icons.badge_outlined, label: 'Account type', value: user.kindLabel),
                 InfoTile(icon: Icons.place_outlined, label: 'District', value: user.district ?? '—'),
+              ]),
+              const SizedBox(height: 16),
+              Text('What your account can do', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final c in (user.capabilities.toList()..sort()))
+                  Chip(label: Text(humanize(c)), visualDensity: VisualDensity.compact),
               ]),
               const SizedBox(height: 20),
               OutlinedButton.icon(onPressed: session.signOut, icon: const Icon(Icons.logout), label: const Text('Sign out')),

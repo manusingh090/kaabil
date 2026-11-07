@@ -232,7 +232,7 @@ def test_admin_review_queue_reminders_and_stats(client, app, db, people, catalog
 
     stats = client.get("/admin/stats", headers=a.headers).json()
     assert stats["students_onboarded"] == 3 and stats["scholarships_found"] >= 0
-    partner = client.post("/admin/users", json={"role": "partner", "phone": "+919000200009", "name": "NGO"}, headers=a.headers)
+    partner = client.post("/admin/users", json={"role": "partner", "partner_type": "ngo", "phone": "+919000200009", "name": "NGO"}, headers=a.headers)
     assert partner.status_code == 201 and partner.json()["role"] == "partner"
 
 

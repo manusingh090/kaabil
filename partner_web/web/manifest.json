@@ -1,11 +1,11 @@
 {
-    "name": "kaabil_partner_web",
-    "short_name": "kaabil_partner_web",
+    "name": "Kaabil Partner Portal",
+    "short_name": "Kaabil Partner",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F7FB",
+    "theme_color": "#0B3A8F",
+    "description": "Kaabil Partner Portal for panchayats, NGOs, employers and district admins.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

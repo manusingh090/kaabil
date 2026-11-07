@@ -127,7 +127,10 @@ class _MissionCard extends StatelessWidget {
 // ---------------------------------------------------------------- new mission
 
 class NewMissionPage extends StatefulWidget {
-  const NewMissionPage({super.key});
+  const NewMissionPage({super.key, this.templateId});
+
+  /// Pre-fill from a ready-made task (data/missions.json), e.g. from the panchayat dashboard.
+  final String? templateId;
 
   @override
   State<NewMissionPage> createState() => _NewMissionPageState();
@@ -143,6 +146,44 @@ class _NewMissionPageState extends State<NewMissionPage> {
   String? _skillId;
   bool _saving = false;
   late final Future<List<Skill>> _skills = context.api.skills();
+  List<MissionTemplate> _templates = const [];
+  String? _appliedTemplate;
+  int _formVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !context.session.can(Caps.missionTemplates)) return;
+      try {
+        final templates = await context.api.missionTemplates();
+        if (!mounted) return;
+        setState(() => _templates = templates);
+        final wanted = templates.where((t) => t.id == widget.templateId).firstOrNull;
+        if (wanted != null) _apply(wanted);
+      } on ApiException {
+        // Templates are a convenience; the form works without them.
+      }
+    });
+  }
+
+  void _apply(MissionTemplate t) {
+    setState(() {
+      _title.text = t.title;
+      _description.text = t.description;
+      _pay.text = '${t.payInr}';
+      _skillId = t.skillId;
+      for (final c in _steps) {
+        c.dispose();
+      }
+      _steps
+        ..clear()
+        ..addAll([for (final s in t.steps) TextEditingController(text: s)]);
+      if (_steps.isEmpty) _steps.add(TextEditingController());
+      _appliedTemplate = t.id;
+      _formVersion++; // rebuilds the skill dropdown with the template's skill
+    });
+  }
 
   @override
   void dispose() {
@@ -183,6 +224,19 @@ class _NewMissionPageState extends State<NewMissionPage> {
         title: 'Mission details',
         subtitle: 'Write it the way you would explain it to a Class 10 student.',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_templates.isNotEmpty) ...[
+            Text('Start from a ready-made task', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final t in _templates)
+                ChoiceChip(
+                  label: Text(t.title.split(' ').take(5).join(' ')),
+                  selected: _appliedTemplate == t.id,
+                  onSelected: (_) => _apply(t),
+                ),
+            ]),
+            const SizedBox(height: 20),
+          ],
           TextFormField(
             controller: _title,
             decoration: const InputDecoration(labelText: 'What should the student do?', hintText: 'Photograph the village water tank and record its condition'),
@@ -223,7 +277,8 @@ class _NewMissionPageState extends State<NewMissionPage> {
           FutureBuilder<List<Skill>>(
             future: _skills,
             builder: (context, snap) => DropdownButtonFormField<String?>(
-              initialValue: _skillId,
+              key: ValueKey('skill-$_formVersion-${snap.hasData}'),
+              initialValue: (snap.data ?? const <Skill>[]).any((s) => s.id == _skillId) ? _skillId : null,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Skill the student proves',

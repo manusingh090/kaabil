@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.core.errors import AppError, forbidden
-from app.core.roles import Role
+from app.core.roles import Cap, Role, capabilities_for
 from app.core.security import decode_access_token
 from app.models import User
 from app.providers import Providers
@@ -66,6 +66,17 @@ def require_roles(*roles: Role) -> Callable[..., User]:
     def guard(user: UserDep) -> User:
         if user.role not in allowed:
             raise forbidden(f"Only {', '.join(sorted(allowed))} can do this")
+        return user
+
+    return guard
+
+
+def require_capability(cap: Cap) -> Callable[..., User]:
+    """Capability check (app.core.roles.CAPABILITIES): e.g. a panchayat may post missions but not job openings."""
+
+    def guard(user: UserDep) -> User:
+        if cap not in capabilities_for(user.role, user.partner_type):
+            raise forbidden(f"Your account type cannot do this ({cap})")
         return user
 
     return guard

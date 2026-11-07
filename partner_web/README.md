@@ -2,6 +2,19 @@
 
 The Flutter web app for **panchayats, NGOs, employers and district admins**. Students and teachers use the Kaabil phone app instead.
 
+## One portal, four experiences
+
+Each account type gets its own menu, wording, colour and dashboard. They're built from the capabilities the server returns, and the server enforces the same capabilities.
+
+| Account | Menu (in order) | Dashboard focus |
+|---|---|---|
+| **Gram Panchayat** (green) | Village tasks, Scheme help, Verify credential, Catalog, Suggest a fix | 5 ready-made village tasks, youth paid, scheme deadlines to announce at the gram sabha |
+| **NGO** (purple) | Outreach camp, Gaon Missions, Internships & openings, Catalog, Suggest a fix, Verify | Today's camp tally (students screened, schemes found, ₹ unlocked), schemes closing soon |
+| **Employer** (orange) | Openings, Talent pool, Verify candidate, Catalog, Suggest a fix | Hiring funnel, verified skills nearby (counts only; under 3 hidden) |
+| **District admin** | Everything, plus the review queue and admin tools | District overview and pending reviews |
+
+Partner accounts are created by an admin (Admin tools, then Create an account), who picks Panchayat, NGO or Employer.
+
 ## What it does
 
 | Area | For | What you can do |
@@ -33,7 +46,9 @@ Demo sign-in, with OTP `123456`:
 
 | Account | Phone |
 |---|---|
-| Gram Panchayat Velhe | `+919000200001` |
+| Gram Panchayat Velhe (panchayat) | `+919000200001` |
+| Pune Skills NGO (NGO) | `+919000200002` |
+| Bharat Textiles (employer) | `+919000200003` |
 | District Admin | `+919000090001` |
 
 You can change the API address on the login page, under "Server".

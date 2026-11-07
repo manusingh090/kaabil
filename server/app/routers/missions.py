@@ -1,20 +1,22 @@
-"""Endpoints: GET/POST /missions, GET /missions/{id}, POST/GET /missions/{id}/attempts, GET /me/attempts,
-GET /attempts/pending, POST /attempts/{id}/approve"""
+"""Endpoints: GET/POST /missions, GET /missions/templates, GET /missions/{id}, POST/GET /missions/{id}/attempts,
+GET /me/attempts, GET /attempts/pending, POST /attempts/{id}/approve"""
+import json
 import uuid
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
-from app.core.deps import DbDep, ProvidersDep, SettingsDep, StudentDep, TeacherDep, UserDep, require_roles
+from app.core.deps import DbDep, ProvidersDep, SettingsDep, StudentDep, TeacherDep, UserDep, require_capability
 from app.core.errors import forbidden, not_found
-from app.core.roles import Role
+from app.core.roles import Cap, Role
 from app.models import Mission, MissionAttempt, Skill, User
-from app.schemas.work import ApproveIn, ApproveOut, AttemptIn, AttemptOut, MissionIn, MissionOut, WalletEntryOut
+from app.schemas.work import (ApproveIn, ApproveOut, AttemptIn, AttemptOut, MissionIn, MissionOut, MissionTemplate,
+                              WalletEntryOut)
 from app.services import audit, missions
 from app.services.classes import student_ids_for_teacher
 
 router = APIRouter(tags=["missions"])
-Poster = require_roles(Role.PARTNER, Role.TEACHER, Role.ADMIN)
+Poster = require_capability(Cap.POST_MISSIONS)
 
 
 @router.get("/missions", response_model=list[MissionOut])
@@ -35,6 +37,19 @@ def create_mission(body: MissionIn, db: DbDep, user: User = Depends(Poster)) -> 
     audit.record(db, user.id, "mission.create", str(mission.id), pay_inr=body.pay_inr)
     db.commit()
     return MissionOut.model_validate(mission)
+
+
+@router.get("/missions/templates", response_model=list[MissionTemplate])
+def mission_templates(settings: SettingsDep, db: DbDep,
+                      user: User = Depends(require_capability(Cap.MISSION_TEMPLATES))) -> list[MissionTemplate]:
+    """Ready-made village tasks (data/missions.json). Skill ids not in the skill dictionary are dropped."""
+    path = settings.data_dir / "missions.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raw = []
+    known = set(db.scalars(select(Skill.id)))
+    return [MissionTemplate(**{**t, "skill_id": t.get("skill_id") if t.get("skill_id") in known else None}) for t in raw]
 
 
 @router.get("/missions/{mission_id}", response_model=MissionOut)

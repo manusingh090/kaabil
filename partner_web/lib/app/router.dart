@@ -10,6 +10,7 @@ import '../pages/listings_pages.dart';
 import '../pages/login_page.dart';
 import '../pages/missions_pages.dart';
 import '../pages/settings_page.dart';
+import '../pages/talent_page.dart';
 import '../pages/verify_page.dart';
 import '../ui/shell.dart';
 import 'session.dart';
@@ -24,7 +25,10 @@ GoRouter buildRouter(Session session) {
       final loc = state.matchedLocation;
       if (!session.signedIn) return _public.contains(loc) ? null : '/login';
       if (loc == '/login') return '/';
-      if (loc.startsWith('/admin') && !session.isAdmin) return '/';
+      // Each organisation type only reaches the areas its capabilities allow (the server enforces the same).
+      for (final entry in routeCapabilities.entries) {
+        if ((loc == entry.key || loc.startsWith('${entry.key}/')) && !session.can(entry.value)) return '/';
+      }
       return null;
     },
     routes: [
@@ -36,7 +40,7 @@ GoRouter buildRouter(Session session) {
         routes: [
           GoRoute(path: '/', builder: (_, _) => const DashboardPage()),
           GoRoute(path: '/missions', builder: (_, _) => const MissionsPage()),
-          GoRoute(path: '/missions/new', builder: (_, _) => const NewMissionPage()),
+          GoRoute(path: '/missions/new', builder: (_, s) => NewMissionPage(templateId: s.uri.queryParameters['template'])),
           GoRoute(path: '/missions/:id', builder: (_, s) => MissionDetailPage(id: s.pathParameters['id']!)),
           GoRoute(path: '/listings', builder: (_, _) => const ListingsPage()),
           GoRoute(path: '/listings/new', builder: (_, _) => const NewListingPage()),
@@ -44,6 +48,7 @@ GoRouter buildRouter(Session session) {
           GoRoute(path: '/eligibility', builder: (_, _) => const EligibilityPage()),
           GoRoute(path: '/verify', builder: (_, state) => VerifyPage(initial: state.uri.queryParameters['id'])),
           GoRoute(path: '/catalog', builder: (_, _) => const CatalogPage()),
+          GoRoute(path: '/talent', builder: (_, _) => const TalentPoolPage()),
           GoRoute(path: '/data', builder: (_, _) => const DataChangePage()),
           GoRoute(path: '/admin/review', builder: (_, _) => const ReviewQueuePage()),
           GoRoute(path: '/admin/tools', builder: (_, _) => const AdminToolsPage()),

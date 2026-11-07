@@ -24,6 +24,26 @@ class _EligibilityPageState extends State<EligibilityPage> {
   List<SchemeResult>? _results;
   bool _busy = false;
   String? _error;
+  int _formVersion = 0;
+
+  void _nextStudent({required bool save}) {
+    final results = _results;
+    final session = context.session;
+    if (save && results != null) {
+      final eligible = results.where((r) => r.result == 'eligible').toList();
+      session.addToCamp(eligible: eligible.length, valueInr: eligible.fold<int>(0, (s, r) => s + r.benefitInr));
+    }
+    setState(() {
+      _class = null;
+      _schoolType = _gender = _category = null;
+      _nmmsPassed = null;
+      _income.clear();
+      _results = null;
+      _error = null;
+      _formVersion++;
+    });
+    if (save) showSnack(context, "Saved to today's camp. Ready for the next student.");
+  }
 
   @override
   void dispose() {
@@ -71,6 +91,7 @@ class _EligibilityPageState extends State<EligibilityPage> {
     return SizedBox(
       width: 230,
       child: DropdownButtonFormField<T?>(
+        key: ValueKey('$label-$_formVersion'),
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2),
@@ -86,11 +107,37 @@ class _EligibilityPageState extends State<EligibilityPage> {
   @override
   Widget build(BuildContext context) {
     final results = _results;
+    final session = context.session;
+    final camp = session.can(Caps.outreachCamp);
+    final (title, subtitle) = switch (session.user?.partnerType) {
+      'ngo' => ('Outreach camp', 'Screen students one after another at a camp. For each, see every scholarship they '
+          'qualify for, the one question that settles a "maybe", and the documents to bring.'),
+      'panchayat' => ('Scheme help for families', 'When a family visits the panchayat office, check which scholarships '
+          'their child can get and which documents to collect.'),
+      _ => ('Scheme checker', 'Check which scholarships and schemes a student qualifies for. Rules decide, not AI: every '
+          'answer shows its reasons and the official source.'),
+    };
     return PageBody(
-      title: 'Scheme checker',
-      subtitle: 'Check which scholarships and schemes a student qualifies for. Rules decide, not AI: every answer shows '
-          'its reasons and the official source.',
+      title: title,
+      subtitle: subtitle,
       children: [
+        if (camp) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(spacing: 24, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                const Icon(Icons.campaign, color: StatusColors.good),
+                Text("Today's camp", style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text('${session.campScreened} screened'),
+                Text('${session.campEligible} eligible schemes found'),
+                Text('${formatInr(session.campValueInr)} a year unlocked',
+                    style: const TextStyle(fontWeight: FontWeight.w700, color: StatusColors.good)),
+                if (session.campScreened > 0) TextButton(onPressed: session.resetCamp, child: const Text('Start a new camp')),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         const InfoBanner('Use this during outreach. Nothing you enter here is saved. Ask about caste category or income '
             'only with the student\'s and guardian\'s consent.', icon: Icons.privacy_tip_outlined),
         const SizedBox(height: 20),
@@ -137,6 +184,17 @@ class _EligibilityPageState extends State<EligibilityPage> {
             _CountChip('Total value', results.where((r) => r.result == 'eligible').fold<int>(0, (s, r) => s + r.benefitInr),
                 StatusColors.good, money: true),
           ]),
+          if (camp) ...[
+            const SizedBox(height: 12),
+            Wrap(spacing: 12, runSpacing: 8, children: [
+              FilledButton.icon(
+                onPressed: () => _nextStudent(save: true),
+                icon: const Icon(Icons.person_add_alt_1),
+                label: const Text('Save to camp & next student'),
+              ),
+              TextButton(onPressed: () => _nextStudent(save: false), child: const Text('Skip without saving')),
+            ]),
+          ],
           const SizedBox(height: 16),
           if (results.isEmpty) const Text('No schemes loaded on the server yet.'),
           ResponsiveGrid(minWidth: 420, children: [for (final r in results) _SchemeResultCard(result: r, onAsk: _answer)]),

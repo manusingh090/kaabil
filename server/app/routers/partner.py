@@ -1,11 +1,12 @@
-"""Endpoints: GET /partner/missions, GET /partner/listings (partner portal dashboards)"""
-from fastapi import APIRouter
+"""Endpoints: GET /partner/missions, GET /partner/listings, GET /partner/talent-pool (partner portal dashboards)"""
+from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 
-from app.core.deps import DbDep, PartnerDep
-from app.core.roles import Role
-from app.models import Application, Listing, Mission, MissionAttempt
-from app.schemas.work import ListingOut, MissionOut, PartnerListingOut, PartnerMissionOut
+from app.core.deps import DbDep, PartnerDep, require_capability
+from app.core.roles import Cap, Role
+from app.models import Application, Listing, Mission, MissionAttempt, User
+from app.schemas.work import ListingOut, MissionOut, PartnerListingOut, PartnerMissionOut, TalentPoolOut
+from app.services import talent
 
 router = APIRouter(prefix="/partner", tags=["partner"])
 
@@ -22,6 +23,13 @@ def my_missions(user: PartnerDep, db: DbDep) -> list[PartnerMissionOut]:
         out.append(PartnerMissionOut(**MissionOut.model_validate(m).model_dump(), attempts=sum(counts.values()),
                                      approved=counts.get("approved", 0)))
     return out
+
+
+@router.get("/talent-pool", response_model=TalentPoolOut)
+def talent_pool(db: DbDep, district: str | None = None,
+                user: User = Depends(require_capability(Cap.TALENT_POOL))) -> TalentPoolOut:
+    """Verified skills among students in a district (default: the caller's district). Counts only, never identities."""
+    return talent.talent_pool(db, district or user.district)
 
 
 @router.get("/listings", response_model=list[PartnerListingOut])

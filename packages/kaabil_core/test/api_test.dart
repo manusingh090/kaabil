@@ -51,6 +51,15 @@ void main() {
       await expectLater(api.health(), throwsA(isA<ApiException>().having((e) => e.isNetwork, 'isNetwork', true)));
     });
 
+    test('user capabilities and partner type labels', () {
+      final ngo = UserInfo.fromJson({'id': 'u', 'role': 'partner', 'partner_type': 'ngo', 'capabilities': ['outreach_camp', 'post_missions']});
+      expect(ngo.can(Caps.outreachCamp), isTrue);
+      expect(ngo.can(Caps.talentPool), isFalse);
+      expect(ngo.kindLabel, 'NGO');
+      expect(UserInfo.fromJson(ngo.toJson()).capabilities, ngo.capabilities);
+      expect(UserInfo.fromJson({'id': 'a', 'role': 'admin'}).kindLabel, 'District admin');
+    });
+
     test('mission draft serializes the contract field names', () {
       final json = MissionDraft(title: 't', district: 'Pune', steps: ['x'], skillId: 's', payInr: 10).toJson();
       expect(json, {'title': 't', 'district': 'Pune', 'description': '', 'steps': ['x'], 'skill_id': 's', 'pay_inr': 10});

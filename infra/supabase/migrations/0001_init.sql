@@ -97,6 +97,7 @@ CREATE INDEX ix_skills_updated_at ON skills (updated_at);
 CREATE TABLE users (
 	id UUID NOT NULL, 
 	role VARCHAR(16) NOT NULL, 
+	partner_type VARCHAR(16), 
 	name VARCHAR(120) NOT NULL, 
 	phone_hash VARCHAR(64) NOT NULL, 
 	phone_enc TEXT, 

@@ -713,6 +713,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /missions/templates:
+    get:
+      tags:
+      - missions
+      summary: Mission Templates
+      description: Ready-made village tasks (data/missions.json). Skill ids not in the skill dictionary are dropped.
+      operationId: mission_templates_missions_templates_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/MissionTemplate'
+                type: array
+                title: Response Mission Templates Missions Templates Get
+      security:
+      - HTTPBearer: []
   /missions/{mission_id}:
     get:
       tags:
@@ -1658,6 +1677,37 @@ paths:
                 title: Response My Missions Partner Missions Get
       security:
       - HTTPBearer: []
+  /partner/talent-pool:
+    get:
+      tags:
+      - partner
+      summary: Talent Pool
+      description: 'Verified skills among students in a district (default: the caller''s district). Counts only, never identities.'
+      operationId: talent_pool_partner_talent_pool_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: district
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: District
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TalentPoolOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /partner/listings:
     get:
       tags:
@@ -1926,6 +1976,16 @@ components:
           - admin
           - teacher
           title: Role
+        partner_type:
+          anyOf:
+          - type: string
+            enum:
+            - panchayat
+            - ngo
+            - employer
+          - type: 'null'
+          title: Partner Type
+          description: Required when role is partner; decides what the account can do
         phone:
           type: string
           title: Phone
@@ -3189,6 +3249,37 @@ components:
       - status
       - created_at
       title: MissionOut
+    MissionTemplate:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        description:
+          type: string
+          title: Description
+          default: ''
+        steps:
+          items:
+            type: string
+          type: array
+          title: Steps
+        skill_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Skill Id
+        pay_inr:
+          type: integer
+          title: Pay Inr
+          default: 0
+      type: object
+      required:
+      - id
+      - title
+      title: MissionTemplate
     ModuleIn:
       properties:
         title:
@@ -4085,6 +4176,65 @@ components:
       - duplicates
       - rejected
       title: SyncOut
+    TalentPoolOut:
+      properties:
+        district:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: District
+        students:
+          type: integer
+          title: Students
+        verified_students:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Verified Students
+          description: Students holding at least one credential; null when fewer than 3
+        skills:
+          items:
+            $ref: '#/components/schemas/TalentSkill'
+          type: array
+          title: Skills
+        note:
+          type: string
+          title: Note
+          default: Counts only. Numbers below 3 are hidden so no student can be identified.
+      type: object
+      required:
+      - district
+      - students
+      - verified_students
+      - skills
+      title: TalentPoolOut
+    TalentSkill:
+      properties:
+        skill_id:
+          type: string
+          title: Skill Id
+        name:
+          type: string
+          title: Name
+        verified_credentials:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Verified Credentials
+          description: Proof of Skill credentials; null when fewer than 3 (privacy)
+        students_with_skill:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Students With Skill
+          description: Students whose Kaabil Card lists it; null when fewer than 3
+      type: object
+      required:
+      - skill_id
+      - name
+      - verified_credentials
+      - students_with_skill
+      title: TalentSkill
     ThreadOut:
       properties:
         id:
@@ -4181,6 +4331,11 @@ components:
         role:
           type: string
           title: Role
+        partner_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Partner Type
         name:
           type: string
           title: Name
@@ -4213,6 +4368,13 @@ components:
         guardian_consent:
           type: boolean
           title: Guardian Consent
+        capabilities:
+          items:
+            type: string
+          type: array
+          title: Capabilities
+          description: What this account may do; the server enforces these and the portal builds its menu from them
+          readOnly: true
       type: object
       required:
       - id
@@ -4224,6 +4386,7 @@ components:
       - dob
       - consent_at
       - guardian_consent
+      - capabilities
       title: UserOut
     UserUpdate:
       properties:

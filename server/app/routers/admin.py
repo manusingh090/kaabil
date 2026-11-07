@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from app.core.deps import AdminDep, DbDep, ProvidersDep, SettingsDep, require_roles
-from app.core.errors import conflict
-from app.core.roles import Role
+from app.core.deps import AdminDep, DbDep, ProvidersDep, SettingsDep, require_capability
+from app.core.errors import bad_request, conflict
+from app.core.roles import Cap, Role
 from app.models import ChangeRequest, School, User
 from app.schemas.core import UserOut
 from app.schemas.work import AdminUserIn, ChangeRequestIn, ChangeRequestOut, ReminderRunOut, ReviewIn, StatsOut
@@ -16,7 +16,7 @@ from app.services import admin, audit
 from app.services.users import create_user, find_by_phone
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-Submitter = require_roles(Role.PARTNER, Role.TEACHER, Role.ADMIN)
+Submitter = require_capability(Cap.SUGGEST_FIX)
 
 
 class SchoolIn(BaseModel):
@@ -31,10 +31,13 @@ class SchoolOut(SchoolIn):
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def create_account(body: AdminUserIn, user: AdminDep, db: DbDep, settings: SettingsDep) -> UserOut:
+    if body.role == Role.PARTNER and body.partner_type is None:
+        raise bad_request("partner_type_required", "Choose the partner type: panchayat, ngo or employer")
     if find_by_phone(db, body.phone, settings) is not None:
         raise conflict("phone_in_use", "An account with this phone already exists")
-    account = create_user(db, settings, phone=body.phone, role=body.role, name=body.name, district=body.district)
-    audit.record(db, user.id, "admin.create_user", str(account.id), role=body.role)
+    account = create_user(db, settings, phone=body.phone, role=body.role, name=body.name, district=body.district,
+                          partner_type=body.partner_type if body.role == Role.PARTNER else None)
+    audit.record(db, user.id, "admin.create_user", str(account.id), role=body.role, partner_type=account.partner_type)
     db.commit()
     return UserOut.model_validate(account)
 

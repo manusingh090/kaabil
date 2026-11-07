@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "id": "water_tank_survey",
+    "title": "Photograph the village water tank and record its condition",
+    "description": "Helps the panchayat plan repairs before summer.",
+    "steps": ["Photo of the tank from the front", "Photo of the outlet and taps", "Voice note: any leaks, cracks or dirt you saw"],
+    "skill_id": "documentation",
+    "pay_inr": 150
+  },
+  {
+    "id": "handpump_check",
+    "title": "Check every handpump in your ward and note which ones work",
+    "description": "A simple list tells the panchayat which pumps need a mechanic.",
+    "steps": ["Photo of each handpump", "Voice note: working, slow or broken", "Photo of the ward map with pumps marked"],
+    "skill_id": "surveying",
+    "pay_inr": 200
+  },
+  {
+    "id": "streetlight_audit",
+    "title": "Count working and broken streetlights on the main road",
+    "description": "Safer roads at night, especially for girls walking to tuition.",
+    "steps": ["Photo of each broken light with its pole number", "Voice note: total working vs broken"],
+    "skill_id": "surveying",
+    "pay_inr": 150
+  },
+  {
+    "id": "crop_damage_log",
+    "title": "Record crop damage after the rain for three farms",
+    "description": "Photos with dates help farmers claim crop insurance on time.",
+    "steps": ["Photo of the damaged field", "Photo of the farmer's land record page", "Voice note: crop, area and cause of damage"],
+    "skill_id": "documentation",
+    "pay_inr": 250
+  },
+  {
+    "id": "library_catalogue",
+    "title": "Make a list of the books in the school or gram library",
+    "description": "A catalogue lets every student find and borrow books.",
+    "steps": ["Photo of each shelf", "Voice note or text list: title and author of each book"],
+    "skill_id": "record_keeping",
+    "pay_inr": 200
+  }
+]

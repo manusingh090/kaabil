@@ -2,14 +2,14 @@
 GET /me/applications"""
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.deps import DbDep, PartnerDep, StudentDep, UserDep
+from app.core.deps import DbDep, PartnerDep, StudentDep, UserDep, require_capability
 from app.core.errors import bad_request, conflict, forbidden, not_found
-from app.core.roles import Role
-from app.models import Application, Listing, Profile, Scheme
+from app.core.roles import Cap, Role
+from app.models import Application, Listing, Profile, Scheme, User
 from app.schemas.work import ApplicationIn, ApplicationOut, ListingForStudent, ListingIn, ListingOut
 from app.services import audit, rules
 
@@ -38,7 +38,7 @@ def list_listings(user: UserDep, db: DbDep, district: str | None = None, type: s
 
 
 @router.post("/listings", response_model=ListingOut, status_code=201)
-def create_listing(body: ListingIn, user: PartnerDep, db: DbDep) -> ListingOut:
+def create_listing(body: ListingIn, db: DbDep, user: User = Depends(require_capability(Cap.POST_LISTINGS))) -> ListingOut:
     if body.rule is not None:
         try:
             rules.validate_rule(body.rule)

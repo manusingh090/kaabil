@@ -147,6 +147,7 @@ class _CreateAccountCard extends StatefulWidget {
 
 class _CreateAccountCardState extends State<_CreateAccountCard> {
   String _role = 'partner';
+  String _partnerType = 'panchayat';
   final _name = TextEditingController();
   final _phone = TextEditingController();
   late final _district = TextEditingController(text: context.session.user?.district ?? '');
@@ -163,9 +164,15 @@ class _CreateAccountCardState extends State<_CreateAccountCard> {
   Future<void> _create() async {
     setState(() => _busy = true);
     try {
-      final user = await context.api.createAccount(role: _role, phone: _phone.text.trim(), name: _name.text.trim(), district: _district.text.trim());
+      final user = await context.api.createAccount(
+        role: _role,
+        partnerType: _role == 'partner' ? _partnerType : null,
+        phone: _phone.text.trim(),
+        name: _name.text.trim(),
+        district: _district.text.trim(),
+      );
       if (!mounted) return;
-      showSnack(context, '${user.name} can now sign in with ${_phone.text.trim()}.');
+      showSnack(context, '${user.name} (${user.kindLabel}) can now sign in with ${_phone.text.trim()}.');
       _name.clear();
       _phone.clear();
     } on ApiException catch (e) {
@@ -190,6 +197,29 @@ class _CreateAccountCardState extends State<_CreateAccountCard> {
           selected: {_role},
           onSelectionChanged: (s) => setState(() => _role = s.first),
         ),
+        if (_role == 'partner') ...[
+          const SizedBox(height: 12),
+          Text('What kind of organisation?', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'panchayat', label: Text('Panchayat'), icon: Icon(Icons.account_balance_outlined)),
+              ButtonSegment(value: 'ngo', label: Text('NGO'), icon: Icon(Icons.volunteer_activism_outlined)),
+              ButtonSegment(value: 'employer', label: Text('Employer'), icon: Icon(Icons.factory_outlined)),
+            ],
+            selected: {_partnerType},
+            onSelectionChanged: (s) => setState(() => _partnerType = s.first),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            switch (_partnerType) {
+              'panchayat' => 'Posts village tasks and helps families with schemes.',
+              'ngo' => 'Runs outreach camps, community missions and internships.',
+              _ => 'Posts openings, sees the talent pool and verifies candidates.',
+            },
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        ],
         const SizedBox(height: 16),
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name', hintText: 'Gram Panchayat Velhe')),
         const SizedBox(height: 12),

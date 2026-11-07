@@ -3,8 +3,9 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from app.core.roles import capabilities_for
 from app.services.grounding import CitedSentence
 
 Lang = Literal["hi", "mr", "en", "ta", "bn"]
@@ -42,6 +43,7 @@ class VerifyRequest(BaseModel):
 class UserOut(ORM):
     id: uuid.UUID
     role: str
+    partner_type: str | None = None
     name: str
     lang: str
     district: str | None
@@ -49,6 +51,11 @@ class UserOut(ORM):
     dob: date | None
     consent_at: datetime | None
     guardian_consent: bool
+
+    @computed_field(description="What this account may do; the server enforces these and the portal builds its menu from them")
+    @property
+    def capabilities(self) -> list[str]:
+        return sorted(capabilities_for(self.role, self.partner_type))
 
 
 class TokenOut(BaseModel):

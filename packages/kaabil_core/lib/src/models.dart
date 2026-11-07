@@ -7,8 +7,32 @@ DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse(v as String);
 List<String> _strings(Object? v) => (v as List? ?? const []).map((e) => '$e').toList();
 int? _int(Object? v) => v == null ? null : (v as num).toInt();
 
+/// Server capability names (app.core.roles.Cap). The portal builds its menu from these.
+abstract final class Caps {
+  static const postMissions = 'post_missions';
+  static const missionTemplates = 'mission_templates';
+  static const postListings = 'post_listings';
+  static const schemeChecker = 'scheme_checker';
+  static const outreachCamp = 'outreach_camp';
+  static const talentPool = 'talent_pool';
+  static const verifyCredentials = 'verify_credentials';
+  static const catalog = 'catalog';
+  static const suggestFix = 'suggest_fix';
+  static const districtStats = 'district_stats';
+  static const reviewChanges = 'review_changes';
+  static const adminTools = 'admin_tools';
+}
+
 class UserInfo {
-  UserInfo({required this.id, required this.role, required this.name, required this.lang, this.district});
+  UserInfo({
+    required this.id,
+    required this.role,
+    required this.name,
+    required this.lang,
+    this.district,
+    this.partnerType,
+    this.capabilities = const {},
+  });
 
   factory UserInfo.fromJson(Json j) => UserInfo(
         id: j['id'] as String,
@@ -16,6 +40,8 @@ class UserInfo {
         name: j['name'] as String? ?? '',
         lang: j['lang'] as String? ?? 'hi',
         district: j['district'] as String?,
+        partnerType: j['partner_type'] as String?,
+        capabilities: _strings(j['capabilities']).toSet(),
       );
 
   final String id;
@@ -24,10 +50,91 @@ class UserInfo {
   final String lang;
   final String? district;
 
+  /// "panchayat", "ngo" or "employer" for partners; null otherwise.
+  final String? partnerType;
+  final Set<String> capabilities;
+
   bool get isAdmin => role == 'admin';
   bool get isPartner => role == 'partner';
+  bool can(String capability) => capabilities.contains(capability);
 
-  Json toJson() => {'id': id, 'role': role, 'name': name, 'lang': lang, 'district': district};
+  /// Human label for the account type.
+  String get kindLabel => switch ((role, partnerType)) {
+        ('admin', _) => 'District admin',
+        (_, 'panchayat') => 'Gram Panchayat',
+        (_, 'ngo') => 'NGO',
+        (_, 'employer') => 'Employer',
+        ('partner', _) => 'Partner',
+        _ => role,
+      };
+
+  Json toJson() => {
+        'id': id,
+        'role': role,
+        'name': name,
+        'lang': lang,
+        'district': district,
+        'partner_type': partnerType,
+        'capabilities': capabilities.toList(),
+      };
+}
+
+class MissionTemplate {
+  MissionTemplate({required this.id, required this.title, required this.description, required this.steps,
+      required this.skillId, required this.payInr});
+
+  factory MissionTemplate.fromJson(Json j) => MissionTemplate(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        description: j['description'] as String? ?? '',
+        steps: _strings(j['steps']),
+        skillId: j['skill_id'] as String?,
+        payInr: _int(j['pay_inr']) ?? 0,
+      );
+
+  final String id;
+  final String title;
+  final String description;
+  final List<String> steps;
+  final String? skillId;
+  final int payInr;
+}
+
+class TalentSkill {
+  TalentSkill({required this.skillId, required this.name, required this.verified, required this.declared});
+
+  factory TalentSkill.fromJson(Json j) => TalentSkill(
+        skillId: j['skill_id'] as String,
+        name: j['name'] as String,
+        verified: _int(j['verified_credentials']),
+        declared: _int(j['students_with_skill']),
+      );
+
+  final String skillId;
+  final String name;
+
+  /// Null means "fewer than 3" (hidden for privacy).
+  final int? verified;
+  final int? declared;
+}
+
+class TalentPool {
+  TalentPool({required this.district, required this.students, required this.verifiedStudents, required this.skills,
+      required this.note});
+
+  factory TalentPool.fromJson(Json j) => TalentPool(
+        district: j['district'] as String?,
+        students: _int(j['students']) ?? 0,
+        verifiedStudents: _int(j['verified_students']),
+        skills: (j['skills'] as List? ?? const []).map((s) => TalentSkill.fromJson(s as Json)).toList(),
+        note: j['note'] as String? ?? '',
+      );
+
+  final String? district;
+  final int students;
+  final int? verifiedStudents;
+  final List<TalentSkill> skills;
+  final String note;
 }
 
 class AuthResult {

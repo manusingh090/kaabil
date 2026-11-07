@@ -98,6 +98,13 @@ class KaabilApi {
 
   Future<Mission> mission(String id) async => Mission.fromJson(await _getObj('/missions/$id'));
 
+  Future<List<MissionTemplate>> missionTemplates() async =>
+      (await _getList('/missions/templates')).map(MissionTemplate.fromJson).toList();
+
+  /// Employer talent pool: verified skill counts in a district (counts under 3 come back null).
+  Future<TalentPool> talentPool({String? district}) async =>
+      TalentPool.fromJson(await _getObj('/partner/talent-pool', district == null ? null : {'district': district}));
+
   Future<Mission> createMission(MissionDraft draft) async => Mission.fromJson(await _post('/missions', draft.toJson()));
 
   Future<List<Attempt>> missionAttempts(String id) async =>
@@ -149,9 +156,10 @@ class KaabilApi {
 
   Future<DistrictStats> adminStats() async => DistrictStats.fromJson(await _getObj('/admin/stats'));
 
-  Future<UserInfo> createAccount({required String role, required String phone, required String name, String? district}) async =>
-      UserInfo.fromJson(
-          await _post('/admin/users', {'role': role, 'phone': phone, 'name': name, 'district': district}));
+  Future<UserInfo> createAccount(
+          {required String role, required String phone, required String name, String? district, String? partnerType}) async =>
+      UserInfo.fromJson(await _post('/admin/users',
+          {'role': role, 'partner_type': partnerType, 'phone': phone, 'name': name, 'district': district}));
 
   Future<School> createSchool({required String name, required String district, String? udiseCode}) async =>
       School.fromJson(await _post('/admin/schools', {'name': name, 'district': district, 'udise_code': udiseCode}));

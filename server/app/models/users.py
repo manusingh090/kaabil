@@ -20,6 +20,8 @@ class User(CreatedAtMixin, Base):
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     role: Mapped[str] = mapped_column(String(16), index=True)
+    # Only for role=partner: panchayat, ngo, employer (app.core.roles.PartnerType). Decides capabilities.
+    partner_type: Mapped[str | None] = mapped_column(String(16))
     name: Mapped[str] = mapped_column(String(120), default="")
     phone_hash: Mapped[str] = mapped_column(String(64), unique=True)
     # Fernet ciphertext. Never serialized in any response schema.

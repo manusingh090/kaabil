@@ -45,8 +45,9 @@ def _user(db: Session, settings: Settings, phone: str, role: str, name: str, **f
 
 def seed_demo_people(db: Session, settings: Settings) -> dict[str, int]:
     _user(db, settings, PHONE["admin"], Role.ADMIN, "District Admin", district=DISTRICT)
-    for i, name in enumerate(["Gram Panchayat Velhe", "Pune Skills NGO", "Bharat Textiles Pvt Ltd"], start=1):
-        _user(db, settings, PHONE["partner"].format(i), Role.PARTNER, name, district=DISTRICT)
+    partners = [("Gram Panchayat Velhe", "panchayat"), ("Pune Skills NGO", "ngo"), ("Bharat Textiles Pvt Ltd", "employer")]
+    for i, (name, partner_type) in enumerate(partners, start=1):
+        _user(db, settings, PHONE["partner"].format(i), Role.PARTNER, name, district=DISTRICT, partner_type=partner_type)
 
     schools = []
     for i, name in enumerate(["ZP School Velhe", "Govt High School Bhor", "Aided Vidyalaya Mulshi"], start=1):

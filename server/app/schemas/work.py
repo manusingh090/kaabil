@@ -334,9 +334,35 @@ class ReviewIn(BaseModel):
 
 class AdminUserIn(BaseModel):
     role: Literal["partner", "admin", "teacher"]
+    partner_type: Literal["panchayat", "ngo", "employer"] | None = Field(
+        None, description="Required when role is partner; decides what the account can do")
     phone: str
     name: str
     district: str | None = None
+
+
+class MissionTemplate(BaseModel):
+    id: str
+    title: str
+    description: str = ""
+    steps: list[str] = Field(default_factory=list)
+    skill_id: str | None = None
+    pay_inr: int = 0
+
+
+class TalentSkill(BaseModel):
+    skill_id: str
+    name: str
+    verified_credentials: int | None = Field(description="Proof of Skill credentials; null when fewer than 3 (privacy)")
+    students_with_skill: int | None = Field(description="Students whose Kaabil Card lists it; null when fewer than 3")
+
+
+class TalentPoolOut(BaseModel):
+    district: str | None
+    students: int
+    verified_students: int | None = Field(description="Students holding at least one credential; null when fewer than 3")
+    skills: list[TalentSkill]
+    note: str = "Counts only. Numbers below 3 are hidden so no student can be identified."
 
 
 class StatsOut(BaseModel):

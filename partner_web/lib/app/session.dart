@@ -36,6 +36,27 @@ class Session extends ChangeNotifier {
   bool get isAdmin => user?.isAdmin ?? false;
   String get server => api.baseUrl;
 
+  /// Server-defined capability check (what this account type may do).
+  bool can(String capability) => user?.can(capability) ?? false;
+
+  // ---------------------------------------------------------------- NGO outreach camp tally (this browser tab only)
+
+  int campScreened = 0;
+  int campEligible = 0;
+  int campValueInr = 0;
+
+  void addToCamp({required int eligible, required int valueInr}) {
+    campScreened += 1;
+    campEligible += eligible;
+    campValueInr += valueInr;
+    notifyListeners();
+  }
+
+  void resetCamp() {
+    campScreened = campEligible = campValueInr = 0;
+    notifyListeners();
+  }
+
   Future<void> setServer(String url) async {
     api.baseUrl = url.trim();
     await _prefs.setString(_kServer, api.baseUrl);
