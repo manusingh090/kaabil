@@ -308,11 +308,11 @@ Every item needs a yes/no answer by the evening before day 1.
 | Dataset | Target | Done | File |
 |---|---|---|---|
 | Schemes and scholarships | 30 | 1 | `data/schemes.json` |
-| Careers | 150 (50+ vocational) | 0 | `data/careers.csv` (headers only) |
-| Courses | 300 | 0 | `data/courses.csv` (headers only) |
-| Exams | 20 | 0 | `data/exams.csv` (headers only) |
+| Careers | 150 (50+ vocational) | 16 | `data/careers.csv` (16 starter rows; wages, costs and demand are rough estimates to verify) |
+| Courses | 300 | 10 | `data/courses.csv` (10 ITI trades; hours not filled) |
+| Exams | 20 | 1 | `data/exams.csv` (Maharashtra ITI admission; dates not filled) |
 | Apprenticeship listings (Pune) | 30 | 0 | `data/listings_seed.csv` (headers only) |
-| Skill dictionary | 300 terms | 0 | `data/skills_dictionary.csv` (headers only) |
+| Skill dictionary | 300 terms | 41 skills (~250 terms) | `data/skills_dictionary.csv` (Hindi, English and Hinglish synonyms) |
 | Mission templates | 5 | 5 | `data/missions.json` (served by `GET /missions/templates`) |
 | Gold eligibility profiles | 40 | 0 | `data/gold_profiles.json` |
 | "Maybe" cases | 20 | 0 | `data/maybe_cases.json` |
