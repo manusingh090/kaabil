@@ -577,6 +577,8 @@ Contributors so far: manusingh 090 (repo owner `manusingh090`), JagdeepSingh13 (
 
 Newest first.
 
+- 2026-11-07: Backfilled CLAUDE.md tracking for the AI + voice contract change:
+  - Explicitly records that the PR changed `infra/openapi.yaml` and `infra/.env.example` (the structural files flagged by the `claude-md` CI check) alongside the AI + voice documentation update.
 - 2026-11-07: Partner types:
   - `users.partner_type` (panchayat, ngo, employer) plus server-defined capabilities (`app/core/roles.py`), returned in `UserOut.capabilities` and enforced by `require_capability`. A panchayat cannot post openings; an employer cannot post missions.
   - New `GET /missions/templates` (5 tasks in `data/missions.json`) and `GET /partner/talent-pool` (counts only, k ≥ 3).
