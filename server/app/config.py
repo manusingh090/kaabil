@@ -32,11 +32,17 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
 
-    # LLM and speech
-    llm_provider: Literal["off", "groq"] = "off"
-    groq_api_key: str = ""
+    # Speech-to-text (docs/ai_voice_plan.md): the chosen provider first, the others as backups when configured
+    asr_provider: Literal["local", "groq", "bhashini"] = "local"
+    asr_model: str = "large-v3-turbo"  # faster-whisper model for ASR_PROVIDER=local
+    asr_device: Literal["auto", "cuda", "cpu"] = "auto"
+    asr_fallback_model: str = "whisper-large-v3"  # Groq Whisper model
+
+    # AI (swappable): fake = built-in deterministic fallbacks; local = Ollama/vLLM (OpenAI-compatible); groq = cloud
+    llm_provider: Literal["fake", "local", "groq"] = "fake"
+    llm_base_url: str = ""
     llm_model: str = ""
-    asr_fallback_model: str = "whisper-large-v3"
+    groq_api_key: str = ""
     bhashini_user_id: str = ""
     bhashini_api_key: str = ""
     bhashini_pipeline_id: str = "64392f96daac500b55c543cd"
@@ -91,6 +97,8 @@ class Settings(BaseSettings):
                 raise ValueError(f"ENV=prod requires real values for: {', '.join(missing)}")
         if self.llm_provider == "groq" and not (self.groq_api_key and self.llm_model):
             raise ValueError("LLM_PROVIDER=groq requires GROQ_API_KEY and LLM_MODEL")
+        if self.llm_provider == "local" and not (self.llm_base_url and self.llm_model):
+            raise ValueError("LLM_PROVIDER=local requires LLM_BASE_URL (e.g. http://localhost:11434/v1) and LLM_MODEL")
         return self
 
 

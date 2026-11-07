@@ -1,9 +1,10 @@
 """One LLM interface: complete_json(task, prompt, schema).
 
-- Groq (OpenAI-compatible) by default; the model comes from .env (LLM_MODEL).
+- LLM_PROVIDER: fake (no model; callers use their deterministic fallbacks), local (Ollama/vLLM at LLM_BASE_URL),
+  or groq. local and groq both speak the OpenAI chat-completions API; the model comes from LLM_MODEL.
 - Every call is cached by sha256(task + prompt) in llm_cache.
 - PII is stripped here, centrally, so no call site can forget it.
-- Raises LLMUnavailable when the provider is off or fails; every caller has a deterministic fallback.
+- Raises LLMUnavailable when the provider is fake or fails; every caller has a deterministic fallback.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from app.models import LlmCache
 from app.services.pii import strip_pii
 
 T = TypeVar("T", bound=BaseModel)
-GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
 class LLMUnavailable(RuntimeError):
@@ -33,18 +34,20 @@ class LLMClient(Protocol):
         """Return the raw model text (expected to be one JSON object)."""
 
 
-class GroqClient:
-    name = "groq"
+class OpenAICompatClient:
+    """Any OpenAI-compatible chat-completions server: Groq, Ollama (/v1), vLLM."""
 
-    def __init__(self, api_key: str, model: str, timeout: float = 30.0) -> None:
+    def __init__(self, name: str, base_url: str, model: str, api_key: str = "", timeout: float = 60.0) -> None:
+        self.name = name
+        self._url = base_url.rstrip("/") + "/chat/completions"
         self._api_key = api_key
         self._model = model
         self._timeout = timeout
 
     def complete(self, system: str, prompt: str) -> str:
         response = httpx.post(
-            GROQ_CHAT_URL,
-            headers={"Authorization": f"Bearer {self._api_key}"},
+            self._url,
+            headers={"Authorization": f"Bearer {self._api_key}"} if self._api_key else {},
             json={
                 "model": self._model,
                 "temperature": 0,
@@ -57,13 +60,21 @@ class GroqClient:
         return response.json()["choices"][0]["message"]["content"]
 
 
+def build_llm(provider: str, *, base_url: str, model: str, groq_api_key: str) -> LLMClient | None:
+    if provider == "groq":
+        return OpenAICompatClient("groq", GROQ_BASE_URL, model, groq_api_key, timeout=30.0)
+    if provider == "local":
+        return OpenAICompatClient("local", base_url, model)
+    return None  # fake: every caller falls back to its deterministic path
+
+
 def cache_key(task: str, prompt: str) -> str:
     return hashlib.sha256(f"{task}\n{prompt}".encode()).hexdigest()
 
 
 def complete_json(llm: LLMClient | None, db: Session, task: str, prompt: str, schema: type[T]) -> T:
     if llm is None:
-        raise LLMUnavailable("LLM provider is off")
+        raise LLMUnavailable("LLM_PROVIDER=fake: using the deterministic fallback")
     prompt = strip_pii(prompt)
     key = cache_key(task, prompt)
     cached = db.get(LlmCache, key)

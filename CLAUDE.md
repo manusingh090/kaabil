@@ -46,7 +46,7 @@ app/                   Flutter Android app (student + teacher). lib/features/<mo
 partner_web/           Flutter web partner portal. Depends ONLY on kaabil_core
 server/                FastAPI (design: docs/server-design.md)
   app/routers/         19 thin routers: parse, check role, call a service, commit. No business logic here
-  app/services/        business logic + external adapters (llm, bhashini, asr_fallback, storage, payments, messaging, otp)
+  app/services/        business logic + external adapters (llm, asr_local, asr_fallback, bhashini, storage, payments, messaging, otp)
   app/models/          SQLAlchemy 2.0 models (portable: SQLite for tests/dev, Postgres on Supabase)
   app/schemas/         Pydantic request/response models: these DEFINE infra/openapi.yaml
   app/providers.py     builds every external adapter from Settings; tests swap app.state.providers.<name>
@@ -56,7 +56,7 @@ server/                FastAPI (design: docs/server-design.md)
 rules/                 SPEC.md for the three-valued evaluator + test_vectors/
 data/                  schemes.json, careers/courses/exams/listings/skills CSVs, gold_profiles, maybe_cases, missions
 infra/                 docker-compose.yml, openapi.yaml (THE contract), .env.example, supabase/migrations, metabase
-docs/                  CHECKLIST.md, architecture, api, demo_script, field_test_results
+docs/                  CHECKLIST.md, architecture, api, demo_script, field_test_results, ai_voice_plan
 ```
 
 ## Commands
@@ -88,9 +88,19 @@ CI (`.github/workflows/ci.yml`) runs all of the above checks plus the `claude-md
 - **Embeddings:** career vectors are precomputed and profile vectors are computed once on save. Never embed at request time.
 - **Payments:** go through `payments.py` only. Use test modes only. `PAYOUT_PROVIDER` is `mock` unless RazorpayX is confirmed.
 
-- **Every AI feature has a deterministic fallback** that runs when `LLM_PROVIDER=off` or the LLM fails: the skill tagger, template Future Self answers, a rule-based lesson split with cloze quizzes. Never add an LLM-only path.
+- **Every AI feature has a deterministic fallback** that runs when `LLM_PROVIDER=fake` or the LLM fails: the skill tagger, template Future Self answers, the Kahani question bank, a rule-based lesson split with cloze quizzes. Never add an LLM-only path.
 - **External services only through `app/providers.py`.** Each has a dev/mock implementation, so the server runs with an empty `.env`.
 - **Same logic for REST and sync:** an endpoint and its outbox event call the same service function (for example `missions.create_attempt`).
+
+## AI and voice (see `docs/ai_voice_plan.md`)
+
+- **Demo languages:** Hindi and English only.
+- **The phone sends audio, the server sends text back.** The server does speech-to-text with faster-whisper running inside it (`pip install -e "server[asr]"`). Pick the speech provider with `ASR_PROVIDER` (`local | groq | bhashini`, default `local`), plus `ASR_MODEL` and `ASR_DEVICE`. The other providers act as backups when they are configured.
+- **The AI provider is swappable** with `LLM_PROVIDER` (`local | groq | fake`) and `LLM_BASE_URL` for a local Ollama or vLLM server (any OpenAI-compatible `/v1` endpoint). It always goes through `llm.py`. Tests use `fake`.
+- **The phone speaks replies** with its own TTS (`flutter_tts`). Only the first Kahani welcome question is pre-recorded.
+- **Kahani questions adapt to each student** through `POST /kahani/next`, which covers the topic checklist: interests, strengths, subjects, family_work, place, hopes.
+  - It never asks about caste, religion or income; that belongs only in Haq, with consent.
+  - The backup question bank lives in `server/app/prompts/kahani_questions.json` and ships to phones in the content pack. When offline, the app uses it, saves the audio to the outbox, and sends it on reconnect.
 
 ## Contracts and conventions
 
@@ -126,6 +136,10 @@ When an item in `docs/CHECKLIST.md` meets its definition of done (merged, CI gre
 
 ## Change log
 
+- 2026-11-07: Merged the AI and voice plan into the server:
+  - `LLM_PROVIDER=fake|local|groq` (one OpenAI-compatible client) and `ASR_PROVIDER=local|groq|bhashini` (local faster-whisper via `server[asr]`).
+  - `POST /kahani/next` is implemented to the plan's contract, with the backup question bank in `server/app/prompts/kahani_questions.json`, which ships in content packs.
+  - `openapi.yaml` regenerated (75 operations), 75 tests.
 - 2026-11-07: Server built (design in `docs/server-design.md`):
   - 19 routers, 74 operations, 29 tables, 68 tests.
   - `openapi.yaml` and `0001_init.sql` are now generated.
@@ -133,3 +147,4 @@ When an item in `docs/CHECKLIST.md` meets its definition of done (merged, CI gre
   - `rules/SPEC.md` now defines how `ask_fact` is chosen.
   - `.env.example` rewritten with dev defaults.
 - 2026-11-07: Created. Two-file CLAUDE.md scheme, sync rule, SessionStart sync hook, CI `claude-md` check. Layout matches plan v2; Android and web platform folders generated.
+- 2026-11-07: AI and voice plan (`docs/ai_voice_plan.md`). Added `POST /kahani/next` to `infra/openapi.yaml`, and `ASR_PROVIDER`/`ASR_MODEL`/`ASR_DEVICE`/`LLM_PROVIDER`/`LLM_BASE_URL` to `infra/.env.example`. Added the "AI and voice" section.

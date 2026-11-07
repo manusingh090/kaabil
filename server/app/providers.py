@@ -5,9 +5,10 @@ from dataclasses import dataclass
 
 from app.config import Settings
 from app.services.asr_fallback import WhisperAsr
+from app.services.asr_local import LocalWhisperAsr
 from app.services.bhashini import BhashiniClient
 from app.services.embeddings import Embedder, build_embedder
-from app.services.llm import GroqClient, LLMClient
+from app.services.llm import LLMClient, build_llm
 from app.services.messaging import ConsoleSms, ExotelSms, SmsSender, TwilioSms, WhatsAppClient
 from app.services.otp import DevOtp, OtpProvider, SupabaseOtp
 from app.services.payments import (
@@ -40,7 +41,10 @@ class Providers:
 
 def build_providers(s: Settings) -> Providers:
     bhashini = BhashiniClient(s.bhashini_user_id, s.bhashini_api_key, s.bhashini_pipeline_id)
-    whisper = WhisperAsr(s.groq_api_key, s.asr_fallback_model)
+    asr_by_name = {"local": LocalWhisperAsr(s.asr_model, s.asr_device),
+                   "groq": WhisperAsr(s.groq_api_key, s.asr_fallback_model), "bhashini": bhashini}
+    # The chosen provider first; the others stay as backups (skipped automatically when not configured).
+    asr_chain = [asr_by_name[s.asr_provider]] + [p for name, p in asr_by_name.items() if name != s.asr_provider]
 
     if s.sms_provider == "twilio":
         sms: SmsSender = TwilioSms(s.sms_account_sid, s.sms_auth_token, s.sms_from)
@@ -51,9 +55,9 @@ def build_providers(s: Settings) -> Providers:
 
     return Providers(
         otp=SupabaseOtp(s.supabase_url, s.supabase_anon_key) if s.auth_provider == "supabase" else DevOtp(s.dev_otp_code),
-        llm=GroqClient(s.groq_api_key, s.llm_model) if s.llm_provider == "groq" else None,
+        llm=build_llm(s.llm_provider, base_url=s.llm_base_url, model=s.llm_model, groq_api_key=s.groq_api_key),
         embedder=build_embedder(s.embedding_provider, s.embedding_model),
-        asr=[bhashini, whisper],
+        asr=asr_chain,
         bhashini=bhashini,
         storage=(SupabaseStorage(s.supabase_url, s.supabase_service_role_key, s.storage_bucket)
                  if s.storage_provider == "supabase" else LocalStorage(s.storage_dir, s)),

@@ -13,14 +13,14 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-07. Author: manusingh 09
 | 1. Pre-work (Day 0: accounts and paperwork, no code) | 0 | 25 | `░░░░░░░░░░` 0% |
 | 2. Workstream A: Backend and platform | 26 | 37 | `███████░░░` 70% |
 | 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
-| 4. Workstream C: Voice, devices, messaging, teacher mode | 5 | 29 | `██░░░░░░░░` 17% |
-| 5. Workstream D: AI and trust | 21 | 29 | `███████░░░` 72% |
+| 4. Workstream C: Voice, devices, messaging, teacher mode | 5 | 30 | `██░░░░░░░░` 17% |
+| 5. Workstream D: AI and trust | 23 | 31 | `███████░░░` 74% |
 | 6. Workstream E: Data, partner portal, field test | 1 | 26 | `░░░░░░░░░░` 4% |
 | 7. Data collection (plan section 7) | 1 | 2 | `█████░░░░░` 50% |
 | 8. Demo readiness (8-minute story) | 2 | 13 | `██░░░░░░░░` 15% |
 | 9. Verification (plan section 12) | 4 | 13 | `███░░░░░░░` 31% |
 | 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
-| **Overall** | **80** | **228** | **35%** |
+| **Overall** | **82** | **231** | **35%** |
 <!-- PROGRESS:END -->
 
 ---
@@ -92,12 +92,12 @@ Every item needs a yes/no answer by the evening before day 1.
   - [x] missions, mission_attempts, credentials
   - [x] mentors, threads, messages, listings, applications, nominations
   - [x] modules, lessons, purchases, wallet_ledger, events, audit_log (+ llm_cache, change_requests)
-- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* full contract generated from the server, 74 operations; team review + freeze pending)
+- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* full contract generated from the server, 75 operations incl. `/kahani/next`; team review + freeze pending)
 - [ ] Prism mock server live from `openapi.yaml`
 - [ ] Auth: `POST /auth/otp`, `POST /auth/verify` through Supabase (test numbers return `123456`) (*started:* endpoints + JWT done and tested with the dev OTP provider; Supabase OTP adapter written, not yet run against a live project)
 - [x] Consent: `POST /consent`, `GET /consent` (+ revoke)
 - [x] Uploads: `POST /uploads/sign` (signed Storage URLs) (local storage tested; Supabase Storage adapter written, untested live)
-- [x] FastAPI app: 19 routers, 74 operations, settings with dev defaults and prod secret checks (`docs/server-design.md`)
+- [x] FastAPI app: 19 routers, 75 operations, settings with dev defaults and prod secret checks (`docs/server-design.md`)
 - [x] `infra/.env.example` lists every key
 - [x] `server/Dockerfile` and `infra/docker-compose.yml` (api + Metabase)
 - [ ] Metabase image pinned to an exact tag
@@ -177,6 +177,7 @@ Every item needs a yes/no answer by the evening before day 1.
 ### Day 1: Foundations
 - [ ] vosk_flutter with Hindi (~42 MB) and Indian English (~36 MB) models transcribing on device
 - [ ] Model download/packaging script (models stay out of git)
+- [ ] faster-whisper speech-to-text inside the server, `ASR_PROVIDER=local` (`docs/ai_voice_plan.md`) (*started:* provider written with lazy model load and backup chain; not yet run on real Hindi audio)
 - [ ] BHASHINI ASR service working (`services/bhashini.py`) (*started:* ULCA pipeline adapter written, not verified with a live key)
 - [ ] BHASHINI TTS service working (*started:* adapter written, not verified with a live key)
 - [ ] Audio chunker: split on silence into chunks of 30 s or less
@@ -225,6 +226,8 @@ Every item needs a yes/no answer by the evening before day 1.
 - [x] Rule evaluator spec written (`rules/SPEC.md`)
 
 ### Day 2: P0 core
+- [x] `POST /kahani/next`: adaptive next question (AI) with checklist + sensitive-topic guard and the backup question bank (`docs/ai_voice_plan.md`)
+- [x] Swappable AI: `LLM_PROVIDER=fake|local|groq` (local = Ollama/vLLM via OpenAI-compatible client; untested against a live model)
 - [x] `POST /profile/extract` live, plus `GET/PUT /profile/me`
 - [x] Profile validator: quotes are transcript substrings, ids exist
 - [x] Profile embedding computed once on save
@@ -240,7 +243,7 @@ Every item needs a yes/no answer by the evening before day 1.
 
 ### Day 3: P0 complete
 - [x] VC issue and verify (`services/vc.py`, PyNaCl Ed25519)
-- [x] Future Self: `POST /future-self/ask` with retrieval (template fallback when the LLM is off)
+- [x] Future Self: `POST /future-self/ask` with retrieval (template fallback when `LLM_PROVIDER=fake` or the LLM fails)
 - [x] Grounding validator: drop uncited sentences; fallback line if nothing survives
 - [ ] Mission AI photo check (*started:* rule-based evidence check fills `ai_check`; vision model pending)
 
@@ -339,7 +342,7 @@ Every item needs a yes/no answer by the evening before day 1.
 ## 9. Verification (plan section 12)
 
 - [ ] Rules: 60 of 60 in pytest and `dart test`, every `ask_fact` matches
-- [x] API: every router covered with a seeded DB (68 tests, in-memory SQLite)
+- [x] API: every router covered with a seeded DB (75 tests, in-memory SQLite)
 - [ ] API: contract tests compare responses to the OpenAPI schema (*started:* responses are typed by `response_model` and a test fails if `openapi.yaml` is stale)
 - [ ] Grounding: 20 Future Self questions, all surviving sentences cite retrieved ids
 - [ ] Voice: WER logged for Vosk, BHASHINI, Whisper (20 Hindi + 10 Marathi sentences + one 5-min lesson)

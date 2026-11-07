@@ -28,12 +28,14 @@ dependencies = [
 dev = ["pytest>=8.0"]
 # Real bge-m3 embeddings (large download). Without it the server uses the hashing embedder.
 ml = ["sentence-transformers>=3.0"]
+# Speech-to-text inside the server (ASR_PROVIDER=local). Without it the ASR chain skips to its backups.
+asr = ["faster-whisper>=1.0"]
 
 [tool.setuptools.packages.find]
 include = ["app*", "scripts*"]
 
 [tool.setuptools.package-data]
-app = ["prompts/*.txt"]
+app = ["prompts/*.txt", "prompts/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

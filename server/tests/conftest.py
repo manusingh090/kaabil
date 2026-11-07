@@ -10,7 +10,7 @@ from datetime import date
 
 os.environ.setdefault("ENV", "test")
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
-os.environ.setdefault("LLM_PROVIDER", "off")
+os.environ.setdefault("LLM_PROVIDER", "fake")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -37,7 +37,7 @@ def settings(tmp_path) -> Settings:
     (data / "common_careers.json").write_text('["tailor"]', encoding="utf-8")
     return Settings(
         _env_file=None, env="test", database_url="sqlite:///:memory:", storage_dir=tmp_path / "storage", data_dir=data,
-        llm_provider="off", auth_provider="dev", public_base_url="http://testserver", whatsapp_app_secret="wa-secret",
+        llm_provider="fake", auth_provider="dev", public_base_url="http://testserver", whatsapp_app_secret="wa-secret",
         whatsapp_verify_token="verify-me", razorpay_webhook_secret="rzp-secret",
     )
 

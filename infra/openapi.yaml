@@ -294,6 +294,39 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /kahani/next:
+    post:
+      tags:
+      - profile
+      summary: Next adaptive Kahani question
+      description: 'Takes the student''s latest answer (audio or text) and the conversation so far. Returns the next question
+        as
+
+        text (the phone speaks it), what is known so far, and whether the story is complete enough for the Kaabil Card.
+
+        With no answer and an empty history it returns the welcome question. See docs/ai_voice_plan.md.'
+      operationId: kahani_next_kahani_next_post
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_kahani_next_kahani_next_post'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KahaniNextResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /profile/extract:
     post:
       tags:
@@ -2072,6 +2105,37 @@ components:
       required:
       - file
       title: Body_asr_speech_asr_post
+    Body_kahani_next_kahani_next_post:
+      properties:
+        lang:
+          type: string
+          enum:
+          - hi
+          - en
+          title: Lang
+        history:
+          type: string
+          title: History
+          description: JSON array of KahaniTurn for the conversation so far. If the last turn has an empty answer, the latest
+            answer fills it.
+          default: '[]'
+        answer_text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Answer Text
+          description: Latest answer as text, if already transcribed
+        audio:
+          anyOf:
+          - type: string
+            contentMediaType: application/octet-stream
+          - type: 'null'
+          title: Audio
+          description: Latest answer as audio. Send this or answer_text.
+      type: object
+      required:
+      - lang
+      title: Body_kahani_next_kahani_next_post
     BuyOut:
       properties:
         purchase_id:
@@ -2699,6 +2763,60 @@ components:
       - issuer
       - public_key
       title: IssuerOut
+    KahaniNextResponse:
+      properties:
+        transcript:
+          type: string
+          title: Transcript
+          description: Server transcript of the latest answer
+        question:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Question
+          description: Next question in the student's language; null when done
+        topic:
+          anyOf:
+          - type: string
+            enum:
+            - interests
+            - strengths
+            - subjects
+            - family_work
+            - place
+            - hopes
+          - type: 'null'
+          title: Topic
+          description: Checklist topic the next question is aimed at
+        done:
+          type: boolean
+          title: Done
+          description: True when enough is known to build the Kaabil Card
+        known:
+          additionalProperties: true
+          type: object
+          title: Known
+          description: Facts and skills gathered so far
+        missing_topics:
+          items:
+            type: string
+          type: array
+          title: Missing Topics
+        source:
+          type: string
+          enum:
+          - llm
+          - question_bank
+          title: Source
+      type: object
+      required:
+      - transcript
+      - question
+      - done
+      - known
+      - missing_topics
+      - source
+      title: KahaniNextResponse
     LessonOut:
       properties:
         idx:

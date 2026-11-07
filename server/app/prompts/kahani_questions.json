@@ -1,0 +1,67 @@
+{
+  "_note": "Backup Kahani question bank (docs/ai_voice_plan.md). Used by the server when LLM_PROVIDER=fake or the AI fails, and by phones offline (shipped in the content pack). The first 'interests' question is the pre-recorded welcome. Never add questions about caste, religion or income.",
+  "hi": {
+    "interests": [
+      "आपको खाली समय में क्या करना सबसे अच्छा लगता है?",
+      "ऐसा कौन-सा काम है जिसे करते हुए आप समय भूल जाते हैं?",
+      "आपने हाल में कौन-सी नई चीज़ सीखी जो आपको अच्छी लगी?"
+    ],
+    "strengths": [
+      "लोग आपसे किस काम में मदद माँगते हैं?",
+      "कोई ऐसा काम बताइए जो आपने अच्छे से किया और आपको गर्व हुआ।",
+      "मुश्किल आने पर आप क्या करते हैं? एक बार की बात बताइए।"
+    ],
+    "subjects": [
+      "स्कूल में आपको कौन-सा विषय सबसे अच्छा लगता है, और क्यों?",
+      "स्कूल की कौन-सी गतिविधि आपको सबसे ज़्यादा पसंद है?",
+      "किस विषय में आपको नई चीज़ें समझना सबसे आसान लगता है?"
+    ],
+    "family_work": [
+      "आपके घर में लोग क्या काम करते हैं? आप उसमें कैसे मदद करते हैं?",
+      "घर या खेत के किस काम में आप सबसे ज़्यादा हाथ बँटाते हैं?",
+      "आपने घर के किसी बड़े से कौन-सा हुनर सीखा है?"
+    ],
+    "place": [
+      "आपके गाँव या शहर में लोग कौन-कौन से काम करते हैं?",
+      "आपके आस-पास कौन-सी दुकान या काम आपको दिलचस्प लगता है?",
+      "क्या आप पढ़ाई या काम के लिए गाँव से बाहर जाना चाहेंगे?"
+    ],
+    "hopes": [
+      "पाँच साल बाद आप खुद को क्या करते हुए देखना चाहते हैं?",
+      "अगर आप कोई भी काम चुन सकें, तो क्या चुनेंगे?",
+      "आप अपने परिवार या गाँव के लिए क्या करना चाहते हैं?"
+    ]
+  },
+  "en": {
+    "interests": [
+      "What do you most like doing in your free time?",
+      "What is something you do where you forget about time?",
+      "What new thing did you learn recently that you enjoyed?"
+    ],
+    "strengths": [
+      "What do people ask you to help them with?",
+      "Tell me about something you did well and felt proud of.",
+      "What do you do when something gets difficult? Tell me about one time."
+    ],
+    "subjects": [
+      "Which subject at school do you like most, and why?",
+      "Which school activity do you enjoy the most?",
+      "In which subject do you find new things easiest to understand?"
+    ],
+    "family_work": [
+      "What work do people in your home do? How do you help with it?",
+      "Which work at home or on the farm do you help with most?",
+      "What skill have you learned from an elder in your family?"
+    ],
+    "place": [
+      "What kinds of work do people do in your village or town?",
+      "Which shop or work near you do you find interesting?",
+      "Would you like to go outside your village to study or work?"
+    ],
+    "hopes": [
+      "What would you like to be doing five years from now?",
+      "If you could choose any work at all, what would you choose?",
+      "What would you like to do for your family or your village?"
+    ]
+  }
+}

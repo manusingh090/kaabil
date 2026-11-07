@@ -40,7 +40,7 @@ def build(db: Session, since: datetime | None) -> bytes:
             rows = [_row(r) for r in db.scalars(query)]
             counts[name] = len(rows)
             zf.writestr(f"{name}.json", json.dumps(rows, ensure_ascii=False))
-        prompts = sorted(PROMPTS.glob("*.txt"))
+        prompts = sorted([*PROMPTS.glob("*.txt"), *PROMPTS.glob("*.json")])  # incl. the offline Kahani question bank
         for path in prompts:
             zf.writestr(f"prompts/{path.name}", path.read_text(encoding="utf-8"))
         zf.writestr("manifest.json", json.dumps({

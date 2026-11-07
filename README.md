@@ -40,7 +40,7 @@ Prerequisites: Python 3.11, Flutter 3.x (stable), Docker.
 pip install -e "server[dev]"                          # backend + test deps
 cd server && python -m scripts.seed --demo            # SQLite dev DB + synthetic demo district (OTP 123456)
 uvicorn app.main:app --reload                         # API on :8000, docs at http://localhost:8000/docs
-pytest                                                # 68 tests, no keys needed
+pytest                                                # 75 tests, no keys needed
 cd ../app && flutter pub get && flutter run           # Android app
 ```
 
