@@ -110,8 +110,10 @@ def _template_answer(career: Career, courses: list[Course], exams: list[Exam], l
         out.append(CitedSentence(text=text, cites=[career.id]))
     if courses:
         c = courses[0]
-        text = (f"आप {c.title} ({c.provider}, {c.hours} घंटे) से शुरुआत कर सकते हैं।" if hi
-                else f"You can start with {c.title} ({c.provider}, {c.hours} hours).")
+        hours_hi = f", {c.hours} घंटे" if c.hours else ""
+        hours_en = f", {c.hours} hours" if c.hours else ""
+        text = (f"आप {c.title} ({c.provider}{hours_hi}) से शुरुआत कर सकते हैं।" if hi
+                else f"You can start with {c.title} ({c.provider}{hours_en}).")
         out.append(CitedSentence(text=text, cites=[c.id]))
     if exams and exams[0].apply_by:
         e = exams[0]

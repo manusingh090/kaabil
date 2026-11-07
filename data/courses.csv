@@ -1,1 +1,11 @@
 id,provider,title,url,hours,nsqf_level,skill_ids
+iti_electrician,ITI (DGT),ITI Electrician trade (2 years),https://dgt.gov.in,,,electrical_work;fixing_things;maths
+iti_fitter,ITI (DGT),ITI Fitter trade (2 years),https://dgt.gov.in,,,metal_work;measurement;maths
+iti_mmv,ITI (DGT),ITI Mechanic Motor Vehicle trade (2 years),https://dgt.gov.in,,,vehicle_repair;fixing_things
+iti_electronics,ITI (DGT),ITI Electronics Mechanic trade (2 years),https://dgt.gov.in,,,electronics;fixing_things;mobile_phones
+iti_copa,ITI (DGT),ITI Computer Operator and Programming Assistant (COPA) trade (1 year),https://dgt.gov.in,,,computers;typing;data_entry
+iti_plumber,ITI (DGT),ITI Plumber trade (1 year),https://dgt.gov.in,,,plumbing;fixing_things;measurement
+iti_welder,ITI (DGT),ITI Welder trade (1 year),https://dgt.gov.in,,,metal_work;measurement
+iti_sewing,ITI (DGT),ITI Sewing Technology trade (1 year),https://dgt.gov.in,,,sewing;designing;measurement
+iti_cosmetology,ITI (DGT),ITI Cosmetology trade (1 year),https://dgt.gov.in,,,beauty_care;designing
+iti_solar,ITI (DGT),ITI Solar Technician (Electrical) trade (1 year),https://dgt.gov.in,,,electrical_work;fixing_things

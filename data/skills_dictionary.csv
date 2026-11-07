@@ -1,1 +1,42 @@
 id,name_en,name_hi,name_mr,synonyms
+maths,Maths,गणित,गणित,मैथ्स;maths;math;hisab;हिसाब;जोड़;गिनती;numbers
+science,Science,विज्ञान,विज्ञान,साइंस;science;प्रयोग;experiment
+biology,Biology,जीव विज्ञान,जीवशास्त्र,बायोलॉजी;biology;शरीर;पौधे
+english,English,अंग्रेज़ी,इंग्रजी,इंग्लिश;english;अंग्रेजी
+reading,Reading,पढ़ना,वाचन,पढ़ाई;किताब;किताबें;reading;books
+writing,Writing,लिखना,लेखन,लिखाई;writing;कहानी लिखना
+drawing,Drawing,चित्रकारी,चित्रकला,ड्राइंग;drawing;चित्र;painting;पेंटिंग;रंग भरना
+computers,Computers,कंप्यूटर,संगणक,computer;कम्प्यूटर;लैपटॉप;laptop
+typing,Typing,टाइपिंग,टायपिंग,typing;टाइप करना
+data_entry,Data entry,डेटा एंट्री,डेटा एंट्री,data entry;एंट्री;रजिस्टर भरना
+mobile_phones,Mobile phones,मोबाइल,मोबाइल,mobile;फोन;फ़ोन;phone;स्मार्टफोन
+social_media,Social media,सोशल मीडिया,सोशल मीडिया,social media;यूट्यूब;youtube;instagram;इंस्टाग्राम;वीडियो बनाना
+fixing_things,Fixing things,चीज़ें ठीक करना,वस्तू दुरुस्त करणे,ठीक करना;ठीक करते;रिपेयर;repair;fixing;मरम्मत
+electrical_work,Electrical work,बिजली का काम,विजेचे काम,बिजली;वायरिंग;wiring;electric;इलेक्ट्रिक;बल्ब;पंखा;स्विच
+electronics,Electronics,इलेक्ट्रॉनिक्स,इलेक्ट्रॉनिक्स,electronics;सर्किट;circuit;रेडियो;टीवी;tv
+vehicle_repair,Vehicle repair,गाड़ी ठीक करना,गाडी दुरुस्ती,गाड़ी;बाइक;bike;मोटरसाइकिल;इंजन;engine;ट्रैक्टर;tractor;मैकेनिक;mechanic
+metal_work,Metal work,लोहे का काम,लोखंडाचे काम,वेल्डिंग;welding;लोहा;fitting;फिटिंग;ग्राइंडर
+plumbing,Plumbing,नल का काम,नळाचे काम,प्लंबिंग;plumbing;पाइप;pipe;नल;टंकी
+carpentry,Woodwork,लकड़ी का काम,सुतारकाम,बढ़ई;carpentry;लकड़ी;फर्नीचर;furniture
+measurement,Measuring,नाप-तौल,मोजमाप,नापना;नाप;measure;measuring;फीता
+sewing,Sewing,सिलाई,शिवणकाम,सिलाई करना;sewing;stitching;कपड़े सिलना;मशीन चलाना;tailoring
+designing,Designing,डिज़ाइन बनाना,डिझाइन,design;डिजाइन;designing;fashion;फैशन;कढ़ाई;embroidery
+beauty_care,Beauty and hair care,ब्यूटी,सौंदर्य,मेकअप;makeup;मेहंदी;mehndi;बाल बनाना;hair;पार्लर;parlour
+cooking,Cooking,खाना बनाना,स्वयंपाक,खाना पकाना;cooking;रसोई;रोटी;cook
+farming,Farming,खेती,शेती,खेत;farming;फसल;किसानी;बीज;agriculture
+animal_care,Animal care,पशुपालन,पशुपालन,गाय;भैंस;बकरी;जानवर;animals;दूध;dairy;डेयरी
+caring_for_people,Caring for people,देखभाल,काळजी घेणे,देखभाल करना;care;बीमार;मरीज;सेवा;nursing
+first_aid,First aid,प्राथमिक उपचार,प्रथमोपचार,first aid;पट्टी;दवाई;दवा;इलाज
+teaching,Teaching others,पढ़ाना,शिकवणे,सिखाना;teaching;ट्यूशन;tuition;बच्चों को पढ़ाना
+talking_to_people,Talking to people,लोगों से बात करना,लोकांशी बोलणे,बात करना;बातचीत;talking;समझाना;communication
+selling,Selling,बेचना,विक्री,ग्राहक;customer;सामान बेचना;sales
+handling_money,Handling money,पैसों का हिसाब,पैशांचा हिशोब,पैसे;हिसाब-किताब;खाता;accounts;गल्ला
+organising,Organising,व्यवस्था करना,नियोजन,इंतज़ाम;planning;organise;कार्यक्रम
+leadership,Leadership,नेतृत्व,नेतृत्व,मॉनिटर;monitor;captain;कैप्टन;leader;लीडर
+teamwork,Teamwork,मिलकर काम करना,संघकार्य,टीम;team;साथ मिलकर;group
+patience,Patience,धैर्य,संयम,धीरज;patience;शांति से
+problem_solving,Problem solving,समस्या सुलझाना,समस्या सोडवणे,हल निकालना;solution;दिमाग लगाना;जुगाड़
+physical_strength,Physical work,मेहनत का काम,शारीरिक काम,मेहनत;ताकत;भारी काम
+driving,Driving,गाड़ी चलाना,वाहन चालवणे,ड्राइविंग;driving;ड्राइवर;driver
+sports,Sports,खेल,खेळ,क्रिकेट;cricket;कबड्डी;kabaddi;दौड़;खो-खो;sports
+photography,Photography,फोटो खींचना,छायाचित्रण,फोटो;photo;कैमरा;camera;photography
