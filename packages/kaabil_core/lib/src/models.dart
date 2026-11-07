@@ -240,6 +240,8 @@ class Attempt {
   Attempt({
     required this.id,
     required this.userId,
+    this.missionId = '',
+    this.photoKeys = const [],
     required this.photoCount,
     required this.hasAudio,
     required this.transcript,
@@ -252,6 +254,8 @@ class Attempt {
   factory Attempt.fromJson(Json j) => Attempt(
         id: j['id'] as String,
         userId: j['user_id'] as String,
+        missionId: j['mission_id'] as String? ?? '',
+        photoKeys: _strings(j['photo_keys']),
         photoCount: (j['photo_keys'] as List? ?? const []).length,
         hasAudio: j['audio_key'] != null,
         transcript: j['transcript'] as String? ?? '',
@@ -263,6 +267,8 @@ class Attempt {
 
   final String id;
   final String userId;
+  final String missionId;
+  final List<String> photoKeys;
   final int photoCount;
   final bool hasAudio;
   final String transcript;

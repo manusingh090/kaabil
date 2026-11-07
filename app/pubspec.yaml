@@ -5,16 +5,27 @@ publish_to: none
 # Author: manusingh 090
 
 environment:
-  sdk: ^3.4.0
+  sdk: ^3.8.0
 
 dependencies:
+  cross_file: ^0.3.5+5
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
+  flutter_tts: ^4.2.5
+  go_router: ^18.1.3
+  google_fonts: ^9.0.0
+  http: ^1.6.0
+  image_picker: ^1.2.4
   kaabil_core:
     path: ../packages/kaabil_core
-  # Planned (add with `flutter pub add <name>` so pub resolves current versions, then commit pubspec.lock):
-  # flutter_riverpod, go_router, drift, sqlcipher_flutter_libs, vosk_flutter, record, just_audio,
-  # flutter_tts, workmanager, connectivity_plus, shelf, nsd, image_picker, qr_flutter, mobile_scanner
+  path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
+  record: ^7.1.2
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  # Still planned (add with `flutter pub add <name>`, then commit pubspec.lock):
+  # drift, sqlcipher_flutter_libs, vosk_flutter, just_audio, workmanager, shelf, nsd, mobile_scanner
 
 dev_dependencies:
   flutter_test:

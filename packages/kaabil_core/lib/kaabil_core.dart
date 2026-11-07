@@ -6,3 +6,4 @@ export 'rules.dart';
 export 'src/api.dart';
 export 'src/format.dart';
 export 'src/models.dart';
+export 'src/student.dart';

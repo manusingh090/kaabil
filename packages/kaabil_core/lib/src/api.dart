@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
+import 'student.dart';
 
 /// Every non-2xx response. [code] is the server's error code, e.g. "invalid_code", "forbidden", "no_account".
 class ApiException implements Exception {
@@ -87,8 +88,9 @@ class KaabilApi {
   Future<String> sendOtp(String phone) async => (await _post('/auth/otp', {'phone': phone}))['provider'] as String;
 
   /// [create] false = log in only (partner portal): an unknown phone throws ApiException code "no_account".
-  Future<AuthResult> verifyOtp(String phone, String code, {bool create = true}) async =>
-      AuthResult.fromJson(await _post('/auth/verify', {'phone': phone, 'code': code, 'create': create}));
+  /// [signup] fields (name, lang, district, dob, role) are used only when the phone is new.
+  Future<AuthResult> verifyOtp(String phone, String code, {bool create = true, Json signup = const {}}) async =>
+      AuthResult.fromJson(await _post('/auth/verify', {...signup, 'phone': phone, 'code': code, 'create': create}));
 
   Future<UserInfo> me() async => UserInfo.fromJson(await _getObj('/auth/me'));
 
@@ -167,5 +169,167 @@ class KaabilApi {
   Future<ReminderRun> runReminders({int daysAhead = 7}) async {
     final data = await _send('POST', '/admin/reminders/run', query: {'days_ahead': '$daysAhead'});
     return ReminderRun.fromJson(data as Json);
+  }
+
+  // ---------------------------------------------------------------- student app
+
+  Future<dynamic> _multipart(String path, Map<String, String> fields,
+      {List<int>? fileBytes, String fileField = 'audio', String filename = 'answer.m4a', Map<String, String>? query}) async {
+    final http.Response res;
+    try {
+      final req = http.MultipartRequest('POST', _uri(path, query))..fields.addAll(fields);
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      if (fileBytes != null) req.files.add(http.MultipartFile.fromBytes(fileField, fileBytes, filename: filename));
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      throw ApiException(0, 'network', 'Cannot reach the Kaabil server at $baseUrl. Is it running?');
+    }
+    final text = utf8.decode(res.bodyBytes);
+    final data = text.isEmpty ? null : _decode(text);
+    if (res.statusCode >= 200 && res.statusCode < 300) return data;
+    throw _error(res.statusCode, data);
+  }
+
+  Future<UserInfo> updateMe({String? name, String? lang, String? district, String? dob}) async {
+    final body = {'name': name, 'lang': lang, 'district': district, 'dob': dob}..removeWhere((_, v) => v == null);
+    return UserInfo.fromJson((await _send('PATCH', '/auth/me', body: body)) as Json);
+  }
+
+  /// [kind]: app_use, voice, data_share or guardian.
+  Future<void> grantConsent(String kind, {String grantedBy = 'self', String? audioKey}) async =>
+      _post('/consent', {'kind': kind, 'granted_by': grantedBy, 'audio_key': audioKey});
+
+  /// Speech to text on the server (faster-whisper, then the backups). 503 when no recogniser is available.
+  Future<String> transcribe(List<int> audio, {String lang = 'hi', String filename = 'speech.m4a'}) async =>
+      ((await _multipart('/speech/asr', {}, fileBytes: audio, fileField: 'file', filename: filename, query: {'lang': lang}))
+          as Json)['text'] as String? ?? '';
+
+  /// One Kahani turn. Send [answerText] or [audio]; with neither and an empty [history] you get the welcome question.
+  Future<KahaniStep> kahaniNext(
+      {required String lang,
+      List<KahaniTurn> history = const [],
+      String? answerText,
+      List<int>? audio,
+      String filename = 'answer.m4a'}) async {
+    final fields = {'lang': lang, 'history': jsonEncode(history.map((t) => t.toJson()).toList())};
+    if (answerText != null && answerText.trim().isNotEmpty) fields['answer_text'] = answerText.trim();
+    return KahaniStep.fromJson((await _multipart('/kahani/next', fields, fileBytes: audio, filename: filename)) as Json);
+  }
+
+  Future<StudentProfile> extractProfile(List<String> transcripts, {String lang = 'hi'}) async =>
+      StudentProfile.fromJson(await _post('/profile/extract', {'transcripts': transcripts, 'lang': lang}));
+
+  Future<StudentProfile> myProfile() async => StudentProfile.fromJson(await _getObj('/profile/me'));
+
+  /// Only the fields you pass are changed. A fact set to null is removed.
+  Future<StudentProfile> updateProfile({Json? facts, List<ProfileSkill>? skills, Json? interests, Json? constraints}) async {
+    final body = <String, dynamic>{
+      if (facts != null) 'facts': facts,
+      if (skills != null) 'skills': skills.map((s) => s.toJson()).toList(),
+      if (interests != null) 'interests': interests,
+      if (constraints != null) 'constraints': constraints,
+    };
+    return StudentProfile.fromJson((await _send('PUT', '/profile/me', body: body)) as Json);
+  }
+
+  Future<Recommendation> recommend() async => Recommendation.fromJson(await _getObj('/careers/recommend'));
+
+  Future<Career> career(String id) async => Career.fromJson(await _getObj('/careers/$id'));
+
+  Future<CareerPlan> makePlan(String careerId, {int weeklyHours = 5}) async =>
+      CareerPlan.fromJson(await _post('/plan', {'career_id': careerId, 'weekly_hours': weeklyHours}));
+
+  /// Null when the student has no plan yet.
+  Future<CareerPlan?> myPlan() async {
+    try {
+      return CareerPlan.fromJson(await _getObj('/plan/me'));
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<FutureSelfAnswer> askFutureSelf(String careerId, String question, {String lang = 'hi'}) async =>
+      FutureSelfAnswer.fromJson(await _post('/future-self/ask', {'career_id': careerId, 'question': question, 'lang': lang}));
+
+  /// Eligibility for every scheme. [facts] are merged over the stored profile facts; nothing is saved.
+  Future<EligibilityCheck> checkSchemes([Json facts = const {}]) async =>
+      EligibilityCheck.fromJson(await _post('/eligibility/check', {'facts': facts}));
+
+  Future<ApplicationInfo> apply(String targetType, String targetId) async =>
+      ApplicationInfo.fromJson(await _post('/applications', {'target_type': targetType, 'target_id': targetId}));
+
+  Future<List<ApplicationInfo>> myApplications() async =>
+      (await _getList('/me/applications')).map(ApplicationInfo.fromJson).toList();
+
+  /// Open missions in the student's district.
+  Future<List<Mission>> missions({String? district}) async =>
+      (await _getList('/missions', {if (district != null) 'district': district})).map(Mission.fromJson).toList();
+
+  /// [id] is the client UUID, so a retry after a dropped connection never makes a second attempt.
+  Future<Attempt> submitAttempt(String missionId,
+          {required String id, List<String> photoKeys = const [], String? audioKey, String transcript = ''}) async =>
+      Attempt.fromJson(await _post('/missions/$missionId/attempts',
+          {'id': id, 'photo_keys': photoKeys, 'audio_key': audioKey, 'transcript': transcript}));
+
+  Future<List<Attempt>> myAttempts() async => (await _getList('/me/attempts')).map(Attempt.fromJson).toList();
+
+  Future<List<Credential>> myCredentials() async => (await _getList('/me/credentials')).map(Credential.fromJson).toList();
+
+  Future<Wallet> wallet() async => Wallet.fromJson(await _getObj('/wallet'));
+
+  /// Adults only; minors get learning credits instead.
+  Future<WalletEntry> payout(int amountInr) async =>
+      WalletEntry.fromJson(await _post('/wallet/payout', {'amount_inr': amountInr}));
+
+  /// Signs, then uploads [bytes]. Returns the storage key to attach to an attempt or message.
+  Future<String> upload(List<int> bytes, {required String kind, required String ext, required String contentType}) async {
+    final signed =
+        SignedUpload.fromJson(await _post('/uploads/sign', {'kind': kind, 'ext': ext, 'content_type': contentType}));
+    var target = Uri.parse(signed.uploadUrl);
+    // Dev storage signs URLs with the server's own idea of its address; a phone must use the address it reached us on.
+    if (target.path.startsWith('/uploads/local/')) {
+      final base = _uri('/');
+      target = target.replace(scheme: base.scheme, host: base.host, port: base.port);
+    }
+    final http.Response res;
+    try {
+      final req = http.Request(signed.method, target)
+        ..headers.addAll(signed.headers)
+        ..bodyBytes = bytes;
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      throw ApiException(0, 'network', 'Upload failed: cannot reach storage');
+    }
+    if (res.statusCode >= 300) throw ApiException(res.statusCode, 'upload_failed', 'Upload failed (${res.statusCode})');
+    return signed.key;
+  }
+
+  /// Offline outbox. Each event's id is a client UUID, so replays are reported as duplicates, never reapplied.
+  Future<SyncResult> syncEvents(List<Json> events) async =>
+      SyncResult.fromJson(await _post('/sync/events', {'source': 'direct', 'events': events}));
+
+  // ---------------------------------------------------------------- teacher mode
+
+  Future<List<StudentRow>> teacherClass() async => (await _getList('/teacher/class')).map(StudentRow.fromJson).toList();
+
+  Future<List<Attempt>> pendingAttempts() async => (await _getList('/attempts/pending')).map(Attempt.fromJson).toList();
+
+  /// Approval issues the credential (if the mission has a skill) and pays the student.
+  Future<ReviewOutcome> reviewAttempt(String attemptId, {required bool approve, String note = ''}) async =>
+      ReviewOutcome.fromJson(await _post('/attempts/$attemptId/approve', {'approve': approve, 'note': note}));
+
+  /// Raw bytes of an uploaded photo or audio (the owner, their teacher, or an admin may read it).
+  Future<List<int>> download(String key) async {
+    final http.Response res;
+    try {
+      final req = http.Request('GET', _uri('/uploads/object', {'key': key}));
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      throw ApiException(0, 'network', 'Cannot reach the Kaabil server at $baseUrl. Is it running?');
+    }
+    if (res.statusCode >= 300) throw _error(res.statusCode, _decode(utf8.decode(res.bodyBytes, allowMalformed: true)));
+    return res.bodyBytes;
   }
 }

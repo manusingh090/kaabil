@@ -1,17 +1,88 @@
-# kaabil_app
+# Kaabil app (students and teachers)
 
-A new Flutter project.
+The Flutter app for **students** and their **teachers**. It's voice-first and bilingual (Hindi first, English second), and it works offline. Partners use `partner_web` instead.
 
-## Getting Started
+Built from the "Kaabil UI Concepts" design (8 screens). The design rules it follows:
+- Every screen has a mic or a Listen button.
+- Labels are bilingual.
+- Each screen has one main action, and touch targets are at least 44 px.
+- Status always pairs an icon with a word, never colour alone.
+- "Saved on phone" makes offline visible.
 
-This project is a starting point for a Flutter application.
+## Screens
 
-A few resources to get you started if this is your first Flutter project:
+| Screen | Route | What it does | API |
+|---|---|---|---|
+| Login | `/login` | Phone number and OTP. A new phone makes a student account, or a teacher account with the switch on. Partner accounts are refused. | `/auth/otp`, `/auth/verify` |
+| Welcome | `/welcome` | First run: name, class, date of birth, district, and consent (app use, voice, and the guardian's consent for under-18s). | `PATCH /auth/me`, `PUT /profile/me`, `POST /consent` |
+| Home | `/` | Greeting and the "ask by speaking" mic, which transcribes the question and opens the right screen. The three main tiles, a badge for open schemes, the newest mission, and the "saved on phone" line. | `/speech/asr`, `/missions`, `/eligibility/check` |
+| Kahani | `/kahani` | Spoken story: the server picks each question and the phone speaks it. The student answers by voice or by typing, and progress shows as n / 8. The unfinished conversation is kept on the phone. When it ends, the answers become the profile. | `/kahani/next`, `/profile/extract`, `/skills` |
+| Kaabil Card | `/card` | Name, class, strengths (tap one to see the student's own words, or remove it), top career fits, and a QR for a verified skill. Share on WhatsApp, or listen to the card. | `/profile/me`, `/careers/recommend`, `/me/credentials` |
+| Career GPS | `/path` | Two tabs: 3 best fits and 2 wildcards. For each career: training time, cost and first pay, with a source link. A week-by-week plan with tasks the student ticks off, and "ask your future self". | `/careers/recommend`, `/careers/{id}`, `/plan`, `/plan/me`, `/future-self/ask` |
+| Haq | `/money` | Counts of eligible, maybe and not-now schemes. Eligible cards show papers, deadline, Apply and Why. A "maybe" card asks the rules engine's single `ask_fact` question (tap, type or speak); the answer re-runs the rules and is saved to the profile. | `/eligibility/check`, `/applications`, sync `profile.facts_updated` |
+| Gaon Missions | `/missions` | Near me, this week, and my missions. The earnings chip opens the Wallet. A 4-step status bar: taken, done, teacher check, paid. | `/missions`, `/me/attempts`, `/wallet` |
+| Mission | `/missions/:id` | The steps, then proof (photos, a voice note, a few words) sent through the outbox. | `/uploads/sign`, `/missions/{id}/attempts` |
+| Wallet | `/wallet` | Total earned. Under 18, earnings are learning credits; adults can withdraw to UPI. Recent payments, and credentials with a QR to verify. | `/wallet`, `/wallet/payout`, `/me/credentials` |
+| Teacher mode | `/teacher` | Approve, or send back with a note. Each decision has a 5-second undo, then goes through the outbox. Shows evidence photos and the class list. | `/attempts/pending`, `/attempts/{id}/approve`, `/teacher/class`, `/uploads/object` |
+| Settings | `/settings` | Language, items waiting on the phone (sync now, or remove failed ones), a demo switch that turns the network off, the server address, and sign out. | |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Offline
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Reads:** `OfflineClient` (`lib/platform/db/`) keeps the last good answer to every GET, and to `POST /eligibility/check`, on the phone. With no network the saved copy comes back, so every screen still opens. Request results drive the red (offline) and green (back online) banners.
+- **Writes:** these go through the outbox (`lib/platform/sync/outbox.dart`): mission proof (photos and audio are uploaded first), profile answers, scheme applications and teacher decisions.
+  - Each job has a client UUID, so a retry is never applied twice.
+  - The outbox is sent on reconnect, at sign-in, and with "Sync now".
+- **Sign-out** clears saved answers and the outbox from the phone.
+
+## Run it
+
+```bash
+# API with demo data (from server/)
+python -m scripts.demo_reset --beat 7
+uvicorn app.main:app --port 8000
+
+# App (from app/): browser, emulator or phone
+flutter run -d chrome --dart-define=KAABIL_API=http://localhost:8000
+flutter run --dart-define=KAABIL_API=http://<your-pc-ip>:8000
+```
+
+The Android emulator reaches your PC at `10.0.2.2:8000`, which is the default on Android. The login page shows the server address and lets you change it.
+
+Demo sign-in, with OTP `123456`:
+- Pooja (student, Class 10): `+91 90000 00001`
+- Her teacher: `+91 90001 00001`
+
+Voice needs the server's speech-to-text (`pip install -e "server[asr]"`). Without it, the app offers typing instead.
+
+## Code map
+
+- `lib/app/`:
+  - `state.dart`: AppState (user, language, network, outbox, on-phone memory), `AppScope`, and `context.app`.
+  - `router.dart`: auth, welcome and teacher redirects, plus the bottom-bar shell.
+  - `theme.dart`: design tokens in `K`.
+- `lib/ui/widgets.dart`: shared widgets:
+  - `RoundButton`, `ListenButton`, `MicButton`, `Waveform`.
+  - `KCard`, `Pill`, `StatusTag`, `StageBar`.
+  - `NetworkBanner`, `SavedOnPhone`, `KBottomBar`.
+  - `Loader`, `EmptyState`.
+- `lib/features/`:
+  - `auth/`: login, welcome, settings.
+  - `discover/`: home, Kahani, Kaabil Card, voice intent.
+  - `future_self/`: Career GPS, future self.
+  - `haq/`: schemes, fact questions.
+  - `missions/`.
+  - `wallet/`.
+  - `teacher/`.
+- `lib/platform/`:
+  - `voice/`: recorder (`record`) and speaker (`flutter_tts`).
+  - `sync/`: the outbox.
+  - `db/`: the offline HTTP cache.
+- The API client and models are in `packages/kaabil_core` (`KaabilApi`; student models in `student.dart`).
+
+## Not built yet
+
+- Vosk on-device speech recognition.
+- Drift/SQLCipher storage. Today the cache and outbox use `shared_preferences`.
+- The hotspot hub.
+- The content pack for offline Kahani.
+- Openings (listings), teacher modules and mentor threads.

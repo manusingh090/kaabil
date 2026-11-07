@@ -12,15 +12,15 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-07. Author: manusingh 09
 | 0. Planning and repo setup | 17 | 22 | `████████░░` 77% |
 | 1. Pre-work (Day 0: accounts and paperwork, no code) | 0 | 25 | `░░░░░░░░░░` 0% |
 | 2. Workstream A: Backend and platform | 26 | 37 | `███████░░░` 70% |
-| 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
-| 4. Workstream C: Voice, devices, messaging, teacher mode | 5 | 30 | `██░░░░░░░░` 17% |
+| 3. Workstream B: Flutter app | 8 | 25 | `███░░░░░░░` 32% |
+| 4. Workstream C: Voice, devices, messaging, teacher mode | 6 | 30 | `██░░░░░░░░` 20% |
 | 5. Workstream D: AI and trust | 23 | 31 | `███████░░░` 74% |
 | 6. Workstream E: Data, partner portal, field test | 6 | 28 | `██░░░░░░░░` 21% |
 | 7. Data collection (plan section 7) | 1 | 2 | `█████░░░░░` 50% |
 | 8. Demo readiness (8-minute story) | 2 | 13 | `██░░░░░░░░` 15% |
 | 9. Verification (plan section 12) | 4 | 13 | `███░░░░░░░` 31% |
 | 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
-| **Overall** | **87** | **233** | **37%** |
+| **Overall** | **93** | **233** | **40%** |
 <!-- PROGRESS:END -->
 
 ---
@@ -137,33 +137,33 @@ Every item needs a yes/no answer by the evening before day 1.
 
 ### Day 1: Foundations
 - [x] `packages/kaabil_core` created (pure Dart, `rules.dart` interface)
-- [ ] Dart API client generated from `openapi.yaml` into `kaabil_core` (*started:* hand-written typed `KaabilApi` + models cover every portal endpoint, with unit tests)
+- [ ] Dart API client generated from `openapi.yaml` into `kaabil_core` (*started:* hand-written typed `KaabilApi` + models cover every portal and app endpoint, with unit tests)
 - [x] App shell with Material 3 theme
-- [x] 3-button home: Know me, Plan my path, Find money (*buttons do nothing yet*)
-- [ ] go_router routes and Riverpod state set up
-- [ ] i18n: Hindi, Marathi, English strings
+- [x] 3-button home: Know me, Plan my path, Find money (plus ask-by-voice, scheme badge, newest mission)
+- [x] go_router routes and app state set up (ChangeNotifier `AppState` + `AppScope` instead of Riverpod, same as the portal)
+- [ ] i18n: Hindi, Marathi, English strings (*started:* every screen is Hindi + English with a toggle; Marathi and string files pending)
 - [ ] Drift tables (SQLCipher) for every table marked * in the data model
 - [ ] Runs on the 2 GB phone against the Prism mock
 
 ### Day 2: P0 core
-- [ ] Kahani flow (voice stories → transcript → profile)
-- [ ] Kaabil Card: 5 skills, each with the student's own quote
-- [ ] Haq screens: eligible / maybe / no, reasons, documents, deadline, source link
-- [ ] "Maybe" asks the single `ask_fact` question and re-evaluates
-- [ ] Outbox table + workmanager sync to cloud
-- [ ] Sync on connectivity regain + "Sync now" button
+- [ ] Kahani flow (voice stories → transcript → profile) (*started:* screen done and checked live with typed answers through `/kahani/next` and `/profile/extract`; recorded-voice path not yet run against real ASR)
+- [ ] Kaabil Card: 5 skills, each with the student's own quote (*started:* card built (tap a skill to see its quote, remove it, WhatsApp share, QR); shows no skills until `data/skills_dictionary.csv` is filled)
+- [x] Haq screens: eligible / maybe / no, reasons, documents, deadline, source link
+- [x] "Maybe" asks the single `ask_fact` question and re-evaluates (tap, type or voice; answer saved via `profile.facts_updated`)
+- [ ] Outbox table + workmanager sync to cloud (*started:* persistent outbox with client UUIDs in `shared_preferences`; Drift table and workmanager pending)
+- [x] Sync on connectivity regain + "Sync now" button
 
 ### Day 3: P0 complete
-- [ ] Career GPS: 3 fits + 2 wildcards compared on time, cost, income, odds
-- [ ] Plan screens: weekly plan with real courses and exam dates
-- [ ] Mission capture offline (photo + voice in airplane mode)
-- [ ] Credential card with QR code
+- [ ] Career GPS: 3 fits + 2 wildcards compared on time, cost, income, odds (*started:* screen built; empty until `data/careers.csv` is filled)
+- [ ] Plan screens: weekly plan with real courses and exam dates (*started:* timeline with tickable tasks and exam milestones built; needs course and exam data)
+- [ ] Mission capture offline (photo + voice in airplane mode) (*started:* photos + voice note + text queued in the outbox and uploaded on reconnect (unit-tested); not yet tried in airplane mode on a phone)
+- [ ] Credential card with QR code (*started:* Wallet and Kaabil Card show a QR of `verify_url`; no credential in the demo until skills exist)
 - [ ] Mentor threads UI (voice messages, teacher-visible)
 
 ### Day 4: P1
-- [ ] Wallet and learning credits screen
+- [x] Wallet and learning credits screen
 - [ ] Listings browse and apply flow
-- [ ] Exam countdowns and plan progress tracking
+- [ ] Exam countdowns and plan progress tracking (*started:* plan task ticks and scheme "days left" done; exam countdown screen pending)
 - [ ] Performance pass on 2 GB phone: cold start < 5 s, memory < 300 MB
 
 ### Day 5
@@ -186,7 +186,7 @@ Every item needs a yes/no answer by the evening before day 1.
 ### Day 2: P0 core
 - [ ] Audio prompts recorded in Hindi and Marathi
 - [ ] Confirm-back UI with tap alternatives
-- [ ] Voice wired into Kahani
+- [ ] Voice wired into Kahani (*started:* recording sent to `/kahani/next`, questions spoken with flutter_tts; not yet run with real audio)
 - [ ] Groq Whisper fallback (`services/asr_fallback.py`) (*started:* adapter written, untested with a live key)
 
 ### Day 3: Hub and teacher mode
@@ -196,7 +196,7 @@ Every item needs a yes/no answer by the evening before day 1.
 - [ ] Two phones syncing via hub on Android 8
 - [ ] Two phones syncing via hub on Android 11+
 - [ ] Hub forwards outbox to cloud when online
-- [ ] Teacher mode: roster
+- [x] Teacher mode: roster (plus approve / send back with undo and evidence photos)
 - [ ] Teacher mode: talent flags
 - [ ] Teacher mode: nominate (`POST /nominations`) (*started:* server endpoint done; app screen pending)
 - [ ] Teacher mode: shared device PIN switch

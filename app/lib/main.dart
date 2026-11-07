@@ -1,50 +1,51 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(const KaabilApp());
+import 'app/router.dart';
+import 'app/state.dart';
+import 'app/theme.dart';
+import 'ui/widgets.dart';
 
-class KaabilApp extends StatelessWidget {
-  const KaabilApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Kaabil',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF0B3A8F), useMaterial3: true),
-      home: const HomeScreen(),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final app = AppState(await SharedPreferences.getInstance())..startNetworkProbe();
+  runApp(KaabilApp(state: app));
 }
 
-/// Three voice buttons. Each feature lives under lib/features/.
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// Kaabil student and teacher app: voice-first, bilingual, works offline.
+class KaabilApp extends StatefulWidget {
+  const KaabilApp({super.key, required this.state});
 
-  static const _actions = ['Know me', 'Plan my path', 'Find money'];
+  final AppState state;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kaabil')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final label in _actions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: FilledButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.mic),
-                  label: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Text(label, style: const TextStyle(fontSize: 20)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+  State<KaabilApp> createState() => _KaabilAppState();
+}
+
+class _KaabilAppState extends State<KaabilApp> {
+  late final GoRouter _router = buildRouter(widget.state);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => AppScope(
+    state: widget.state,
+    child: MaterialApp.router(
+      title: 'Kaabil',
+      debugShowCheckedModeBanner: false,
+      theme: kaabilTheme(),
+      routerConfig: _router,
+      builder: (context, child) => Stack(
+        children: [
+          child ?? const SizedBox.shrink(),
+          const Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: NetworkBanner())),
+        ],
+      ),
+    ),
+  );
 }
