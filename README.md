@@ -37,14 +37,14 @@ docs/                  architecture, API, field test results, demo script
 Prerequisites: Python 3.11, Flutter 3.x (stable), Docker.
 
 ```bash
-cp infra/.env.example infra/.env            # fill in Supabase, Groq, BHASHINI, Razorpay, WhatsApp keys
-pip install -e "server[dev]"                # backend + test deps
-cd app && flutter create --platforms=android --project-name kaabil_app . && flutter pub get
-docker compose -f infra/docker-compose.yml up --build    # api on :8000, metabase on :3000
-pytest server/tests
+pip install -e "server[dev]"                          # backend + test deps
+cd server && python -m scripts.seed --demo            # SQLite dev DB + synthetic demo district (OTP 123456)
+uvicorn app.main:app --reload                         # API on :8000, docs at http://localhost:8000/docs
+pytest                                                # 68 tests, no keys needed
+cd ../app && flutter pub get && flutter run           # Android app
 ```
 
-API docs are served at `http://localhost:8000/docs` once the API is running.
+The server runs with **no keys at all**: SQLite, dev OTP `123456`, deterministic AI fallbacks, local file storage, mock payments and console SMS. Copy `infra/.env.example` to `infra/.env` and fill in Supabase, Groq, BHASHINI, Razorpay and WhatsApp keys to switch each real service on. To run the API and Metabase in Docker, use `docker compose -f infra/docker-compose.yml up --build`. The server design is in [docs/server-design.md](docs/server-design.md).
 
 ## Claude Code setup (every member)
 

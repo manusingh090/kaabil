@@ -1,5 +1,97 @@
-"""One LLM interface: complete_json(task, prompt, schema) -> dict. Groq by default, model from .env, cached by sha256(task + prompt)."""
+"""One LLM interface: complete_json(task, prompt, schema).
+
+- Groq (OpenAI-compatible) by default; the model comes from .env (LLM_MODEL).
+- Every call is cached by sha256(task + prompt) in llm_cache.
+- PII is stripped here, centrally, so no call site can forget it.
+- Raises LLMUnavailable when the provider is off or fails; every caller has a deterministic fallback.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Protocol, TypeVar
+
+import httpx
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session
+
+from app.models import LlmCache
+from app.services.pii import strip_pii
+
+T = TypeVar("T", bound=BaseModel)
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
-def complete_json(task: str, prompt: str, schema: dict) -> dict:
-    raise NotImplementedError("Workstream D, day 1")
+class LLMUnavailable(RuntimeError):
+    pass
+
+
+class LLMClient(Protocol):
+    name: str
+
+    def complete(self, system: str, prompt: str) -> str:
+        """Return the raw model text (expected to be one JSON object)."""
+
+
+class GroqClient:
+    name = "groq"
+
+    def __init__(self, api_key: str, model: str, timeout: float = 30.0) -> None:
+        self._api_key = api_key
+        self._model = model
+        self._timeout = timeout
+
+    def complete(self, system: str, prompt: str) -> str:
+        response = httpx.post(
+            GROQ_CHAT_URL,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            json={
+                "model": self._model,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            },
+            timeout=self._timeout,
+        )
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"]
+
+
+def cache_key(task: str, prompt: str) -> str:
+    return hashlib.sha256(f"{task}\n{prompt}".encode()).hexdigest()
+
+
+def complete_json(llm: LLMClient | None, db: Session, task: str, prompt: str, schema: type[T]) -> T:
+    if llm is None:
+        raise LLMUnavailable("LLM provider is off")
+    prompt = strip_pii(prompt)
+    key = cache_key(task, prompt)
+    cached = db.get(LlmCache, key)
+    if cached is not None:
+        try:
+            return schema.model_validate(cached.response)
+        except ValidationError:
+            db.delete(cached)
+            db.flush()
+
+    system = (
+        f"You are Kaabil's {task} engine for rural Indian students. "
+        "Reply with ONE JSON object only, no prose, matching this JSON schema:\n"
+        + json.dumps(schema.model_json_schema(), ensure_ascii=False)
+    )
+    error = ""
+    for _attempt in range(2):
+        user_prompt = prompt if not error else f"{prompt}\n\nYour previous reply was invalid ({error}). Reply again with valid JSON only."
+        try:
+            raw = llm.complete(system, user_prompt)
+        except (httpx.HTTPError, KeyError, IndexError) as exc:
+            raise LLMUnavailable(f"{getattr(llm, 'name', 'llm')} call failed: {exc}") from exc
+        try:
+            parsed = schema.model_validate(json.loads(raw))
+        except (json.JSONDecodeError, ValidationError, TypeError) as exc:
+            error = str(exc)[:300]
+            continue
+        db.merge(LlmCache(key=key, task=task, response=parsed.model_dump(mode="json")))
+        db.flush()
+        return parsed
+    raise LLMUnavailable(f"LLM returned invalid JSON for task {task!r}: {error}")

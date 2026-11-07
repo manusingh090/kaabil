@@ -44,7 +44,15 @@ When you make one of these changes:
 packages/kaabil_core/  pure Dart: models, API client, rules.dart. NO Flutter or platform plugins (must compile for web)
 app/                   Flutter Android app (student + teacher). lib/features/<module>, lib/platform/{db,sync,voice,hub}
 partner_web/           Flutter web partner portal. Depends ONLY on kaabil_core
-server/                FastAPI: app/routers (19), app/services, app/workers, app/prompts, scripts, tests
+server/                FastAPI (design: docs/server-design.md)
+  app/routers/         19 thin routers: parse, check role, call a service, commit. No business logic here
+  app/services/        business logic + external adapters (llm, bhashini, asr_fallback, storage, payments, messaging, otp)
+  app/models/          SQLAlchemy 2.0 models (portable: SQLite for tests/dev, Postgres on Supabase)
+  app/schemas/         Pydantic request/response models: these DEFINE infra/openapi.yaml
+  app/providers.py     builds every external adapter from Settings; tests swap app.state.providers.<name>
+  app/prompts/         LLM prompt templates (shipped in content packs)
+  scripts/             seed, demo_reset, export_openapi, gen_schema_sql
+  tests/               pytest on in-memory SQLite, no external keys; synthetic catalog in conftest.py
 rules/                 SPEC.md for the three-valued evaluator + test_vectors/
 data/                  schemes.json, careers/courses/exams/listings/skills CSVs, gold_profiles, maybe_cases, missions
 infra/                 docker-compose.yml, openapi.yaml (THE contract), .env.example, supabase/migrations, metabase
@@ -57,6 +65,11 @@ Flutter 3.47.x stable, Dart 3.13, Python 3.11.
 
 ```bash
 pip install -e "server[dev]" && pytest server/tests                     # backend tests
+cd server && python -m scripts.seed --demo                                 # load data/ + synthetic demo district
+cd server && uvicorn app.main:app --reload                                 # http://localhost:8000/docs
+cd server && python -m scripts.demo_reset --beat N                         # reset DB to the start of demo beat N
+cd server && python -m scripts.export_openapi                              # regenerate infra/openapi.yaml
+cd server && python -m scripts.gen_schema_sql                              # regenerate infra/supabase/migrations/0001_init.sql
 cd packages/kaabil_core && dart pub get && dart analyze && dart test       # shared Dart core
 cd app && flutter pub get && flutter analyze && flutter test && flutter run
 cd partner_web && flutter pub get && flutter analyze && flutter test && flutter run -d chrome
@@ -75,9 +88,16 @@ CI (`.github/workflows/ci.yml`) runs all of the above checks plus the `claude-md
 - **Embeddings:** career vectors are precomputed and profile vectors are computed once on save. Never embed at request time.
 - **Payments:** go through `payments.py` only. Use test modes only. `PAYOUT_PROVIDER` is `mock` unless RazorpayX is confirmed.
 
+- **Every AI feature has a deterministic fallback** that runs when `LLM_PROVIDER=off` or the LLM fails: the skill tagger, template Future Self answers, a rule-based lesson split with cloze quizzes. Never add an LLM-only path.
+- **External services only through `app/providers.py`.** Each has a dev/mock implementation, so the server runs with an empty `.env`.
+- **Same logic for REST and sync:** an endpoint and its outbox event call the same service function (for example `missions.create_attempt`).
+
 ## Contracts and conventions
 
-- `infra/openapi.yaml` is frozen at noon on day 1. After that, changes go through workstream A (integration lead).
+- `infra/openapi.yaml` and `infra/supabase/migrations/0001_init.sql` are **generated** from the code. Never edit them by hand: change the schemas or models, then run `export_openapi` / `gen_schema_sql`. `tests/test_health.py` fails if either is stale.
+- The contract is frozen at noon on day 1. After that, schema changes go through workstream A (integration lead).
+- Errors are always `{"error": {"code", "message"}}` (raise `AppError` and its helpers). An external service being down returns 503 `provider_unavailable`.
+- Data CSVs: list columns (`skill_ids`, `career_ids`, `synonyms`) are `;`-separated. `data/common_careers.json` lists the career ids excluded from wildcards.
 - The user always comes from the bearer token. Never take a `user=` query parameter for the caller's own data.
 - Money is integer rupees. Wages are **monthly** rupees (`*_month_inr`).
 - Every scheme row has `source_url` and `last_checked`, and every rule is checked against its official notice.
@@ -87,7 +107,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above checks plus the `claude-md
 
 - Voice consent is recorded on first launch in `consents`, with a guardian flag for users under 18.
 - Strip PII before every LLM call, and log sensitive actions to `audit_log`.
-- Minors never see mentor phone numbers, and student-token responses never include `mentors.phone_enc`.
+- Phones are stored only as an HMAC hash (`users.phone_hash`) and a Fernet ciphertext (`users.phone_enc`). No response schema may expose either, and minors never see mentor numbers.
+- Unknown age counts as a minor: mission pay becomes learning credits, never a payout.
 
 ## Workstreams (owners assigned on day 1)
 
@@ -105,4 +126,10 @@ When an item in `docs/CHECKLIST.md` meets its definition of done (merged, CI gre
 
 ## Change log
 
+- 2026-11-07: Server built (design in `docs/server-design.md`):
+  - 19 routers, 74 operations, 29 tables, 68 tests.
+  - `openapi.yaml` and `0001_init.sql` are now generated.
+  - Added architecture rules: deterministic AI fallbacks, providers-only external access, and shared REST/sync logic.
+  - `rules/SPEC.md` now defines how `ask_fact` is chosen.
+  - `.env.example` rewritten with dev defaults.
 - 2026-11-07: Created. Two-file CLAUDE.md scheme, sync rule, SessionStart sync hook, CI `claude-md` check. Layout matches plan v2; Android and web platform folders generated.

@@ -1,0 +1,7 @@
+A rural teacher recorded a lesson. Turn the transcript into 3 to 6 micro lessons for Class 8-12 students.
+Keep the teacher's own words and examples where possible. Write in language "{lang}".
+Each micro lesson gets a short title, the lesson text (under 120 words), and 1 or 2 multiple-choice quiz
+questions with 3 or 4 options and the index of the correct option. Use only what the teacher said.
+
+Transcript:
+{transcript}

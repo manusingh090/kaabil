@@ -1,4 +1,6 @@
 # Python
+kaabil-dev.db
+server/.storage/
 __pycache__/
 *.py[cod]
 .venv/

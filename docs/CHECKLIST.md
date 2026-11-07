@@ -11,16 +11,16 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-07. Author: manusingh 09
 |---|---:|---:|---|
 | 0. Planning and repo setup | 17 | 22 | `████████░░` 77% |
 | 1. Pre-work (Day 0: accounts and paperwork, no code) | 0 | 25 | `░░░░░░░░░░` 0% |
-| 2. Workstream A: Backend and platform | 4 | 37 | `█░░░░░░░░░` 11% |
+| 2. Workstream A: Backend and platform | 26 | 37 | `███████░░░` 70% |
 | 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
-| 4. Workstream C: Voice, devices, messaging, teacher mode | 0 | 29 | `░░░░░░░░░░` 0% |
-| 5. Workstream D: AI and trust | 2 | 29 | `█░░░░░░░░░` 7% |
+| 4. Workstream C: Voice, devices, messaging, teacher mode | 5 | 29 | `██░░░░░░░░` 17% |
+| 5. Workstream D: AI and trust | 21 | 29 | `███████░░░` 72% |
 | 6. Workstream E: Data, partner portal, field test | 1 | 26 | `░░░░░░░░░░` 4% |
 | 7. Data collection (plan section 7) | 1 | 2 | `█████░░░░░` 50% |
-| 8. Demo readiness (8-minute story) | 1 | 13 | `█░░░░░░░░░` 8% |
-| 9. Verification (plan section 12) | 0 | 13 | `░░░░░░░░░░` 0% |
+| 8. Demo readiness (8-minute story) | 2 | 13 | `██░░░░░░░░` 15% |
+| 9. Verification (plan section 12) | 4 | 13 | `███░░░░░░░` 31% |
 | 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
-| **Overall** | **29** | **228** | **13%** |
+| **Overall** | **80** | **228** | **35%** |
 <!-- PROGRESS:END -->
 
 ---
@@ -86,48 +86,48 @@ Every item needs a yes/no answer by the evening before day 1.
 
 ### Day 1: Foundations
 - [x] Monorepo and CI files
-- [ ] Supabase schema migrated (all tables in section 4 of the plan)
-  - [ ] users, schools, classes, enrolments, consents, skills, profiles
-  - [ ] careers, courses, exams, schemes, plans
-  - [ ] missions, mission_attempts, credentials
-  - [ ] mentors, threads, messages, listings, applications, nominations
-  - [ ] modules, lessons, purchases, wallet_ledger, events, audit_log
-- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* skeleton with `/health` and bearer auth only)
+- [ ] Supabase schema migrated (all tables in section 4 of the plan) (*started:* `infra/supabase/migrations/0001_init.sql` generated from the models, 29 tables; not yet applied to the Supabase project)
+  - [x] users, schools, classes, enrolments, consents, skills, profiles
+  - [x] careers, courses, exams, schemes, plans
+  - [x] missions, mission_attempts, credentials
+  - [x] mentors, threads, messages, listings, applications, nominations
+  - [x] modules, lessons, purchases, wallet_ledger, events, audit_log (+ llm_cache, change_requests)
+- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* full contract generated from the server, 74 operations; team review + freeze pending)
 - [ ] Prism mock server live from `openapi.yaml`
-- [ ] Auth: `POST /auth/otp`, `POST /auth/verify` through Supabase (test numbers return `123456`)
-- [ ] Consent: `POST /consent`, `GET /consent`
-- [ ] Uploads: `POST /uploads/sign` (signed Storage URLs)
-- [x] FastAPI app skeleton: `/health`, 19 routers registered, `app/config.py` settings
+- [ ] Auth: `POST /auth/otp`, `POST /auth/verify` through Supabase (test numbers return `123456`) (*started:* endpoints + JWT done and tested with the dev OTP provider; Supabase OTP adapter written, not yet run against a live project)
+- [x] Consent: `POST /consent`, `GET /consent` (+ revoke)
+- [x] Uploads: `POST /uploads/sign` (signed Storage URLs) (local storage tested; Supabase Storage adapter written, untested live)
+- [x] FastAPI app: 19 routers, 74 operations, settings with dev defaults and prod secret checks (`docs/server-design.md`)
 - [x] `infra/.env.example` lists every key
 - [x] `server/Dockerfile` and `infra/docker-compose.yml` (api + Metabase)
 - [ ] Metabase image pinned to an exact tag
 
 ### Day 2: P0 core
-- [ ] `POST /sync/events`: batch upsert by event UUID (idempotent)
-- [ ] `GET /content-pack?since=`: zip delta of careers, courses, exams, schemes, skills, prompts
-- [ ] Missions API: `GET/POST /missions`, `POST /missions/{id}/attempts`, `POST /attempts/{id}/approve`
-- [ ] Listings and applications: `GET/POST /listings`, `POST /applications`, `GET /me/applications`
-- [ ] Wallet API: `GET /wallet`
+- [x] `POST /sync/events`: batch upsert by event UUID (idempotent; hub relay for own students)
+- [x] `GET /content-pack?since=`: zip delta of careers, courses, exams, schemes, skills, prompts
+- [x] Missions API: `GET/POST /missions`, `POST /missions/{id}/attempts`, `POST /attempts/{id}/approve`
+- [x] Listings and applications: `GET/POST /listings`, `POST /applications`, `GET /me/applications`
+- [x] Wallet API: `GET /wallet`
 
 ### Day 3: P0 complete, P1 start
-- [ ] Credentials: `POST /credentials/issue`, `GET /credentials/verify/{id}`, `GET /me/credentials`
-- [ ] Mentors and threads: `POST /mentors/invite`, `POST /mentors/verify`, `GET/POST /threads/{id}/messages`
-- [ ] `payments.py`: Razorpay checkout order creation
-- [ ] `POST /webhooks/razorpay` updates `purchases` (signature verified)
-- [ ] `POST /wallet/payout` via RazorpayX test mode or mock provider
-- [ ] `demo_reset --beat N` resets every demo beat (*started:* CLI stub only)
+- [x] Credentials: `POST /credentials/issue`, `GET /credentials/verify/{id}`, `GET /me/credentials` (+ `POST /credentials/verify` for presented VCs)
+- [x] Mentors and threads: `POST /mentors/invite`, `POST /mentors/verify`, `GET/POST /threads/{id}/messages`
+- [ ] `payments.py`: Razorpay checkout order creation (*started:* mock checkout done and tested; Razorpay orders adapter written, untested against test keys)
+- [x] `POST /webhooks/razorpay` updates `purchases` (signature verified)
+- [x] `POST /wallet/payout` via RazorpayX test mode or mock provider (mock; RazorpayX raises until configured)
+- [x] `demo_reset --beat N` resets every demo beat (ran to beat 10 against the synthetic demo district)
 
 ### Day 4: P1 complete
-- [ ] Beckn adapter: `POST /beckn/search`, `POST /beckn/on_search`
-- [ ] Admin review queue: `GET /admin/review-queue`, `POST /admin/review/{id}`
+- [x] Beckn adapter: `POST /beckn/search`, `POST /beckn/on_search` (unsigned for the PoC)
+- [x] Admin review queue: `GET /admin/review-queue`, `POST /admin/review/{id}`
 - [ ] Metabase district dashboard: students onboarded, scholarships found, applications, missions, money unlocked
 - [ ] Deployed to VM + Cloudflare Tunnel (public HTTPS for webhooks)
 
 ### Day 5: Harden and ship
 - [ ] Secrets only in `.env` (none in repo or APK)
-- [ ] PII stripped before every LLM call
-- [ ] Audit log written for sensitive actions
-- [ ] Test: no student-token response contains `mentors.phone_enc`
+- [x] PII stripped before every LLM call (central, inside `complete_json`)
+- [x] Audit log written for sensitive actions
+- [x] Test: no student-token response contains a mentor phone (phones only as hash + Fernet ciphertext)
 - [ ] Final deploy
 - [ ] README final, with 5-command setup
 
@@ -177,16 +177,16 @@ Every item needs a yes/no answer by the evening before day 1.
 ### Day 1: Foundations
 - [ ] vosk_flutter with Hindi (~42 MB) and Indian English (~36 MB) models transcribing on device
 - [ ] Model download/packaging script (models stay out of git)
-- [ ] BHASHINI ASR service working (`services/bhashini.py`)
-- [ ] BHASHINI TTS service working
+- [ ] BHASHINI ASR service working (`services/bhashini.py`) (*started:* ULCA pipeline adapter written, not verified with a live key)
+- [ ] BHASHINI TTS service working (*started:* adapter written, not verified with a live key)
 - [ ] Audio chunker: split on silence into chunks of 30 s or less
-- [ ] `POST /speech/asr`, `POST /speech/tts`
+- [x] `POST /speech/asr`, `POST /speech/tts` (fallback chain tested with stub providers)
 
 ### Day 2: P0 core
 - [ ] Audio prompts recorded in Hindi and Marathi
 - [ ] Confirm-back UI with tap alternatives
 - [ ] Voice wired into Kahani
-- [ ] Groq Whisper fallback (`services/asr_fallback.py`)
+- [ ] Groq Whisper fallback (`services/asr_fallback.py`) (*started:* adapter written, untested with a live key)
 
 ### Day 3: Hub and teacher mode
 - [ ] Hub server: shelf on port 8787 inside an Android foreground service
@@ -197,15 +197,15 @@ Every item needs a yes/no answer by the evening before day 1.
 - [ ] Hub forwards outbox to cloud when online
 - [ ] Teacher mode: roster
 - [ ] Teacher mode: talent flags
-- [ ] Teacher mode: nominate (`POST /nominations`)
+- [ ] Teacher mode: nominate (`POST /nominations`) (*started:* server endpoint done; app screen pending)
 - [ ] Teacher mode: shared device PIN switch
-- [ ] `GET /teacher/class`, `GET /teacher/flags`
+- [x] `GET /teacher/class`, `GET /teacher/flags` (+ class creation and enrolment endpoints)
 
 ### Day 4: P1
-- [ ] WhatsApp bridge: `GET/POST /webhooks/whatsapp`, mentor-first join code flow
-- [ ] Inbound voice notes downloaded into Storage and shown in the right thread
-- [ ] `hello_world` template ping outside the 24 h window
-- [ ] SMS reminders (Exotel or Twilio trial)
+- [x] WhatsApp bridge: `GET/POST /webhooks/whatsapp`, mentor-first join code flow (server side, signature checked; not yet run against the Meta test number)
+- [x] Inbound voice notes downloaded into Storage and shown in the right thread
+- [x] `hello_world` template ping outside the 24 h window
+- [ ] SMS reminders (Exotel or Twilio trial) (*started:* `POST /admin/reminders/run` done and tested with the console provider; Exotel/Twilio adapters untested)
 - [ ] Missed call reminders
 - [ ] Teacher lesson recording screen
 
@@ -218,38 +218,38 @@ Every item needs a yes/no answer by the evening before day 1.
 ## 5. Workstream D: AI and trust
 
 ### Day 1: Foundations
-- [ ] `services/llm.py: complete_json(task, prompt, schema)` calling Groq, validated JSON (*started:* signature stub)
-- [ ] LLM cache keyed by `sha256(task + prompt)`
+- [x] `services/llm.py: complete_json(task, prompt, schema)` calling Groq, validated JSON (retry on invalid JSON; Groq client untested with a live key)
+- [x] LLM cache keyed by `sha256(task + prompt)`
 - [x] Profile prompt v1 written (`server/app/prompts/profile.txt`)
-- [ ] Career embeddings (bge-m3) precomputed by script
+- [ ] Career embeddings (bge-m3) precomputed by script (*started:* seed precomputes with the hashing embedder; bge-m3 path via `server[ml]` untested)
 - [x] Rule evaluator spec written (`rules/SPEC.md`)
 
 ### Day 2: P0 core
-- [ ] `POST /profile/extract` live, plus `GET/PUT /profile/me`
-- [ ] Profile validator: quotes are transcript substrings, ids exist
-- [ ] Profile embedding computed once on save
-- [ ] Offline skill tagger (dictionary match on transcript)
-- [ ] Career scoring: 0.40 cosine + 0.25 demand + 0.20 reach + 0.15 wage
-- [ ] `reach()` and wildcard selection as defined in the plan
-- [ ] `GET /careers/recommend`
-- [ ] Plan builder: `POST /plan`
-- [ ] Python evaluator (`services/rules.py`) implemented
+- [x] `POST /profile/extract` live, plus `GET/PUT /profile/me`
+- [x] Profile validator: quotes are transcript substrings, ids exist
+- [x] Profile embedding computed once on save
+- [ ] Offline skill tagger (dictionary match on transcript) (*started:* server-side tagger done and used as the LLM fallback; on-device Dart tagger pending)
+- [x] Career scoring: 0.40 cosine + 0.25 demand + 0.20 reach + 0.15 wage
+- [x] `reach()` and wildcard selection as defined in the plan
+- [x] `GET /careers/recommend`
+- [x] Plan builder: `POST /plan`
+- [x] Python evaluator (`services/rules.py`) implemented (`ask_fact` selection now specified in `rules/SPEC.md`)
 - [ ] Dart evaluator (`kaabil_core/lib/rules.dart`) implemented (*started:* interface and types only)
-- [ ] `POST /eligibility/check` with `ask_fact`
+- [x] `POST /eligibility/check` with `ask_fact`
 - [ ] Both evaluators pass 60 of 60 (40 gold profiles + 20 maybe cases)
 
 ### Day 3: P0 complete
-- [ ] VC issue and verify (`services/vc.py`, PyNaCl Ed25519)
-- [ ] Future Self: `POST /future-self/ask` with retrieval
-- [ ] Grounding validator: drop uncited sentences; fallback line if nothing survives
-- [ ] Mission AI photo check
+- [x] VC issue and verify (`services/vc.py`, PyNaCl Ed25519)
+- [x] Future Self: `POST /future-self/ask` with retrieval (template fallback when the LLM is off)
+- [x] Grounding validator: drop uncited sentences; fallback line if nothing survives
+- [ ] Mission AI photo check (*started:* rule-based evidence check fills `ai_check`; vision model pending)
 
 ### Day 4: P1
-- [ ] Teacher module processing: micro lessons
-- [ ] Teacher module processing: quiz
-- [ ] Teacher module processing: Marathi translation
-- [ ] `POST /modules`, `POST /modules/{id}/process`, `POST /modules/{id}/buy`
-- [ ] LLM response caching in place for all tasks
+- [x] Teacher module processing: micro lessons
+- [x] Teacher module processing: quiz
+- [x] Teacher module processing: Marathi translation (BHASHINI, else LLM; skipped when neither is configured)
+- [x] `POST /modules`, `POST /modules/{id}/process`, `POST /modules/{id}/buy`
+- [x] LLM response caching in place for all tasks
 - [ ] Cached demo answers for every LLM/ASR demo beat
 - [ ] Prerecorded offline Future Self answers for the top 20 careers
 
@@ -331,7 +331,7 @@ Every item needs a yes/no answer by the evening before day 1.
 - [ ] Beat 8, Door Opener: WhatsApp voice note appears in thread
 - [ ] Beat 9, Teacher earns: lesson → micro lessons + quiz + Marathi, bought at Rs 19
 - [ ] Beat 10, District dashboard
-- [ ] `demo_reset --beat N` works for every beat
+- [x] `demo_reset --beat N` works for every beat (server state; phones' seed data still to do)
 - [ ] Cached fallback answer for every LLM/ASR beat (used if live call takes > 6 s)
 
 ---
@@ -339,15 +339,15 @@ Every item needs a yes/no answer by the evening before day 1.
 ## 9. Verification (plan section 12)
 
 - [ ] Rules: 60 of 60 in pytest and `dart test`, every `ask_fact` matches
-- [ ] API: every router covered with a seeded DB *(started: `/health` and router registration only)*
-- [ ] API: contract tests compare responses to the OpenAPI schema
+- [x] API: every router covered with a seeded DB (68 tests, in-memory SQLite)
+- [ ] API: contract tests compare responses to the OpenAPI schema (*started:* responses are typed by `response_model` and a test fails if `openapi.yaml` is stale)
 - [ ] Grounding: 20 Future Self questions, all surviving sentences cite retrieved ids
 - [ ] Voice: WER logged for Vosk, BHASHINI, Whisper (20 Hindi + 10 Marathi sentences + one 5-min lesson)
 - [ ] Offline + hub: airplane-mode flow syncs via hub, no duplicate events in Postgres (Android 8 and 11+)
-- [ ] Credentials: valid, then invalid after one character changes
-- [ ] Payments: Razorpay test webhook updates `purchases`
-- [ ] Payouts: `wallet_ledger` written with the right provider
-- [ ] Messaging: WhatsApp test voice note lands in the right thread
+- [x] Credentials: valid, then invalid after one character changes
+- [x] Payments: Razorpay test webhook updates `purchases` (signed test payload)
+- [x] Payouts: `wallet_ledger` written with the right provider
+- [ ] Messaging: WhatsApp test voice note lands in the right thread (*started:* passes with a stubbed Cloud API; real test number pending)
 - [ ] Performance: cold start < 5 s, Career GPS < 4 s online, memory < 300 MB on 2 GB phone
 - [ ] Usability: 70% of field-test students finish a profile in 3 minutes unaided
 - [ ] End to end: 8-minute demo run twice on day 5, including one `demo_reset` recovery

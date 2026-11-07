@@ -15,14 +15,27 @@ dependencies = [
     "pydantic>=2.6",
     "pydantic-settings>=2.2",
     "httpx>=0.27",
+    "sqlalchemy>=2.0.30",
+    "psycopg[binary]>=3.1",
+    "pyjwt>=2.8",
+    "pynacl>=1.5",
+    "cryptography>=42",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# Real bge-m3 embeddings (large download). Without it the server uses the hashing embedder.
+ml = ["sentence-transformers>=3.0"]
 
 [tool.setuptools.packages.find]
 include = ["app*", "scripts*"]
 
+[tool.setuptools.package-data]
+app = ["prompts/*.txt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning"]
