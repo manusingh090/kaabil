@@ -35,6 +35,8 @@ class VerifyRequest(BaseModel):
     district: str | None = None
     dob: date | None = None
     school_id: uuid.UUID | None = None
+    create: bool = Field(True, description="False = log in only; an unknown phone returns 404 no_account "
+                                           "(the partner portal uses this so it never creates student accounts)")
 
 
 class UserOut(ORM):
@@ -168,6 +170,13 @@ class CareerCard(BaseModel):
 class RecommendOut(BaseModel):
     fits: list[CareerCard]
     wildcards: list[CareerCard]
+
+
+class SkillOut(ORM):
+    id: str
+    name_en: str
+    name_hi: str
+    name_mr: str
 
 
 class CareerOut(ORM):

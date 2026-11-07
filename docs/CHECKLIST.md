@@ -15,12 +15,12 @@ Source: `Kaabil_PoC_Plan_v2.pdf`. Last updated: 2026-11-07. Author: manusingh 09
 | 3. Workstream B: Flutter app | 3 | 25 | `█░░░░░░░░░` 12% |
 | 4. Workstream C: Voice, devices, messaging, teacher mode | 5 | 30 | `██░░░░░░░░` 17% |
 | 5. Workstream D: AI and trust | 23 | 31 | `███████░░░` 74% |
-| 6. Workstream E: Data, partner portal, field test | 1 | 26 | `░░░░░░░░░░` 4% |
+| 6. Workstream E: Data, partner portal, field test | 5 | 27 | `██░░░░░░░░` 19% |
 | 7. Data collection (plan section 7) | 1 | 2 | `█████░░░░░` 50% |
 | 8. Demo readiness (8-minute story) | 2 | 13 | `██░░░░░░░░` 15% |
 | 9. Verification (plan section 12) | 4 | 13 | `███░░░░░░░` 31% |
 | 10. Deliverables (end of day 5) | 0 | 7 | `░░░░░░░░░░` 0% |
-| **Overall** | **82** | **231** | **35%** |
+| **Overall** | **86** | **232** | **37%** |
 <!-- PROGRESS:END -->
 
 ---
@@ -92,12 +92,12 @@ Every item needs a yes/no answer by the evening before day 1.
   - [x] missions, mission_attempts, credentials
   - [x] mentors, threads, messages, listings, applications, nominations
   - [x] modules, lessons, purchases, wallet_ledger, events, audit_log (+ llm_cache, change_requests)
-- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* full contract generated from the server, 75 operations incl. `/kahani/next`; team review + freeze pending)
+- [ ] `infra/openapi.yaml` complete and **frozen by noon** (*started:* full contract generated from the server, 76 operations incl. `/kahani/next`; team review + freeze pending)
 - [ ] Prism mock server live from `openapi.yaml`
 - [ ] Auth: `POST /auth/otp`, `POST /auth/verify` through Supabase (test numbers return `123456`) (*started:* endpoints + JWT done and tested with the dev OTP provider; Supabase OTP adapter written, not yet run against a live project)
 - [x] Consent: `POST /consent`, `GET /consent` (+ revoke)
 - [x] Uploads: `POST /uploads/sign` (signed Storage URLs) (local storage tested; Supabase Storage adapter written, untested live)
-- [x] FastAPI app: 19 routers, 75 operations, settings with dev defaults and prod secret checks (`docs/server-design.md`)
+- [x] FastAPI app: 19 routers, 76 operations, settings with dev defaults and prod secret checks (`docs/server-design.md`)
 - [x] `infra/.env.example` lists every key
 - [x] `server/Dockerfile` and `infra/docker-compose.yml` (api + Metabase)
 - [ ] Metabase image pinned to an exact tag
@@ -137,7 +137,7 @@ Every item needs a yes/no answer by the evening before day 1.
 
 ### Day 1: Foundations
 - [x] `packages/kaabil_core` created (pure Dart, `rules.dart` interface)
-- [ ] Dart API client generated from `openapi.yaml` into `kaabil_core`
+- [ ] Dart API client generated from `openapi.yaml` into `kaabil_core` (*started:* hand-written typed `KaabilApi` + models cover every portal endpoint, with unit tests)
 - [x] App shell with Material 3 theme
 - [x] 3-button home: Know me, Plan my path, Find money (*buttons do nothing yet*)
 - [ ] go_router routes and Riverpod state set up
@@ -279,9 +279,10 @@ Every item needs a yes/no answer by the evening before day 1.
 - [x] Partner portal skeleton (Flutter web shell on `kaabil_core`)
 
 ### Day 3
-- [ ] Partner portal: log in as panchayat, NGO, employer
-- [ ] Partner portal: post missions
-- [ ] Partner portal: post listings (apprenticeships, internships, jobs)
+- [x] Partner portal: log in as panchayat, NGO, employer (OTP, login-only; students/teachers refused)
+- [x] Partner portal: post missions (live student preview; attempts tracked without student identities)
+- [x] Partner portal: post listings (apprenticeships, internships, jobs) with a plain-language eligibility rule builder
+- [x] Partner portal extras: dashboard, scheme checker, credential verify (also public), catalog, suggest a fix, admin review queue + tools, settings
 - [ ] 8 pm internal demo 1 of the full P0 path
 - [ ] P1 cut order applied if P0 is not solid
 
@@ -342,7 +343,7 @@ Every item needs a yes/no answer by the evening before day 1.
 ## 9. Verification (plan section 12)
 
 - [ ] Rules: 60 of 60 in pytest and `dart test`, every `ask_fact` matches
-- [x] API: every router covered with a seeded DB (75 tests, in-memory SQLite)
+- [x] API: every router covered with a seeded DB (76 tests, in-memory SQLite)
 - [ ] API: contract tests compare responses to the OpenAPI schema (*started:* responses are typed by `response_model` and a test fails if `openapi.yaml` is stale)
 - [ ] Grounding: 20 Future Self questions, all surviving sentences cite retrieved ids
 - [ ] Voice: WER logged for Vosk, BHASHINI, Whisper (20 Hindi + 10 Marathi sentences + one 5-min lesson)
@@ -360,7 +361,7 @@ Every item needs a yes/no answer by the evening before day 1.
 ## 10. Deliverables (end of day 5)
 
 - [ ] Signed APK (student + teacher modes)
-- [ ] Partner portal URL
+- [ ] Partner portal URL (*started:* portal builds as a static site with `flutter build web`; not deployed yet)
 - [ ] Public GitHub repo, Apache 2.0, README with 5-command setup, OpenAPI docs at `/docs`, `rules/SPEC.md` *(started: repo exists but is private; license, draft README and SPEC done)*
 - [ ] District dashboard (Metabase) with seeded and field-test data
 - [ ] 3-minute backup demo video

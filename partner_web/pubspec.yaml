@@ -5,14 +5,17 @@ publish_to: none
 # Author: manusingh 090
 
 environment:
-  sdk: ^3.4.0
+  sdk: ^3.8.0
 
 dependencies:
   flutter:
     sdk: flutter
   # Only kaabil_core: no Drift, Vosk or shelf, so the web build compiles.
+  go_router: ^18.1.3
   kaabil_core:
     path: ../packages/kaabil_core
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

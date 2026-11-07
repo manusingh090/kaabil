@@ -1,11 +1,11 @@
-"""Endpoints: GET /careers/recommend, GET /careers, GET /careers/{id}, POST /future-self/ask"""
+"""Endpoints: GET /careers/recommend, GET /careers, GET /careers/{id}, GET /skills, POST /future-self/ask"""
 from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.core.deps import DbDep, ProvidersDep, SettingsDep, StudentDep, UserDep
 from app.core.errors import not_found
-from app.models import Career
-from app.schemas.core import CareerOut, FutureSelfIn, FutureSelfOut, RecommendOut
+from app.models import Career, Skill
+from app.schemas.core import CareerOut, FutureSelfIn, FutureSelfOut, RecommendOut, SkillOut
 from app.services import careers
 
 router = APIRouter(tags=["careers"])
@@ -29,6 +29,12 @@ def get_career(career_id: str, user: UserDep, db: DbDep) -> CareerOut:
     if career is None:
         raise not_found("Career")
     return CareerOut.model_validate(career)
+
+
+@router.get("/skills", response_model=list[SkillOut])
+def list_skills(user: UserDep, db: DbDep) -> list[SkillOut]:
+    """Skill dictionary (used by the partner portal's mission form)."""
+    return [SkillOut.model_validate(s) for s in db.scalars(select(Skill).order_by(Skill.name_en))]
 
 
 @router.post("/future-self/ask", response_model=FutureSelfOut)

@@ -34,6 +34,8 @@ def verify(body: VerifyRequest, db: DbDep, settings: SettingsDep, providers: Pro
         raise AppError(401, "invalid_code", "Wrong or expired code")
     user = find_by_phone(db, phone, settings)
     is_new = user is None
+    if is_new and not body.create:
+        raise AppError(404, "no_account", "No account for this phone. Ask your district admin to create one.")
     if is_new:
         if body.school_id and db.get(School, body.school_id) is None:
             raise not_found("School")

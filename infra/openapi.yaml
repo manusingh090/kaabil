@@ -456,6 +456,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /skills:
+    get:
+      tags:
+      - careers
+      summary: List Skills
+      description: Skill dictionary (used by the partner portal's mission form).
+      operationId: list_skills_skills_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SkillOut'
+                type: array
+                title: Response List Skills Skills Get
+      security:
+      - HTTPBearer: []
   /future-self/ask:
     post:
       tags:
@@ -3885,6 +3904,27 @@ components:
       - headers
       - expires_at
       title: SignUploadOut
+    SkillOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        name_en:
+          type: string
+          title: Name En
+        name_hi:
+          type: string
+          title: Name Hi
+        name_mr:
+          type: string
+          title: Name Mr
+      type: object
+      required:
+      - id
+      - name_en
+      - name_hi
+      - name_mr
+      title: SkillOut
     StatsOut:
       properties:
         students_onboarded:
@@ -4337,6 +4377,12 @@ components:
             format: uuid
           - type: 'null'
           title: School Id
+        create:
+          type: boolean
+          title: Create
+          description: False = log in only; an unknown phone returns 404 no_account (the partner portal uses this so it never
+            creates student accounts)
+          default: true
       type: object
       required:
       - phone

@@ -31,6 +31,16 @@ def test_auth_errors(client):
     assert client.get("/auth/me", headers={"Authorization": "Bearer junk"}).json()["error"]["code"] == "invalid_token"
 
 
+def test_login_only_never_creates_accounts(client, people, catalog):
+    r = client.post("/auth/verify", json={"phone": "9811111111", "code": "123456", "create": False})
+    assert r.status_code == 404 and r.json()["error"]["code"] == "no_account"
+    assert client.post("/auth/verify", json={"phone": "9811111111", "code": "123456", "create": False}).status_code == 404
+    ok = client.post("/auth/verify", json={"phone": people["partner"].phone, "code": "123456", "create": False})
+    assert ok.json()["user"]["role"] == "partner" and not ok.json()["is_new"]
+    skills = client.get("/skills", headers=people["partner"].headers).json()
+    assert [s["id"] for s in skills] == ["accounts", "caring", "design", "stitching", "wiring"]
+
+
 def test_role_guard(client, people):
     r = client.get("/attempts/pending", headers=people["student"].headers)
     assert r.status_code == 403 and r.json()["error"]["code"] == "forbidden"
