@@ -1,1 +1,0 @@
-ROUTER_NAMES = ["auth", "consent", "uploads", "speech", "profile", "careers", "plan", "eligibility", "sync", "missions", "credentials", "mentors", "listings", "modules", "wallet", "teacher", "partner", "admin", "beckn"]

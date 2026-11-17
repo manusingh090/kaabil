@@ -29,7 +29,7 @@ if git log --format=%B "$base..HEAD" | grep -qF '[skip claude-md]'; then
   exit 0
 fi
 
-structural_re='^(infra/openapi\.yaml|infra/docker-compose\.yml|infra/\.env\.example|infra/supabase/migrations/|rules/SPEC\.md|server/pyproject\.toml|server/app/routers/__init__\.py|app/pubspec\.yaml|partner_web/pubspec\.yaml|packages/kaabil_core/pubspec\.yaml|\.github/workflows/|\.claude/settings\.json)'
+structural_re='^(server/openapi\.yaml|server/pyproject\.toml|server/\.env\.example|app/pubspec\.yaml|partner_web/pubspec\.yaml|packages/kaabil_core/pubspec\.yaml|\.github/workflows/|\.claude/settings\.json)'
 hits=$(printf '%s\n' "$changed" | grep -E "$structural_re" || true)
 
 # New or removed top-level folders also count as structural.

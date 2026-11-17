@@ -20,16 +20,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/check-claude-md.sh
 
-  server:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: pip install -e "server[dev]"
-      - run: pytest server/tests
-
   kaabil_core:
     runs-on: ubuntu-latest
     defaults:

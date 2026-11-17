@@ -18,12 +18,11 @@ Other docs:
 ```
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, images/
-server/                        backend (FastAPI + LangGraph + MongoDB). Being rebuilt: the old code follows the earlier PoC
+server/                        backend (FastAPI + LangGraph + MongoDB). Rebuilt from scratch: schemas first
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
 data/                          OLD starter data (earlier PoC); to be replaced
-infra/                         OLD docker-compose, Supabase migrations, generated openapi.yaml (earlier PoC)
-.github/                       CI (claude-md check, server tests, Dart/Flutter checks)
+.github/                       CI (claude-md check, Dart/Flutter checks on the OLD apps)
 .claude/hooks/                 SessionStart script: warns when CLAUDE.md on origin/main is newer
 ```
 
@@ -58,4 +57,5 @@ Anything marked OLD follows the earlier plan (SQL database, faster-whisper + BHA
 
 Newest first.
 
+- 2026-11-17: Removed the earlier PoC backend (`server/`, 19 routers on SQLAlchemy) and `infra/` (Supabase migrations, Metabase, old `openapi.yaml`, docker-compose). Dropped the server CI job until the new backend has tests; the `claude-md` check now watches `server/openapi.yaml`, `server/pyproject.toml` and `server/.env.example`.
 - 2026-11-17: Docs reset to the new approach (Jagdeep Singh). Removed the earlier PoC docs (checklist, server design, AI and voice plan, AI setup, API notes, field test, rules spec). Added `docs/KAABIL.md` as the source of truth, `docs/PROFILE_FLOW.md`, the deck's diagrams, a new demo script and README. Rewrote this file; old code is marked OLD.
