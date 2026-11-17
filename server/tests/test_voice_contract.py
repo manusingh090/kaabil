@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from kaabil.schemas.voice import TranslateIn
+from kaabil.integrations.voice import TranslateIn
 
 
 def test_scheme_names_travel_as_locked_placeholders() -> None:

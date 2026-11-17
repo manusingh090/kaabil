@@ -1,6 +1,6 @@
 """Real examples from docs/KAABIL.md, reused by the tests."""
 
-from kaabil.schemas.common import Clause, Source
+from kaabil.shared.common import Clause, Source
 
 NOTICE = "https://scholarships.gov.in/public/schemeGuidelines/CSSS_Guidelines.pdf"
 CSS = "central_sector_scholarship"

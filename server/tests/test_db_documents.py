@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from kaabil.schemas.db import ALL_DOCUMENTS, EMBEDDING_DIM, Document, Profile, SchemeRules, User
-from kaabil.schemas.domain import PaySplit
+from kaabil.models import ALL_DOCUMENTS, EMBEDDING_DIM, Document, Profile, SchemeRules, User
+from kaabil.shared.domain import PaySplit
 
 OID = "665f1c2ab3e4d5f6a7b8c9d0"
 
