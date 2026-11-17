@@ -18,13 +18,14 @@ Other docs:
 ```
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, images/
-server/                        backend (FastAPI + MongoDB). Schemas and API contract so far; see server/README.md
-  kaabil/schemas/common.py, domain.py   shared values: languages, roles, ids, rupees, ranges, clauses, facts, results
-  kaabil/schemas/api/          request/response models for the app      kaabil/schemas/db/   26 MongoDB collections + indexes
-  kaabil/schemas/graph/, agents/   DRAFT LangGraph state + agent outputs (owned by the AI agents members)
-  kaabil/schemas/voice.py      DRAFT voice service contract (owned by the voice members)
-  kaabil/vector/indexes.json   Atlas vector search indexes (BGE-M3, 1024 dims)
-  kaabil/api/routers/          endpoint signatures; each answers 501 until built
+server/                        backend (FastAPI + MongoDB), controller / service / repository; see server/README.md
+  kaabil/controllers/          HTTP only, one file per area; each endpoint answers 501 until built
+  kaabil/services/             business logic (filled as each feature is built)
+  kaabil/repositories/         MongoDB access, the only layer that touches the database
+  kaabil/models/               26 MongoDB collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
+  kaabil/integrations/         DRAFT contracts: graph/ + agents/ (AI agents members), voice.py (voice members)
+  kaabil/core/                 errors, login token, roles          kaabil/vector/   Atlas vector indexes
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
@@ -48,7 +49,9 @@ uv run python -m scripts.export_openapi          # regenerate openapi.json after
 ```
 
 Server rules:
-- Change a schema or route, then regenerate `server/openapi.json` in the same commit (a test fails if it is stale).
+- Layers: controllers call services, services call repositories, repositories talk to MongoDB. Controllers never
+  import repositories or models; DTOs and models only use `shared/`. `tests/test_layers.py` enforces this.
+- Change a DTO or endpoint, then regenerate `server/openapi.json` in the same commit (a test fails if it is stale).
 - Every endpoint declares who may call it with `openapi_extra=roles(...)`.
 - Amounts, dates and links come from MongoDB, never from an LLM.
 - When you add a dependency, note it in the change log below.
@@ -82,6 +85,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-17: Server layered as controller / service / repository (Jagdeep Singh): `routes/` is now `controllers/`, `schemas/db` is `models/`, `schemas/api` is `dto/`, `schemas/common.py` and `domain.py` are in `shared/`, the agent and voice drafts are in `integrations/`, errors and roles in `core/http.py`. New empty `services/` and `repositories/`. A test enforces which layer may import which. API contract unchanged.
 - 2026-11-17: New backend schemas (Jagdeep Singh) in `server/`: shared types, 26 MongoDB collections with indexes, draft LangGraph state and agent outputs, draft voice contract, API models and 55 endpoint signatures (501 until built), Atlas vector indexes, generated `server/openapi.json`. Python 3.12 via uv; packages fastapi, pydantic, python-multipart, and pytest, ruff, mypy for checks. CI `server` job is back (lint, types, tests, contract check).
 - 2026-11-17: Removed the earlier PoC backend (`server/`, 19 routers on SQLAlchemy) and `infra/` (Supabase migrations, Metabase, old `openapi.yaml`, docker-compose). Dropped the server CI job until the new backend has tests; the `claude-md` check now watches `server/openapi.yaml`, `server/pyproject.toml` and `server/.env.example`.
 - 2026-11-17: Docs reset to the new approach (Jagdeep Singh). Removed the earlier PoC docs (checklist, server design, AI and voice plan, AI setup, API notes, field test, rules spec). Added `docs/KAABIL.md` as the source of truth, `docs/PROFILE_FLOW.md`, the deck's diagrams, a new demo script and README. Rewrote this file; old code is marked OLD.

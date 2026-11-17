@@ -6,11 +6,11 @@ from typing import Any
 import pytest
 from fastapi.routing import APIRoute
 
-from kaabil.api.common import ApiError, api_error_handler
-from kaabil.api.routers import ALL_ROUTERS
+from kaabil.controllers import ALL_ROUTERS
+from kaabil.core.http import ApiError, api_error_handler
+from kaabil.dto.chat import ChatTurnOut
 from kaabil.main import create_app
-from kaabil.schemas.api.chat import ChatTurnOut
-from kaabil.schemas.domain import SchemeResult
+from kaabil.shared.domain import SchemeResult
 from scripts.export_openapi import OUT, render
 from tests.examples import NOTICE, clause
 

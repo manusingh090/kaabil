@@ -3,10 +3,10 @@ import typing
 import pytest
 from pydantic import ValidationError
 
-from kaabil.schemas.agents.eligibility import FactReadOut, SchemeJudgementOut
-from kaabil.schemas.agents.profile import ProfileTurnOut
-from kaabil.schemas.graph.decider import QUESTIONS, Decision, DecisionKey
-from kaabil.schemas.graph.state import MAX_QUESTIONS, GuideState
+from kaabil.integrations.agents.eligibility import FactReadOut, SchemeJudgementOut
+from kaabil.integrations.agents.profile import ProfileTurnOut
+from kaabil.integrations.graph.decider import QUESTIONS, Decision, DecisionKey
+from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState
 
 OID = "665f1c2ab3e4d5f6a7b8c9d0"
 

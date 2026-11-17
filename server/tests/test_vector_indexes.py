@@ -1,6 +1,6 @@
 import pytest
 
-from kaabil.schemas.db import ALL_DOCUMENTS, EMBEDDING_DIM
+from kaabil.models import ALL_DOCUMENTS, EMBEDDING_DIM
 from kaabil.vector import VectorField, VectorIndex, load_indexes
 
 INDEXES = load_indexes()

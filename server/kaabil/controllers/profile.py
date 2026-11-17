@@ -1,0 +1,39 @@
+from fastapi import APIRouter, status
+
+from kaabil.core.http import AUTH, ERRORS, not_built, roles
+from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
+
+router = APIRouter(tags=["profile"], responses=ERRORS)
+
+
+@router.get("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))
+def get_profile() -> ProfileOut:
+    not_built()
+
+
+@router.patch("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))
+def edit_profile(body: ProfileUpdate) -> ProfileOut:
+    """Edit the profile. A verified profile goes back to the teacher for another check."""
+    not_built()
+
+
+@router.delete(
+    "/profile/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=AUTH, openapi_extra=roles("student")
+)
+def delete_profile() -> None:
+    """Delete the profile and Kaabil Card."""
+    not_built()
+
+
+@router.post(
+    "/profile/me/facts", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student")
+)
+def confirm_facts(body: FactsConfirm) -> ProfileOut:
+    """The student agreed at read-back; these facts become confirmed and rules may use them."""
+    not_built()
+
+
+@router.get("/cards/{share_code}", response_model=PublicCardOut, openapi_extra=roles("public"))
+def public_card(share_code: str) -> PublicCardOut:
+    """A shared Kaabil Card. Only verified cards are visible."""
+    not_built()

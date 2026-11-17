@@ -4,9 +4,9 @@ from typing import Literal
 
 from fastapi import FastAPI
 
-from kaabil.api.common import ApiError, api_error_handler, roles
-from kaabil.api.routers import ALL_ROUTERS
-from kaabil.schemas.common import Model
+from kaabil.controllers import ALL_ROUTERS
+from kaabil.core.http import ApiError, api_error_handler, roles
+from kaabil.shared.common import Model
 
 DESCRIPTION = """Kaabil backend. Every error is `{"error": {"code", "message"}}`.
 

@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from kaabil.schemas.common import Clause, RupeeRange, Source
+from kaabil.shared.common import Clause, RupeeRange, Source
 from tests.examples import CHECKED, NOTICE
 
 
