@@ -213,6 +213,10 @@ infra/                  openapi.yaml (GENERATED contract), supabase/migrations/0
                         docker-compose.yml (api + metabase), .env.example, metabase/dashboards/
 docs/                   CHECKLIST.md, server-design.md, ai_voice_plan.md, ai_setup.md, api.md, architecture.md, demo_script.md,
                         field_test_results.md
+voice_models&profiler_agent/   standalone Python prototype + benchmarks (NikPihu), not wired into server/ or app/:
+                        voice models (speech-to-text + text-to-speech) measured inside a 2 GB memory cap, and a
+                        Profile Agent (LLM via OpenRouter) that fills the student profile by voice. See its README.md
+                        and JUDGES_BRIEF.md. Model weights live outside the repo (setup_models.py downloads them)
 ```
 
 **Service map (`server/app/services/`):**
@@ -603,6 +607,12 @@ Contributors so far: manusingh 090 (repo owner `manusingh090`), JagdeepSingh13 (
 ## Change log
 
 Newest first.
+
+- 2026-11-17: Voice models and Profile Agent prototype (`voice_models&profiler_agent/`, NikPihu):
+  - Standalone Python app (FastAPI + plain web UI) with Conversation, Judges brief and Live bench tabs; not connected to `server/` or `app/` yet.
+  - Benchmarks speech-to-text (Shruti, Whisper-small, Vosk, Sarvam, ElevenLabs) and text-to-speech (Piper, Kokoro, Supertonic, Indic-TTS, Parler, MMS, Sarvam, ElevenLabs) in Hindi, Marathi and English inside a 2 GB resident-memory cap; results in its `JUDGES_BRIEF.md`.
+  - Profile Agent: OpenRouter LLM proposes field values, code decides (doubts, contradictions, read-back); tested on 6 simulated students.
+  - It covers Marathi and on-device voice, which differ from section 12's current decisions (Hindi + English, `flutter_tts`); those decisions are unchanged here.
 
 - 2026-11-07: Student and teacher app built (`app/`) from the "Kaabil UI Concepts" design:
   - Screens: login, welcome (consent, guardian for minors), Home with voice intent, Kahani, Kaabil Card, Career GPS with plan and future self, Haq with one-question maybes, Gaon Missions with photo and voice proof, Wallet with credential QR, Teacher mode with undo, settings.
