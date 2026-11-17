@@ -1,0 +1,30 @@
+[
+  {
+    "name": "careers_vector",
+    "collection": "careers",
+    "type": "vectorSearch",
+    "use": "Career Agent: profile embedding as the query, careers that fit as results",
+    "definition": {
+      "fields": [
+        {"type": "vector", "path": "embedding", "numDimensions": 1024, "similarity": "cosine"},
+        {"type": "filter", "path": "sector"},
+        {"type": "filter", "path": "can_work_from_village"},
+        {"type": "filter", "path": "big_choice"}
+      ]
+    }
+  },
+  {
+    "name": "scheme_clauses_vector",
+    "collection": "scheme_clauses",
+    "type": "vectorSearch",
+    "use": "Eligibility Agent: find the clauses of a scheme that speak to a criterion, to judge and cite",
+    "definition": {
+      "fields": [
+        {"type": "vector", "path": "embedding", "numDimensions": 1024, "similarity": "cosine"},
+        {"type": "filter", "path": "scheme_id"},
+        {"type": "filter", "path": "version"},
+        {"type": "filter", "path": "criterion_ids"}
+      ]
+    }
+  }
+]

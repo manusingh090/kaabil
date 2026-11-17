@@ -1,0 +1,249 @@
+# Kaabil: project context
+
+Team Cache Me · Army Institute of Technology, Pune · Citi India Hackathon
+Team: Manjeet Singh (lead; Flutter, backend), Nikunj Santosh Tangle (AI agents, voice), Jagdeep Singh (backend, integrations), Diwansu Pilania (AI agents), Ritika Gautam (UI/UX). Mentor: Ravi Gupta.
+
+This file holds everything the team has discussed and agreed so far, so that anyone (and any Claude Code session) can start with the full picture. Nothing here is a hard rule. API endpoints, repo layout, data schemas and security are **not decided yet**; we'll work those out while building.
+
+---
+
+## 1. The problem
+
+**Problem statement:** *Reimagining Education & Economic Empowerment for Rural India.*
+
+Rural students have talent but no path. They don't know what they're good at, which careers are realistic for them, or which scholarships and schemes they already qualify for. The help that exists is in English, text-heavy, and built for city students.
+
+Facts we use (ASER 2023 "Beyond Basics": 34,745 rural youth, 28 districts, 26 states):
+- 13.8% of rural boys aim for the army: aspirations are narrow because exposure is narrow.
+- Only 5.6% take vocational courses.
+- About 90% of rural homes have a smartphone: the channel exists.
+
+**Who we serve:** rural students from Class 9 up to graduation, and their village teachers. Villages with no internet at all are out of scope (but we handle patchy internet; see offline queue).
+
+**The three goals from the PS that Kaabil answers:**
+1. **Discover:** help a student find their strengths.
+2. **Learn:** show a realistic path to a career.
+3. **Claim:** get them the opportunities and money they qualify for.
+
+---
+
+## 2. Our solution: Kaabil
+
+**Pitch:** *Other apps tell a rural student what they could become. Kaabil lets them prove it on real village work, and get paid for it.* Proof, not advice.
+
+What makes us different from teams building "a career chatbot":
+- **Voice first, in the student's language:** Hindi, Marathi or English. A student talks about their daily life; they don't fill forms.
+- **Proof of skill:** Village Missions turn real local work into a verified credential and money.
+- **Eligibility the student can trust:** AI reads the official scheme text, a rules engine guards the hard limits, and every answer cites the clause.
+- **The teacher is in the loop:** verifies profiles, signs off missions, gets paid per mission. Teachers are the trust layer in a village.
+- **One app** with role views, not four apps.
+- **Works on patchy internet** via an offline message queue.
+- **Open-source models** throughout.
+
+### Modules
+| Module | What it does | Agent behind it |
+|---|---|---|
+| **Voice profile** | A 3–4 minute spoken story about daily life becomes a skills profile and a shareable **Kaabil Card**. The teacher verifies it so students can't make false claims. | Profile Agent |
+| **Career options** | Every career that fits (no fixed number; we dropped the earlier "3 + 2" cap), each with time, cost, income and entry route. | Career Agent |
+| **Eligibility check** | For each scholarship or scheme: every criterion marked met / not met / not sure, with the clause cited, and the missing documents listed. | Eligibility Agent |
+| **Village Missions** | Real village tasks with photo proof, checked and teacher-signed. Earns a Proof of Skill credential and ₹70. | Proof Checker |
+| **Door Openers** | Verified people from the student's own area: mentors, apprenticeships, jobs. Contact is masked and the teacher is copied. | Connector |
+| **Teacher view** | One teacher runs a class: summaries, approvals, talent alerts; can create and sell their own modules. | Teacher Helper |
+
+### The app
+- **One Flutter app.** The login role decides the view: **student, teacher, partner, mentor**. (Partners = employers, CSR funders, district; mentors = Door Openers.)
+- **Login:** simple phone OTP → token. No API gateway; keep it straightforward.
+- **Language:** the student picks मराठी / हिंदी / English at the start.
+- **Student home:** three big voice buttons: **Know me** (profile), **Plan my path** (careers), **Find money** (eligibility).
+- **Offline queue:** when there's no network, the student's message is stored in a queue on the phone and sent when the network returns; the reply comes then. (We do *not* do audio sync through teachers' phones.)
+
+### Idea discussed (not final, not in the deck)
+Different help by stage: Class 9–10 → which stream to choose; Class 11–12 → which courses and institutes; graduation → jobs, apprenticeships, higher study and scholarships. For the demo we focus on **graduate students**.
+
+---
+
+## 3. How a message flows
+
+```
+Student speaks (Hindi / Marathi / English)
+   → saved in the app's offline queue, sent when online
+   → speech to text            (IndicConformer for Hindi/Marathi, Whisper for English)
+   → translate to simple English (IndicTrans2; skipped for English speakers; numbers and scheme names locked)
+   → Guide (router) picks one workflow
+        Know me      → Profile Agent
+        Plan my path → Career Agent
+        Find money   → Eligibility Agent
+     each with its own guardrails; shared tools: rules engine, MongoDB + vector search, LLM
+   → translate back to the student's language (IndicTrans2)
+   → text to speech            (Indic-TTS for Hindi/Marathi, Indic Parler-TTS for English)
+   → answer in the student's language
+```
+
+**Agents only ever see simple English.** That way prompts, rules and guardrails are written once. Translation happens only at the edges. Before translating, the student confirms a read-back in their own language.
+
+**Two running pieces (current plan):**
+- **Voice service:** a small FastAPI on a GPU (Google Colab T4 for now, a rented GPU later) that only does speech-to-text and translation (TTS later). Models load once at startup and stay in memory.
+- **Main backend:** FastAPI on a laptop while developing: login, MongoDB, the agents, LLM calls. It calls the voice service when it needs speech or translation. The app talks to the main backend.
+
+---
+
+## 4. The agents in detail
+
+Eight agents. The Guide routes student messages to three workflows; four more agents are called directly by the app or on a schedule. **Guardrails belong to each agent**, not one shared filter. On top of that, every agent's input is screened for prompt tricks (Granite Guardian) and personal details are hidden before storage (Presidio).
+
+### Guide (router)
+- Reads the student's message (in English) and picks one workflow: Know me, Plan my path or Find money.
+- Masks IDs before passing anything on.
+
+### Profile Agent (Know me)
+- **Does:** asks about daily life (max 5 questions), pulls out interests, skills and goals, saves a profile and Kaabil Card.
+- **Guardrails:**
+  - reads the profile back in the student's language before saving
+  - if the speech is unclear, asks again
+  - never asks personal or sensitive details
+  - records strengths and interests only, no labels like "weak student"
+  - the teacher verifies claims before the card is shared
+  - the student can see, edit or delete their profile
+  - if the student sounds distressed, stops and alerts the teacher
+
+### Career Agent (Plan my path)
+- **Does:** searches the career catalogue, scores fit on interest, skill, reach and demand, and shows every fit with time, cost, income and a plan. No cap on the number of options.
+- **Guardrails:**
+  - careers only from our checked catalogue
+  - cost and income shown as ranges, with source and date
+  - never promises a job or salary
+  - only institutes on official lists (UGC, AICTE, NCVT)
+  - always includes at least one low-cost option and one near-home option
+  - big choices (dropping out, high fees, moving city) go to a teacher or parent first
+
+### Eligibility Agent (Find money)
+- **Does:** **AI-led with rule veto.** The AI reads each scheme's official text and judges every criterion: met / not met / not sure, citing the clause. The **rules engine** checks hard limits (income, class or course, marks, school or course type, dates) and can veto. If the AI and the rules disagree on something unclear, it goes to a teacher check. Lists missing documents.
+- **Why both:** rules alone can't read new schemes; AI alone can miss hard limits. Together, neither slips.
+- **Guardrails:**
+  - every criterion cites its clause
+  - amounts and dates come from the database, not the LLM
+  - AI and rules disagree → teacher check
+  - only says eligible / not eligible / not sure, never "you will get it"
+  - only official .gov.in or National Scholarship Portal links, never asks for a fee
+  - if a deadline has passed, says so and shows when the next round opens
+- **Our mentor is sharing an eligibility prompt**; fold it in when it arrives.
+
+**Demo example (graduate):** *Central Sector Scheme of Scholarship for College and University Students*: ₹12,000/year for the first three years of a degree (₹20,000 at PG); above the 80th percentile in the Class 12 board; family income up to ₹4.5 lakh; regular course only (not distance or correspondence); not holding another scholarship.
+Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 lakh. The AI judges marks and income "met" → "likely". The "regular course only" rule vetoes → Rahul sees "not eligible" with the clause, then the schemes he *does* qualify for.
+
+**School example (used earlier):** NMMSS pays ₹12,000/yr for Classes 9–12; only government, aided or local-body schools; Class 8 exam; 55% in Class 7; income ≤ ₹3.5 lakh. Priya at a private school → the school-type rule vetoes the AI's "likely".
+
+**Numbers:** the student may say "तीन लाख" and the agent sees "three lakh rupees". The agent must convert amounts to numbers (₹3,00,000) and confirm them by read-back before any rule check.
+
+### Proof Checker (Village Missions)
+- **Does:** checks mission proof: photo, GPS, time (Qwen2.5-VL for the photo).
+- **Guardrails:** the teacher signs before the credential or ₹70 is released; faces in photos are blurred; a reused photo is flagged (store a perceptual hash of each photo, e.g. the `imagehash` library, and match new ones against it). Detecting photos copied from the internet is out of scope.
+
+### Connector (Door Openers)
+- **Does:** matches students to mentors, apprenticeships and jobs.
+- **Guardrails:** verified people only; phone numbers masked; the teacher is copied on chats; the student can report or block.
+
+### Teacher Helper (Teacher view)
+- **Does:** class summaries, talent alerts, drafts of teaching modules.
+- **Guardrails:** only suggests, the teacher decides; student data stays within that teacher's class.
+
+### Data Updater (background, weekly)
+- **Does:** reads scheme and course pages weekly and proposes changes to the rules and data.
+- **Guardrails:** a person approves before rules go live; old rules are kept so changes can be undone.
+
+---
+
+## 5. Village Missions and the money
+
+- Each mission is CSR-funded at **₹100**: **₹70 to the student, ₹10 to the teacher, ₹20 to Kaabil** (servers, support, audits). Teachers also earn from modules they sell.
+- **CSR:** under Companies Act Section 135, eligible companies spend 2% of average net profit on CSR; Schedule VII covers education and vocational skills. CSR is the "S" in ESG; SEBI's BRSR reporting applies to the top 1,000 listed companies, so funders want verified, auditable outcomes, which missions give them.
+- **How it pays for itself:** a ₹1 crore CSR budget = 1 lakh missions at ₹100 = ₹70 lakh to students, ₹10 lakh to teachers, ₹20 lakh to run Kaabil. (This is arithmetic for the business model, not an impact claim.)
+
+---
+
+## 6. Success measures (year 1, one pilot district)
+
+- **70%** of first-time users finish a voice profile within 3 minutes (from app logs).
+- **40%** apply for at least one scholarship, scheme or apprenticeship within 90 days (from application status in the app).
+- **2×** scholarships actually credited compared with the same pilot schools' count in the previous academic year. The baseline is taken in week one from school records and portal status. Tracked through portal status or bank SMS; 5% audited monthly. (The 2× target was our assumption; the team can change it.)
+
+---
+
+## 7. Tech choices
+
+| Part | Choice | Notes |
+|---|---|---|
+| App | Flutter | One app, four role views |
+| Backend | FastAPI | Phone OTP → JWT |
+| Agents | LangChain + LangGraph | `with_fallbacks()` for the LLM backup |
+| Main LLM | Sarvam-105B (Apache 2.0) | Too big for a laptop; use a hosted API while developing |
+| Backup LLM | Qwen3 (Apache 2.0, 119 languages) | Gemma 3 is another option; a small Qwen3 via Ollama works for local dev |
+| Embeddings | BGE-M3 | |
+| Database | MongoDB + vector search | Not PostgreSQL. Community edition is SSPL (source-available) |
+| Speech to text | IndicConformer 600M multilingual (MIT) for Hindi/Marathi; Whisper (MIT) for English | IndicConformer's model card points to a newer option, Indic-Transcribe (`bodhan-ai/indic-transcribe-core`); worth comparing, licence not yet checked |
+| Translation | IndicTrans2 distilled 200M (MIT) | Two models: indic→en and en→indic. NLLB was rejected (non-commercial licence) |
+| Text to speech | Indic-TTS (AI4Bharat, MIT) for Hindi/Marathi; Indic Parler-TTS (Apache 2.0) for English | Indic-TTS doesn't list English |
+| Photo checks | Qwen2.5-VL | Mission proof |
+| Safety | Granite Guardian (prompt tricks), Presidio (personal details) | |
+
+IndicConformer, IndicTrans2 and Indic Parler-TTS are **gated** on Hugging Face: log in and accept the conditions on each model page first.
+
+Voice models run on the **server**, not on the phone (the LLM can't work offline anyway; offline is handled by the message queue).
+
+---
+
+## 8. What we learned testing the voice models (Colab, T4 GPU)
+
+- **Translation quality is good:** "मी रोज शेतात वडिलांना मदत करतो." → "I help my father in the field every day."
+- **Speech to text was accurate** on a Hindi recording; CTC and RNNT gave the same transcript, and names survived into English.
+- **Speed:** the first call after loading takes 5–6 s (warm-up); after that a translation took ~0.7 s on GPU. On CPU it was ~10 s. So: load models once at startup, warm up, then serve. Fewer beams (`num_beams=1–2`) is faster.
+- **Bug:** IndicTrans2's own model code crashes with transformers 4.57 when caching is on (`'NoneType' object has no attribute 'shape'`). Fix: `use_cache=False` in `generate()`, or use an older transformers (e.g. 4.46.x). We pinned `transformers<5.0.0`.
+- **Scheme names get translated literally** ("Central Sector Scholarship" → केंद्रीय क्षेत्र छात्रवृत्ति), so students couldn't find them on the portal. Fix: a **glossary lock**: swap each scheme name for a placeholder code before translating, put the chosen name back after. Numbers like 12,000 came through fine.
+- **IndicConformer** downloads ~400 small files the first time (cached after), and runs on CPU unless `onnxruntime-gpu` is installed.
+- Colab is fine for testing and the demo (with a cloudflared tunnel for a public URL) but sessions stop and the URL changes; a rented GPU is needed for the pilot.
+
+Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-text, translation with glossary lock, and a full test flow) and `voice_client.py` (functions for the main backend to call it). Both are starting points; restructure freely.
+
+---
+
+## 9. Risks we've thought about
+
+- **A wrong recommendation could affect a career.** That's why: careers only from a checked catalogue, ranges not promises, big decisions go to a teacher or parent, eligibility cites clauses and the rules engine can veto.
+- **Translation changes meaning.** Read-back before acting, locked numbers and scheme names, agents in English only.
+- **False claims by students:** the teacher verifies profiles and signs missions.
+- **Fake institutes or scams:** only officially listed institutes, only official links, never ask for fees.
+- **Scheme rules change:** the weekly Data Updater, with a person approving.
+- **LLM down:** automatic fallback to the backup LLM.
+- **Patchy network:** the offline queue.
+
+---
+
+## 10. Team preferences and decisions so far
+
+- Use **easy English names**, not Hindi ones, and avoid buzzwords (e.g. no "Kahani" or "Haq").
+- Don't use the name "Career GPS". The missions are called **Village Missions**.
+- Don't mention BHASHINI in the deck.
+- Agent names: Guide, Profile Agent, Career Agent, Eligibility Agent, Proof Checker, Connector, Teacher Helper, Data Updater. Don't rename them without asking the team.
+- No fixed cap on career options.
+- MongoDB, open-source models, one app with role views, simple OTP login.
+- Discuss before making big changes to the architecture.
+
+---
+
+## 11. Where things stand
+
+- **Round 2 deck:** `Kaabil_Round2_final_v3.pptx` (9 slides, outside the repo). Its two architecture diagrams are in `docs/images/` (`system_architecture.png`, `agents.png`). Round 2: 10 min presenting + 5 min Q&A; the demo is optional in Round 2 and mandatory in Round 3.
+- **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
+- **Voice:** IndicConformer + IndicTrans2 tested on Colab. Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent; it is standalone.
+- **Backend:** being rebuilt from scratch on this approach. Done: shared schemas (API, MongoDB documents and indexes, vector indexes, draft LangGraph state and voice contracts) and 55 endpoint signatures in `server/`, with the contract in `server/openapi.json`. Endpoints answer 501 until built. Next: MongoDB connection, login, then the chat turn.
+- **Out of date, to be rebuilt:** the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
+
+## 12. Open questions
+
+- Which 3–5 schemes and roughly how many careers go into the demo catalogue?
+- How exactly does a teacher verify a profile?
+- The mentor's eligibility prompt: how does it fit the AI + rules flow?
+- English path for the demo: full voice (Whisper + Parler-TTS) or text only?
+- IndicConformer vs Indic-Transcribe for speech to text?
+- When do we move the voice service off Colab, and to where?
+- API endpoints and data schemas: first draft in `server/` (see `server/README.md`); change them as we build. Security: still to decide.

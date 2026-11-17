@@ -11,8 +11,8 @@ and if you find yourself writing one here, put it in the team file through a com
 
 - Name / git author: <your name as it should appear on commits>
 - GitHub username: <username>
-- Workstream I own: <A | B | C | D | E>
-- Workstream I help on: <optional>
+- Area I own: <e.g. backend, Flutter app, AI agents, voice, UI/UX>
+- Area I help on: <optional>
 
 ## Git
 

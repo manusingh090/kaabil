@@ -1,43 +1,43 @@
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "kaabil-server"
 version = "0.1.0"
-description = "Kaabil FastAPI backend"
-authors = [{ name = "manusingh 090" }]
+description = "Kaabil backend: shared schemas for the app, LangGraph agents, MongoDB and vector search"
 license = { text = "Apache-2.0" }
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.110",
-    "uvicorn[standard]>=0.29",
-    "pydantic>=2.6",
-    "pydantic-settings>=2.2",
-    "httpx>=0.27",
-    "sqlalchemy>=2.0.30",
-    "psycopg[binary]>=3.1",
-    "pyjwt>=2.8",
-    "pynacl>=1.5",
-    "cryptography>=42",
-    "python-multipart>=0.0.9",
-    "pyyaml>=6.0",
+    "fastapi>=0.115",
+    "pydantic>=2.9",
+    "python-multipart>=0.0.18",
 ]
 
-[project.optional-dependencies]
-dev = ["pytest>=8.0"]
-# Real bge-m3 embeddings (large download). Without it the server uses the hashing embedder.
-ml = ["sentence-transformers>=3.0"]
-# Speech-to-text inside the server (ASR_PROVIDER=local). Without it the ASR chain skips to its backups.
-asr = ["faster-whisper>=1.0"]
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
 
-[tool.setuptools.packages.find]
-include = ["app*", "scripts*"]
-
-[tool.setuptools.package-data]
-app = ["prompts/*.txt", "prompts/*.json"]
+[tool.uv]
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["kaabil", "scripts", "tests"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true

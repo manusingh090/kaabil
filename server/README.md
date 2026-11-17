@@ -1,0 +1,50 @@
+# Kaabil server
+
+FastAPI backend. Right now it holds the **shared schemas** and the **API contract**: every endpoint is declared and answers `501 not_implemented` until it is built. Nothing returns made-up data.
+
+## Who uses what
+
+| You work on | Use | Where |
+|---|---|---|
+| Flutter app | the API contract | [`openapi.json`](openapi.json) (generated), request and response models in `kaabil/schemas/api/` |
+| LangGraph agents | graph state, Decider keys, agent outputs (draft, yours to change) | `kaabil/schemas/graph/`, `kaabil/schemas/agents/` |
+| Voice service | what the backend sends and expects back (draft, yours to change) | `kaabil/schemas/voice.py` |
+| MongoDB | one model per collection, with its indexes | `kaabil/schemas/db/` (`ALL_DOCUMENTS` lists all 26) |
+| Vector search | Atlas vector index definitions (BGE-M3, 1024 dims) | `kaabil/vector/indexes.json` |
+| Anything | shared values: languages, roles, ids, rupees, ranges, clauses | `kaabil/schemas/common.py`, `kaabil/schemas/domain.py` |
+
+## Reading the contract
+
+- **Who may call an endpoint:** `x-roles` on each operation (`public` = no token). Others need `Authorization: Bearer <token>` from `POST /auth/verify`.
+- **Errors:** always `{"error": {"code": "...", "message": "..."}}`; request validation errors use FastAPI's 422 shape.
+- **One chat endpoint for the three student workflows:** `POST /chat/turn` (multipart: form fields plus an optional `audio` file). The reply comes back in the response. Sending the same `message_id` again returns the stored reply, so the offline queue can retry safely. The `stage` field tells the app which screen to show; see [docs/PROFILE_FLOW.md](../docs/PROFILE_FLOW.md).
+- **Uploads:** chat audio and mission photos are multipart. Mission photo details go in the `meta` form field as JSON.
+
+## Conventions
+
+- Money is whole rupees (`int`). Cost and income are always ranges with a source and a date.
+- Ids: user records use MongoDB ObjectIds as 24-character hex strings; catalog records use slugs (`central_sector_scholarship`).
+- Amounts, dates and links come from MongoDB, never from an LLM. Agent output models have no fields for them.
+- Scheme links must be official `https` `.gov.in` or `.nic.in` addresses (`OfficialUrl`).
+- Unknown fields are rejected everywhere (`extra="forbid"`), so typos fail loudly.
+- No response includes a phone number or phone hash.
+
+## Commands
+
+Run from `server/`. Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.12 if missing.
+
+```bash
+uv sync                                        # create .venv with Python 3.12 and all packages
+uv run ruff check . && uv run ruff format --check .   # lint
+uv run mypy                                    # strict type check
+uv run pytest -q                               # tests
+uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
+uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is stale
+```
+
+## Changing the contract
+
+1. Change the model in `kaabil/schemas/` or the route in `kaabil/api/routers/`.
+2. Run `uv run python -m scripts.export_openapi` and commit `openapi.json` with the change.
+3. A new endpoint needs `openapi_extra=roles(...)`; tests fail without it.
+4. Tell the people who use that part (see the table above).

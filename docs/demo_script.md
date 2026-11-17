@@ -1,15 +1,9 @@
-# Demo script (8 minutes)
+# Demo script
 
-Phone A = student Pooja. Phone B = teacher. Laptop = partner portal + dashboard.
-Before each beat: `python -m scripts.demo_reset --beat N` (from server/).
+From the Round 2 deck (slide 7). The demo student is **Rahul**: B.Com year 2 by distance learning, 85th percentile in Class 12, family income ₹3 lakh.
 
-1. Know me: Hindi voice profile, Kaabil Card with 5 quoted skills
-2. Future Self: grounded voice answer in Hindi
-3. Plan my path: Career GPS, 3 fits + 2 wildcards, weekly plan
-4. Find money: Haq engine, one "maybe" question, SMS reminder
-5. Gaon Mission: posted from laptop, captured offline
-6. Classroom sync: hotspot hub, teacher approves
-7. Proof of Skill: QR credential verified, payout
-8. Door Opener: WhatsApp voice note in thread
-9. Teacher earns: lesson to micro lessons + quiz, bought via Razorpay test
-10. District dashboard
+1. **Pick a language:** मराठी, हिंदी or English.
+2. **Know me:** speak about daily life. Kaabil reads the profile back, then saves it (waiting for the teacher check).
+3. **Plan my path:** every career that fits, with cost, time and income as ranges with source and date.
+4. **Find money:** each criterion judged with its clause, missing documents listed. The Central Sector Scholarship is vetoed by the "regular course only" rule, so Rahul sees "not eligible" with the clause, then the schemes he does qualify for.
+5. **Go offline:** the message is queued, then sent and answered on reconnect.

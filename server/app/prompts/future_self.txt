@@ -1,9 +1,0 @@
-A rural student is asking their "future self" about a career.
-Answer in language "{lang}" in 2 to 5 short, simple sentences a Class 10 student understands.
-Use ONLY facts from the records below. Every sentence must list the ids of the records it uses in "cites".
-If the records do not answer the question, return an empty "sentences" list.
-
-Records:
-{records}
-
-Question: {question}
