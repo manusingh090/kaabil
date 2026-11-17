@@ -8,6 +8,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 
 # Personal Claude Code files (team rules live in CLAUDE.md and .claude/settings.json)
 CLAUDE.local.md
