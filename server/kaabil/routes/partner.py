@@ -2,7 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter
 
-from kaabil.api.common import AUTH, ERRORS, not_built, roles
+from kaabil.routes.common import AUTH, ERRORS, not_built, roles
 from kaabil.schemas.api.connect import OpportunityOut
 from kaabil.schemas.api.missions import MissionOut
 from kaabil.schemas.api.partner import PartnerReportOut

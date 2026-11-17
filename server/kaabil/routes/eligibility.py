@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from kaabil.api.common import AUTH, ERRORS, not_built, roles
+from kaabil.routes.common import AUTH, ERRORS, not_built, roles
 from kaabil.schemas.api.eligibility import EligibilityCheckIn, EligibilityCheckOut, SchemeOut
 
 router = APIRouter(tags=["eligibility"], responses=ERRORS)

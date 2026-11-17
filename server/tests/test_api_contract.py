@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 from fastapi.routing import APIRoute
 
-from kaabil.api.common import ApiError, api_error_handler
-from kaabil.api.routers import ALL_ROUTERS
 from kaabil.main import create_app
+from kaabil.routes import ALL_ROUTERS
+from kaabil.routes.common import ApiError, api_error_handler
 from kaabil.schemas.api.chat import ChatTurnOut
 from kaabil.schemas.domain import SchemeResult
 from scripts.export_openapi import OUT, render

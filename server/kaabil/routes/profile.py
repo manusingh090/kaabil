@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from kaabil.api.common import AUTH, ERRORS, not_built, roles
+from kaabil.routes.common import AUTH, ERRORS, not_built, roles
 from kaabil.schemas.api.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 
 router = APIRouter(tags=["profile"], responses=ERRORS)

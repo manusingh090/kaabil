@@ -1,8 +1,11 @@
-"""One router per area. `ALL_ROUTERS` is what the app mounts."""
+"""The HTTP endpoints: one file per area. Each endpoint answers 501 until it is built.
+
+`ALL_ROUTERS` is what the app mounts.
+"""
 
 from fastapi import APIRouter
 
-from kaabil.api.routers import (
+from kaabil.routes import (
     admin,
     auth,
     careers,

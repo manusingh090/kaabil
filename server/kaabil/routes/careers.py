@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from kaabil.api.common import AUTH, ERRORS, not_built, roles
+from kaabil.routes.common import AUTH, ERRORS, not_built, roles
 from kaabil.schemas.api.careers import CareerDetailOut, CareerOptionsOut, NotAFitIn
 
 router = APIRouter(tags=["careers"], responses=ERRORS)

@@ -24,7 +24,7 @@ server/                        backend (FastAPI + MongoDB). Schemas and API cont
   kaabil/schemas/graph/, agents/   DRAFT LangGraph state + agent outputs (owned by the AI agents members)
   kaabil/schemas/voice.py      DRAFT voice service contract (owned by the voice members)
   kaabil/vector/indexes.json   Atlas vector search indexes (BGE-M3, 1024 dims)
-  kaabil/api/routers/          endpoint signatures; each answers 501 until built
+  kaabil/routes/          endpoint signatures; each answers 501 until built
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt

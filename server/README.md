@@ -44,7 +44,7 @@ uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is
 
 ## Changing the contract
 
-1. Change the model in `kaabil/schemas/` or the route in `kaabil/api/routers/`.
+1. Change the model in `kaabil/schemas/` or the route in `kaabil/routes/`.
 2. Run `uv run python -m scripts.export_openapi` and commit `openapi.json` with the change.
 3. A new endpoint needs `openapi_extra=roles(...)`; tests fail without it.
 4. Tell the people who use that part (see the table above).
