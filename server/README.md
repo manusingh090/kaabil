@@ -1,17 +1,44 @@
 # Kaabil server
 
-FastAPI backend. Right now it holds the **shared schemas** and the **API contract**: every endpoint is declared and answers `501 not_implemented` until it is built. Nothing returns made-up data.
+FastAPI backend, layered as controller, service, repository. Right now it holds the **schemas** and the **API contract**: every endpoint is declared and answers `501 not_implemented` until it is built. Nothing returns made-up data.
+
+## Layout: controller, service, repository
+
+```
+kaabil/
+  main.py          starts the app and mounts every controller
+  controllers/     HTTP only: read the request, check the role, call one service, return a DTO
+  services/        business logic; calls repositories and integrations, turns models into DTOs
+  repositories/    the only code that talks to MongoDB; takes and returns models
+  models/          what MongoDB stores: one class per collection, with its indexes
+  dto/             request and response bodies the app sends and receives
+  shared/          types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
+  integrations/    DRAFT contracts with the agents (graph/, agents/) and the voice service (voice.py)
+  core/            errors, login token, who may call an endpoint
+  vector/          Atlas vector search index definitions
+```
+
+A request goes controller, then service, then repository, then MongoDB, and the answer comes back the same way. `tests/test_layers.py` fails if a layer imports one it may not:
+
+| Layer | May import |
+|---|---|
+| controllers | services, dto, core, shared |
+| services | repositories, models, dto, integrations, core, shared, vector |
+| repositories | models, core, shared, vector |
+| dto, models, integrations | shared only |
+
+`services/` and `repositories/` fill up as each feature is built; the student profile is first (`profile_service.py`, `profile_repository.py`).
 
 ## Who uses what
 
 | You work on | Use | Where |
 |---|---|---|
-| Flutter app | the API contract | [`openapi.json`](openapi.json) (generated), request and response models in `kaabil/schemas/api/` |
-| LangGraph agents | graph state, Decider keys, agent outputs (draft, yours to change) | `kaabil/schemas/graph/`, `kaabil/schemas/agents/` |
-| Voice service | what the backend sends and expects back (draft, yours to change) | `kaabil/schemas/voice.py` |
-| MongoDB | one model per collection, with its indexes | `kaabil/schemas/db/` (`ALL_DOCUMENTS` lists all 26) |
+| Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
+| LangGraph agents | graph state, Decider keys, agent outputs (draft, yours to change) | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
+| Voice service | what the backend sends and expects back (draft, yours to change) | `kaabil/integrations/voice.py` |
+| MongoDB | one model per collection, with its indexes | `kaabil/models/` (`ALL_DOCUMENTS` lists all 26) |
 | Vector search | Atlas vector index definitions (BGE-M3, 1024 dims) | `kaabil/vector/indexes.json` |
-| Anything | shared values: languages, roles, ids, rupees, ranges, clauses | `kaabil/schemas/common.py`, `kaabil/schemas/domain.py` |
+| Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Reading the contract
 
@@ -44,7 +71,7 @@ uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is
 
 ## Changing the contract
 
-1. Change the model in `kaabil/schemas/` or the route in `kaabil/routes/`.
+1. Change the DTO in `kaabil/dto/` (or a shared type in `kaabil/shared/`) or the endpoint in `kaabil/controllers/`.
 2. Run `uv run python -m scripts.export_openapi` and commit `openapi.json` with the change.
 3. A new endpoint needs `openapi_extra=roles(...)`; tests fail without it.
 4. Tell the people who use that part (see the table above).
