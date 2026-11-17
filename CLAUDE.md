@@ -18,15 +18,40 @@ Other docs:
 ```
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, images/
-server/                        backend (FastAPI + LangGraph + MongoDB). Rebuilt from scratch: schemas first
+server/                        backend (FastAPI + MongoDB). Schemas and API contract so far; see server/README.md
+  kaabil/schemas/common.py, domain.py   shared values: languages, roles, ids, rupees, ranges, clauses, facts, results
+  kaabil/schemas/api/          request/response models for the app      kaabil/schemas/db/   26 MongoDB collections + indexes
+  kaabil/schemas/graph/, agents/   DRAFT LangGraph state + agent outputs (owned by the AI agents members)
+  kaabil/schemas/voice.py      DRAFT voice service contract (owned by the voice members)
+  kaabil/vector/indexes.json   Atlas vector search indexes (BGE-M3, 1024 dims)
+  kaabil/api/routers/          endpoint signatures; each answers 501 until built
+  openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
 data/                          OLD starter data (earlier PoC); to be replaced
-.github/                       CI (claude-md check, Dart/Flutter checks on the OLD apps)
+.github/                       CI (claude-md check, server lint/types/tests/contract, Dart/Flutter checks on the OLD apps)
 .claude/hooks/                 SessionStart script: warns when CLAUDE.md on origin/main is newer
 ```
 
 Anything marked OLD follows the earlier plan (SQL database, faster-whisper + BHASHINI, Hindi module names like Kahani / Haq / Career GPS, 3 + 2 careers). Don't build on it; `docs/KAABIL.md` wins.
+
+## Commands (server)
+
+Run from `server/` with [uv](https://docs.astral.sh/uv/) (Python 3.12):
+
+```bash
+uv sync                                          # .venv with all packages
+uv run ruff check . && uv run ruff format --check .
+uv run mypy                                      # strict
+uv run pytest -q
+uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
+```
+
+Server rules:
+- Change a schema or route, then regenerate `server/openapi.json` in the same commit (a test fails if it is stale).
+- Every endpoint declares who may call it with `openapi_extra=roles(...)`.
+- Amounts, dates and links come from MongoDB, never from an LLM.
+- When you add a dependency, note it in the change log below.
 
 ## Two CLAUDE.md files
 
@@ -57,5 +82,6 @@ Anything marked OLD follows the earlier plan (SQL database, faster-whisper + BHA
 
 Newest first.
 
+- 2026-11-17: New backend schemas (Jagdeep Singh) in `server/`: shared types, 26 MongoDB collections with indexes, draft LangGraph state and agent outputs, draft voice contract, API models and 55 endpoint signatures (501 until built), Atlas vector indexes, generated `server/openapi.json`. Python 3.12 via uv; packages fastapi, pydantic, python-multipart, and pytest, ruff, mypy for checks. CI `server` job is back (lint, types, tests, contract check).
 - 2026-11-17: Removed the earlier PoC backend (`server/`, 19 routers on SQLAlchemy) and `infra/` (Supabase migrations, Metabase, old `openapi.yaml`, docker-compose). Dropped the server CI job until the new backend has tests; the `claude-md` check now watches `server/openapi.yaml`, `server/pyproject.toml` and `server/.env.example`.
 - 2026-11-17: Docs reset to the new approach (Jagdeep Singh). Removed the earlier PoC docs (checklist, server design, AI and voice plan, AI setup, API notes, field test, rules spec). Added `docs/KAABIL.md` as the source of truth, `docs/PROFILE_FLOW.md`, the deck's diagrams, a new demo script and README. Rewrote this file; old code is marked OLD.

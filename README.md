@@ -26,7 +26,7 @@ Team Cache Me, Army Institute of Technology, Pune. Citi India Hackathon 2026, pr
 
 ## Repo status
 
-The approach changed after the first PoC. The backend is being rebuilt on the new stack (FastAPI + LangGraph + MongoDB), starting with shared schemas. `app/`, `partner_web/`, `packages/kaabil_core` and `data/` follow the old plan and will be rebuilt. `voice_models&profiler_agent/` is a standalone voice and Profile Agent prototype.
+The approach changed after the first PoC. The backend is being rebuilt on the new stack (FastAPI + LangGraph + MongoDB). Its shared schemas and API contract are in [server/](server/README.md); the app can build against [server/openapi.json](server/openapi.json) now. `app/`, `partner_web/`, `packages/kaabil_core` and `data/` follow the old plan and will be rebuilt. `voice_models&profiler_agent/` is a standalone voice and Profile Agent prototype.
 
 ## Claude Code setup
 

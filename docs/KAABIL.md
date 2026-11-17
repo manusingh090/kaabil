@@ -235,7 +235,7 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - **Round 2 deck:** `Kaabil_Round2_final_v3.pptx` (9 slides, outside the repo). Its two architecture diagrams are in `docs/images/` (`system_architecture.png`, `agents.png`). Round 2: 10 min presenting + 5 min Q&A; the demo is optional in Round 2 and mandatory in Round 3.
 - **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
 - **Voice:** IndicConformer + IndicTrans2 tested on Colab. Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent; it is standalone.
-- **Backend:** being rebuilt from scratch on this approach. First step: shared schemas (API, LangGraph state, MongoDB documents, vector indexes) so the app, agents and database work can start in parallel.
+- **Backend:** being rebuilt from scratch on this approach. Done: shared schemas (API, MongoDB documents and indexes, vector indexes, draft LangGraph state and voice contracts) and 55 endpoint signatures in `server/`, with the contract in `server/openapi.json`. Endpoints answer 501 until built. Next: MongoDB connection, login, then the chat turn.
 - **Out of date, to be rebuilt:** the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
 
 ## 12. Open questions
@@ -246,4 +246,4 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - English path for the demo: full voice (Whisper + Parler-TTS) or text only?
 - IndicConformer vs Indic-Transcribe for speech to text?
 - When do we move the voice service off Colab, and to where?
-- API endpoints, repo layout, data schemas, security: to be decided while building.
+- API endpoints and data schemas: first draft in `server/` (see `server/README.md`); change them as we build. Security: still to decide.
