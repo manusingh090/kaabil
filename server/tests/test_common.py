@@ -1,10 +1,8 @@
-from datetime import date
-
 import pytest
 from pydantic import ValidationError
 
-from kaabil.shared.common import Clause, RupeeRange, Source
-from tests.examples import CHECKED, NOTICE
+from kaabil.shared.common import Clause
+from tests.examples import NOTICE
 
 
 def test_clause_links_must_be_official() -> None:
@@ -17,15 +15,3 @@ def test_clause_links_must_be_official() -> None:
     ):
         with pytest.raises(ValidationError):
             Clause.model_validate({**good, "source_url": bad})
-
-
-def test_ranges_are_ordered_and_sourced() -> None:
-    RupeeRange(min=12000, max=18000, period="month", source=CHECKED)
-    with pytest.raises(ValidationError):
-        RupeeRange(min=18000, max=12000, period="month", source=CHECKED)
-    with pytest.raises(ValidationError):
-        RupeeRange.model_validate({"min": 1, "max": 2, "period": "month"})
-
-
-def test_source_needs_a_date() -> None:
-    assert Source(name="PLFS", checked_on=date(2026, 1, 1)).url is None

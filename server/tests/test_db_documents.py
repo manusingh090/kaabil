@@ -1,10 +1,7 @@
-from datetime import UTC, datetime
-
 import pytest
 from pydantic import ValidationError
 
-from kaabil.models import ALL_DOCUMENTS, EMBEDDING_DIM, Document, Profile, SchemeRules, User
-from kaabil.shared.domain import PaySplit
+from kaabil.models import ALL_DOCUMENTS, EMBEDDING_DIM, Document, Profile, User
 
 OID = "665f1c2ab3e4d5f6a7b8c9d0"
 
@@ -50,30 +47,7 @@ def test_profile_holds_one_fact_per_key() -> None:
         Profile.model_validate({"_id": OID, "student_id": OID, "facts": [fact, {**fact, "value": 400000}]})
 
 
-def test_rules_need_a_known_fact() -> None:
-    rule = {
-        "criterion_id": "regular_course",
-        "fact": "study_mode",
-        "op": "==",
-        "value": "regular",
-        "clause_id": "3.1",
-        "message": "Regular courses only",
-    }
-    base = {
-        "_id": OID,
-        "scheme_id": "central_sector_scholarship",
-        "version": 1,
-        "status": "live",
-        "proposed_by": "person",
-        "approved_by": OID,
-        "approved_at": datetime.now(UTC),
-    }
-    SchemeRules.model_validate({**base, "rules": [rule]})
+def test_profile_status_moves_through_known_states_only() -> None:
+    Profile.model_validate({"_id": OID, "student_id": OID, "status": "waiting_teacher"})
     with pytest.raises(ValidationError):
-        SchemeRules.model_validate({**base, "rules": [{**rule, "fact": "caste"}]})
-
-
-def test_pay_split_must_add_up() -> None:
-    assert PaySplit().total == 100
-    with pytest.raises(ValidationError):
-        PaySplit(student=80)
+        Profile.model_validate({"_id": OID, "student_id": OID, "status": "approved"})

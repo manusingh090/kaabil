@@ -7,13 +7,12 @@ Sending the same `message_id` again returns the stored reply (the offline queue 
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from kaabil.dto.careers import CareerOption
 from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Workflow
-from kaabil.shared.domain import KaabilCard, SchemeResult, Stage
+from kaabil.shared.domain import KaabilCard, Stage
 
 
 class ChatTurnForm(Model):
@@ -37,19 +36,6 @@ class ProfileCardOut(Model):
     card: KaabilCard
 
 
-class CareerCardOut(Model):
-    kind: Literal["career"] = "career"
-    option: CareerOption
-
-
-class SchemeCardOut(Model):
-    kind: Literal["scheme"] = "scheme"
-    result: SchemeResult
-
-
-Card = Annotated[ProfileCardOut | CareerCardOut | SchemeCardOut, Field(discriminator="kind")]
-
-
 class ChatTurnOut(Model):
     message_id: ClientId
     thread_id: ObjectIdStr
@@ -60,7 +46,9 @@ class ChatTurnOut(Model):
     readback: str | None = Field(None, description="Stage readback: the summary to agree with")
     progress: Progress | None = Field(None, description="Profile interview only")
     buttons: list[Workflow] = Field(default_factory=list, description="Stage choose: show these buttons")
-    cards: list[Card] = Field(default_factory=list)
+    cards: list[ProfileCardOut] = Field(
+        default_factory=list, description="Each card has a `kind`; only `profile` for now"
+    )
     replayed: bool = Field(False, description="True when this message_id was already answered")
 
     @model_validator(mode="after")
