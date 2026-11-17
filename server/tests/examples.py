@@ -1,13 +1,12 @@
 """Real examples from docs/KAABIL.md, reused by the tests."""
 
-from kaabil.shared.common import Clause, Source
-
 NOTICE = "https://scholarships.gov.in/public/schemeGuidelines/CSSS_Guidelines.pdf"
-CSS = "central_sector_scholarship"
-CHECKED = Source.model_validate({"name": "NSP scheme guidelines", "url": NOTICE, "checked_on": "2026-11-01"})
+OID = "665f1c2ab3e4d5f6a7b8c9d0"
 
-
-def clause(clause_id: str, text: str) -> Clause:
-    return Clause.model_validate(
-        {"scheme_id": CSS, "clause_id": clause_id, "text": text, "source_url": NOTICE}
-    )
+RAHUL_FIELDS = {
+    "daily_life": "Helps his father in the field, then fixes phones for people",
+    "interests": ["electronics", "computers"],
+    "skills": ["phone repair", "speaker repair"],
+    "goals": ["work with computers"],
+    "proud_moment": "Fixed the school speaker before the 15 August function",
+}

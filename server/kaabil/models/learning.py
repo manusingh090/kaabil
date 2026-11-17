@@ -87,5 +87,4 @@ class Message(Document):
     reply_text: str = Field(max_length=4000, description="In the student's language")
     reply_text_en: str = Field(max_length=4000)
     reply_audio_key: str | None = None
-    answer_log_id: ObjectIdStr | None = Field(None, description="The AI answer record behind this reply")
     created_at: datetime

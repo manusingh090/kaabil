@@ -13,14 +13,13 @@ ROOT = Path(__file__).resolve().parent.parent / "kaabil"
 
 ALLOWED: dict[str, set[str]] = {
     "controllers": {"controllers", "core", "dto", "shared", "services"},
-    "services": {"services", "repositories", "models", "dto", "shared", "core", "integrations", "vector"},
-    "repositories": {"repositories", "models", "shared", "core", "vector"},
+    "services": {"services", "repositories", "models", "dto", "shared", "core", "integrations"},
+    "repositories": {"repositories", "models", "shared", "core"},
     "dto": {"dto", "shared"},
     "models": {"models", "shared"},
     "integrations": {"integrations", "shared"},
     "shared": {"shared"},
     "core": {"core", "shared"},
-    "vector": {"vector", "shared"},
 }
 
 

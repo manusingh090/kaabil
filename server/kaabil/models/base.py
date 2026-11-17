@@ -2,7 +2,6 @@
 
 Each document class names its collection and its indexes. The index specs are plain data so the
 database layer can create them later with pymongo, e.g. `IndexModel(spec.keys, unique=spec.unique, ...)`.
-Vector search indexes are Atlas search indexes and live in `kaabil/vector/indexes.json` instead.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kaabil.shared.common import ObjectIdStr, Slug, utcnow
+from kaabil.shared.common import ObjectIdStr, utcnow
 
 EMBEDDING_DIM = 1024
 """BGE-M3 dense vectors."""
@@ -46,17 +45,4 @@ class UserDoc(Document):
 
     id: ObjectIdStr = Field(alias="_id")
     created_at: datetime = Field(default_factory=utcnow)
-    updated_at: datetime = Field(default_factory=utcnow)
-
-
-class CatalogDoc(Document):
-    """A catalog document (career, scheme, skill...) whose `_id` is a readable slug.
-
-    Catalog rows are changed only through approved data changes, so they carry a version and
-    when they were last checked against the official source.
-    """
-
-    id: Slug = Field(alias="_id")
-    version: int = Field(1, ge=1)
-    last_checked: datetime
     updated_at: datetime = Field(default_factory=utcnow)

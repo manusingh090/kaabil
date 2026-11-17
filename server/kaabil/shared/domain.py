@@ -6,22 +6,17 @@ Defining them once keeps the app, the agents and the database talking about the 
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
 from kaabil.shared.common import (
     Amount,
     Clause,
     EligibilityStatus,
-    Lang,
     Model,
-    MonthsRange,
-    ObjectIdStr,
     OfficialUrl,
     Probability,
-    RupeeRange,
-    Rupees,
     Slug,
     Verdict,
     utcnow,
@@ -109,7 +104,7 @@ class Fact(Model):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
-# ---------------------------------------------------------------- Find money (Eligibility Agent)
+# ---------------------------------------------------------------- Find money (used by the draft graph state)
 
 
 class CriterionResult(Model):
@@ -156,24 +151,6 @@ class SchemeResult(Model):
     rule_version: int = Field(ge=1)
 
 
-# ---------------------------------------------------------------- Village Missions money
-
-
-class PaySplit(Model):
-    """Each mission is CSR-funded at ₹100: ₹70 student, ₹10 teacher, ₹20 Kaabil."""
-
-    student: Rupees = 70
-    teacher: Rupees = 10
-    kaabil: Rupees = 20
-    total: Rupees = 100
-
-    @model_validator(mode="after")
-    def _adds_up(self) -> Self:
-        if self.student + self.teacher + self.kaabil != self.total:
-            raise ValueError("student + teacher + kaabil must equal total")
-        return self
-
-
 # ---------------------------------------------------------------- app screens
 
 ProfileStage = Literal["interview", "readback", "saved"]
@@ -186,63 +163,20 @@ Stage = ProfileStage | Literal["choose", "alert", "career_results", "eligibility
 """
 
 
-# ---------------------------------------------------------------- Plan my path (careers)
-
-CourseLevel = Literal["school", "iti", "diploma", "ug", "pg", "certificate", "on_the_job"]
-DemandLevel = Literal["low", "medium", "high"]
-
-
-class EntryRoute(Model):
-    """One way into a career: what to study, how long, what it costs."""
-
-    title: str = Field(max_length=120, examples=["B.Com, then a Tally certificate"])
-    min_qualification: CourseLevel
-    duration_months: MonthsRange
-    cost: RupeeRange
-    course_ids: list[Slug] = Field(default_factory=list)
+# ---------------------------------------------------------------- used by the draft agent contracts
 
 
 class FitScores(Model):
+    """Career Agent scores (integrations/agents/career.py)."""
+
     interest: Probability
     skill: Probability
     reach: Probability = Field(description="Can the student get there: cost, time, distance")
     demand: Probability
 
 
-# ---------------------------------------------------------------- Village Missions proof
+# ---------------------------------------------------------------- teacher alerts
 
-
-class ProofRules(Model):
-    min_photos: int = Field(1, ge=1, le=5)
-    needs_gps: bool = True
-    max_distance_m: int = Field(2000, ge=50, description="Photo GPS must be this close to the mission")
-    open_from: datetime
-    open_until: datetime
-
-
-class ProofCheck(Model):
-    """What the Proof Checker found. It only advises; the teacher signs."""
-
-    shows_task: Verdict
-    gps_ok: Verdict
-    time_ok: Verdict
-    reused_photo_of: ObjectIdStr | None = Field(None, description="Attempt whose photo has the same hash")
-    notes: str = Field("", max_length=300)
-    model: str = Field(max_length=80, examples=["qwen2.5-vl-7b"])
-    checked_at: datetime
-
-
-# ---------------------------------------------------------------- Door Openers and teacher view
-
-OpportunityKind = Literal["apprenticeship", "job", "internship"]
-
-AlertKind = Literal[
-    "distress", "talent", "eligibility_check", "profile_to_verify", "chat_report", "big_choice"
-]
-
-
-class Lesson(Model):
-    title: str = Field(max_length=120)
-    lang: Lang
-    body: str = Field(max_length=6000)
-    audio_key: str | None = None
+AlertKind = Literal["distress", "profile_to_verify"]
+"""distress: the Profile Agent stopped and alerted the teacher.
+profile_to_verify: a profile waits for the teacher's check."""

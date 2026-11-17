@@ -10,9 +10,8 @@ from kaabil.controllers import ALL_ROUTERS
 from kaabil.core.http import ApiError, api_error_handler
 from kaabil.dto.chat import ChatTurnOut
 from kaabil.main import create_app
-from kaabil.shared.domain import SchemeResult
 from scripts.export_openapi import OUT, render
-from tests.examples import NOTICE, clause
+from tests.examples import OID, RAHUL_FIELDS
 
 ROUTES = [r for router in ALL_ROUTERS for r in router.routes if isinstance(r, APIRoute)]
 VALID_ROLES = {"public", "student", "teacher", "partner", "mentor", "admin"}
@@ -59,53 +58,30 @@ def test_errors_use_the_shared_shape() -> None:
     assert json.loads(bytes(response.body)) == {"error": {"code": "not_implemented", "message": "later"}}
 
 
-def test_rahul_sees_not_eligible_with_the_clause() -> None:
-    """docs/KAABIL.md: the AI says marks and income are met; the regular-course rule vetoes."""
-    regular = clause("3.1", "Students pursuing regular courses (not correspondence or distance mode).")
-    marks = clause("2.1", "Above 80th percentile of successful candidates in Class 12.")
-    result = SchemeResult.model_validate(
-        {
-            "scheme_id": "central_sector_scholarship",
-            "scheme_name": "Central Sector Scheme of Scholarship for College and University Students",
-            "status": "not_eligible",
-            "criteria": [
-                {
-                    "criterion_id": "marks",
-                    "text": "Above the 80th percentile",
-                    "ai_verdict": "met",
-                    "rule_verdict": "met",
-                    "final": "met",
-                    "clause": marks.model_dump(),
-                    "reason": "85th percentile",
-                },
-                {
-                    "criterion_id": "regular_course",
-                    "text": "Regular course only",
-                    "ai_verdict": "met",
-                    "rule_verdict": "not_met",
-                    "final": "not_met",
-                    "clause": regular.model_dump(),
-                    "reason": "B.Com by distance learning is not a regular course",
-                },
-            ],
-            "amounts": [{"label": "Years 1 to 3 of a degree", "rupees": 12000, "period": "year"}],
-            "deadline": {"closes_on": "2026-12-31"},
-            "deadline_passed": False,
-            "apply_url": NOTICE,
-            "rule_version": 1,
-        }
-    )
+def test_saved_profile_reply_carries_rahuls_card() -> None:
+    """docs/PROFILE_FLOW.md section 7: Rahul agrees at read-back, the profile is saved."""
     turn = ChatTurnOut.model_validate(
         {
             "message_id": "msg-00000042",
-            "thread_id": "665f1c2ab3e4d5f6a7b8c9d0",
-            "workflow": "eligibility",
-            "stage": "eligibility_results",
-            "reply_text": "...",
-            "cards": [{"kind": "scheme", "result": result}],
+            "thread_id": OID,
+            "workflow": "profile",
+            "stage": "saved",
+            "reply_text": "आपकी प्रोफ़ाइल सेव हो गई। टीचर इसे देखेंगे।",
+            "cards": [
+                {
+                    "kind": "profile",
+                    "card": {
+                        "first_name": "Rahul",
+                        "strengths": RAHUL_FIELDS["skills"],
+                        "interests": RAHUL_FIELDS["interests"],
+                        "goals": RAHUL_FIELDS["goals"],
+                        "proud_moment": RAHUL_FIELDS["proud_moment"],
+                    },
+                }
+            ],
         }
     )
-    assert turn.cards[0].kind == "scheme"
+    assert turn.cards[0].card.verified is False
 
 
 def test_readback_stage_needs_a_summary() -> None:

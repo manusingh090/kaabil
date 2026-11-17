@@ -9,10 +9,10 @@ Conventions:
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
-from typing import Annotated, Literal, Self
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl
 
 # ---------------------------------------------------------------- basic values
 
@@ -70,14 +70,6 @@ OfficialUrl = Annotated[HttpUrl, AfterValidator(_official_link)]
 scholarships.gov.in)."""
 
 
-class Source(Model):
-    """Where a number or fact came from, and when it was last checked."""
-
-    name: str = Field(examples=["PLFS 2023-24"])
-    url: HttpUrl | None = None
-    checked_on: date
-
-
 class Clause(Model):
     """A cited part of a scheme's official text."""
 
@@ -90,35 +82,6 @@ class Clause(Model):
     source_url: OfficialUrl
 
 
-# ---------------------------------------------------------------- ranges
-
-
-class RupeeRange(Model):
-    """Cost or income is always shown as a range with its source, never a promise."""
-
-    min: Rupees
-    max: Rupees
-    period: Literal["one_time", "month", "year"]
-    source: Source
-
-    @model_validator(mode="after")
-    def _ordered(self) -> Self:
-        if self.min > self.max:
-            raise ValueError("min must not exceed max")
-        return self
-
-
-class MonthsRange(Model):
-    min: Annotated[int, Field(ge=0)]
-    max: Annotated[int, Field(ge=0)]
-
-    @model_validator(mode="after")
-    def _ordered(self) -> Self:
-        if self.min > self.max:
-            raise ValueError("min must not exceed max")
-        return self
-
-
 class Amount(Model):
     """A fixed amount from the database (scheme money, mission pay). Never written by an LLM."""
 
@@ -128,13 +91,6 @@ class Amount(Model):
 
 
 # ---------------------------------------------------------------- places
-
-
-class GeoPoint(Model):
-    """GeoJSON point, so MongoDB 2dsphere indexes work. Order is [longitude, latitude]."""
-
-    type: Literal["Point"] = "Point"
-    coordinates: tuple[Annotated[float, Field(ge=-180, le=180)], Annotated[float, Field(ge=-90, le=90)]]
 
 
 class Place(Model):
