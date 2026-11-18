@@ -1,8 +1,8 @@
-# Kaabil: profile building flow (draft)
+# Kaabil: profile building flow
 
 How a student builds their profile by voice: the app screens, how a message travels, how the LangGraph Guide (Perplexity Decider Flash) and the Profile Agent work, and what is saved between turns.
 
-Everything here is a draft. Endpoint names, payload formats, folder layout and security are **not decided**; pick them while building. Career and Eligibility agents exist in the graph but are stubs for now.
+The Guide + Profile flow is implemented in `server/`; see [LANGGRAPH.md](../server/LANGGRAPH.md) for setup and exact behavior. `server/openapi.json` is the API contract. Career and Eligibility return explicit unavailable responses. Remaining app screens, evaluations and later agents are still planned.
 
 ---
 
@@ -23,8 +23,8 @@ flowchart LR
             E["Eligibility (stub)"]
         end
         CP[("Checkpointer<br/>MongoDB, by thread_id")]
+        V["Sarvam voice inside backend<br/>speech to text, translation, speech"]
     end
-    V["Voice service (GPU)<br/>speech to text, translation, speech"]
     D["OpenRouter Decisions API<br/>pplx-decider-flash"]
 
     APP <--> Q
@@ -40,7 +40,7 @@ flowchart LR
 ```
 
 - The **app** only talks to the main backend.
-- The **voice service** only converts speech and language. Agents see **English only**.
+- Voice runs inside the backend through Sarvam. Without a Sarvam key, OpenRouter translates typed Hindi/Marathi at the edges. Model prompts see **English only**.
 - The **Guide** decides; the **Profile Agent** writes text; **code** applies the rules.
 - The **checkpointer** saves the conversation state after every turn and loads it on the next one.
 
@@ -82,7 +82,7 @@ Screen states the app needs to handle (from the `stage` in each reply):
 | (waiting) | Thinking screen; if offline, "saved, will send when online" |
 | `readback` | Summary with **Yes** / **Change** (student can also answer by voice) |
 | `saved` | Profile saved, waiting for teacher check |
-| `alert` | A calm message ("I've let your teacher know"), no more questions |
+| `alert` | A calm message asking the student to speak to a teacher or trusted adult, no more questions |
 
 ---
 
@@ -96,7 +96,7 @@ sequenceDiagram
     actor S as Student
     participant A as App
     participant B as Backend
-    participant V as Voice service
+    participant V as Sarvam voice inside backend
     participant G as Guide node
     participant D as Decider Flash
     participant P as Profile Agent
@@ -130,7 +130,7 @@ The first question works the same way: tapping **Know me** sends a "start" reque
 
 ## 4. The LangGraph graph
 
-The graph runs **once per student message** (not `interrupt()`), so every message passes through the Guide. The checkpointer carries the state between runs.
+The graph runs **once per student message** (not `interrupt()`), so every message passes through the Guide. The checkpointer carries the state between runs and saves intermediate steps. Empty button/control turns skip the Decider call; message turns use the Decisions API at `/api/alpha/decisions`.
 
 ```mermaid
 flowchart TD
@@ -168,7 +168,7 @@ flowchart TD
 | `has_proud_moment` | noul | profile interview | Describes something they did well |
 | `agrees` | noul | profile read-back | Agrees the summary is correct |
 
-If the Decider fails, refuses or a key is missing, treat it as "not answered" (probability 0), never as a "no". The interview carries on with the next missing field.
+If the Decider fails, refuses or a key is missing, keep the judgment as `None` (not answered). During an active interview, the Profile Agent can still extract supported facts. An unanswered agreement never confirms a profile.
 
 Thresholds (0.7, 0.6) are starting guesses; tune them on real answers.
 
@@ -183,8 +183,10 @@ flowchart TD
     ANS --> CL{"Clear answer?"}
     CL -- "no, first time" --> RE["Ask again, simpler"]
     RE --> ANS
-    CL -- "yes, or already re-asked" --> FILL["LLM fills profile fields"]
-    FILL --> EN{"All 5 fields covered,<br/>or 5 questions asked?"}
+    CL -- "no, already re-asked" --> SKIP["Leave topic unanswered"]
+    CL -- "yes, or not answered" --> FILL["LLM proposes quoted profile fields"]
+    FILL --> EN{"All topics answered or skipped,<br/>or 5 questions asked?"}
+    SKIP --> EN
     EN -- no --> NX["Ask about first missing field"]
     NX --> ANS
     EN -- yes --> RB["Read-back: Is this right?"]
@@ -199,7 +201,7 @@ flowchart TD
 **Rules:**
 - Re-ask an unclear question **once**; if still unclear, move on (don't get stuck).
 - Maximum **5 questions** (re-asks don't count).
-- Next question = first missing field, written by the LLM, building on what the student just said.
+- Code chooses the first missing topic, excluding topics skipped after a re-ask. It accepts an LLM question about that topic when valid, otherwise uses a fixed question. A later supported answer removes the topic from the skipped list.
 - Read-back is in the student's language; Yes/Change buttons or a spoken answer both work.
 - Never ask personal or sensitive details. Record strengths and interests only, no labels.
 
@@ -208,8 +210,8 @@ flowchart TD
 | Part | Job |
 |---|---|
 | Decider (Guide) | Judges: distress, clear, fields covered, agrees |
-| LLM (Profile Agent) | Writes: extracts details, next question, simpler re-ask, read-back, applies corrections |
-| Code | Rules: thresholds, re-ask once, max 5, which field next, saving |
+| LLM (Profile Agent) | Extracts quoted details, drafts the next question, proposes explicit corrections |
+| Code | Thresholds, re-ask once, max 5, next missing topic, grounded updates, canonical read-back and saving |
 
 ---
 
@@ -231,8 +233,8 @@ One saved state per conversation (`thread_id`). Draft fields:
 | `retried` | `false` | Already re-asked this question? |
 | `reply` | "What would you like…" | Goes back to the app |
 
-- **Development:** in-memory checkpointer (lost on restart).
-- **Real use:** MongoDB checkpointer (`langgraph-checkpoint-mongodb`), so a student can stop today and continue tomorrow.
+- **Default, including development:** MongoDB checkpointer (`langgraph-checkpoint-mongodb`), so a student can stop today and continue tomorrow.
+- **Temporary experiments:** `GRAPH_CHECKPOINTER=memory` (lost on restart; refused in production).
 
 ---
 
@@ -240,7 +242,7 @@ One saved state per conversation (`thread_id`). Draft fields:
 
 | # | Agent asks | Rahul says (English after translation) | Guide sees | Next |
 |---|---|---|---|---|
-| 1 | What do you do on a normal day? | I help my father in the field, then fix phones for people | clear · daily life, skills, interests | missing: goals, proud moment |
+| 1 | What do you do on a normal day? | I help my father in the field, fix phones for people, and enjoy electronics | clear · daily life, skills, interests | missing: goals, proud moment |
 | 2 | You fix phones, nice! What would you like to do in future? | Umm… don't know | not clear | ask again, simpler |
 | 2b | If you could have any job, what would it be? | Something with computers, maybe in an office | clear · goals | missing: proud moment |
 | 3 | Tell me about something you did that made you proud | I fixed the school's speaker before the 15 August function | clear · proud moment, skills | all covered → read-back |
@@ -256,8 +258,8 @@ One saved state per conversation (`thread_id`). Draft fields:
 | No network | Answer waits in the offline queue; the next question arrives in the response when it's sent |
 | Queue sends the same answer twice | Backend sees the same `message_id` and returns the reply it already gave |
 | Unclear speech | Re-ask once, simpler; then move on |
-| Student sounds distressed | Stop questions, calm reply, alert the teacher |
-| Decider down or refuses | Treat as "not answered"; continue with the next missing field |
+| Student sounds distressed | Stop questions, ask for a trusted adult, queue an alert when a class is linked |
+| Decider down or refuses | Keep judgments unanswered; accept supported profile facts, never assume agreement |
 
 ---
 

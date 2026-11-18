@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,21 @@ class SarvamSettings:
         return bool(self.api_key)
 
 
+@dataclass(frozen=True)
+class OpenRouterSettings:
+    api_key: str | None = field(default=None, repr=False)
+    base_url: str = "https://openrouter.ai"
+    decider_model: str = "~perplexity/pplx-decider-flash-latest"
+    profile_model: str = "nvidia/nemotron-3.5-super-vl"
+    fallback_model: str | None = "qwen/qwen3-30b-a3b-instruct-2507"
+    timeout_s: float = 30.0
+    max_retries: int = 1
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_key)
+
+
 DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
@@ -32,6 +48,9 @@ DEV_PHONE_SALT = "dev-only-salt"
 @dataclass(frozen=True)
 class Settings:
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
+    openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
+    graph_checkpointer: Literal["mongo", "memory"] = "mongo"
+    chat_timeout_s: float = 120.0
     env: str = "dev"  # dev | test | prod
     mongo_url: str = "mongodb://localhost:27017"
     mongo_db: str = "kaabil"
@@ -43,6 +62,12 @@ class Settings:
 
     def check(self) -> None:
         """Refuse to run in production with development secrets or the fixed login code."""
+        if self.graph_checkpointer not in {"mongo", "memory"}:
+            raise ValueError("GRAPH_CHECKPOINTER must be mongo or memory")
+        if self.chat_timeout_s <= 0 or self.openrouter.timeout_s <= 0:
+            raise ValueError("Chat and OpenRouter timeouts must be positive")
+        if not 0 <= self.openrouter.max_retries <= 2:
+            raise ValueError("OPENROUTER_MAX_RETRIES must be between 0 and 2")
         if self.env != "prod":
             return
         problems = []
@@ -52,6 +77,8 @@ class Settings:
             problems.append("PHONE_SALT")
         if self.dev_otp:
             problems.append("DEV_OTP (must be empty)")
+        if self.graph_checkpointer != "mongo":
+            problems.append("GRAPH_CHECKPOINTER (must be mongo)")
         if problems:
             raise RuntimeError("ENV=prod needs real values for: " + ", ".join(problems))
 
@@ -70,8 +97,23 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),
     )
     d2 = Settings()
+    od = OpenRouterSettings()
+    checkpointer = e.get("GRAPH_CHECKPOINTER", d2.graph_checkpointer)
+    if checkpointer not in {"mongo", "memory"}:
+        raise ValueError("GRAPH_CHECKPOINTER must be mongo or memory")
     settings = Settings(
         sarvam=sarvam,
+        openrouter=OpenRouterSettings(
+            api_key=e.get("OPENROUTER_API_KEY") or None,
+            base_url=e.get("OPENROUTER_BASE_URL", od.base_url),
+            decider_model=e.get("OPENROUTER_DECIDER_MODEL", od.decider_model),
+            profile_model=e.get("OPENROUTER_PROFILE_MODEL", od.profile_model),
+            fallback_model=e.get("OPENROUTER_FALLBACK_MODEL", od.fallback_model) or None,
+            timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
+            max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
+        ),
+        graph_checkpointer="mongo" if checkpointer == "mongo" else "memory",
+        chat_timeout_s=float(e.get("CHAT_TIMEOUT_S", d2.chat_timeout_s)),
         env=e.get("ENV", d2.env),
         mongo_url=e.get("MONGO_URL", d2.mongo_url),
         mongo_db=e.get("MONGO_DB", d2.mongo_db),

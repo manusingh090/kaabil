@@ -7,7 +7,7 @@ library and are not defined here. `threads` and `messages` are our own records n
 from __future__ import annotations
 
 from datetime import datetime
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 from pydantic import Field, field_validator
 
@@ -34,9 +34,10 @@ class Profile(UserDoc):
     verified_at: datetime | None = None
     teacher_note: str | None = Field(None, max_length=300, description="Why the teacher asked for changes")
     embedding: Embedding | None = Field(
-        None, description="BGE-M3 of the profile text, computed on save; used as the query for career search"
+        None, description="Optional BGE-M3 of profile text; populated when career retrieval is implemented"
     )
     version: int = Field(1, ge=1)
+    last_message_id: ClientId | None = Field(None, description="Makes confirmation retry-safe")
 
     @field_validator("facts")
     @classmethod
@@ -59,6 +60,8 @@ class Thread(UserDoc):
     lang: Lang
     active_agent: Workflow | None = None
     closed: bool = False
+    lease_token: str | None = None
+    lease_until: datetime | None = None
 
 
 class Message(Document):
@@ -66,7 +69,7 @@ class Message(Document):
 
     `_id` is the `message_id` made on the phone, so when the offline queue sends the same answer
     twice the backend finds it and returns the stored reply instead of running the graph again.
-    Text is stored after personal details are hidden (Presidio).
+    Text is stored after the prototype's deterministic redactions. General Presidio support is planned.
     """
 
     collection: ClassVar[str] = "messages"
@@ -84,7 +87,12 @@ class Message(Document):
     input_text_en: str | None = Field(None, max_length=4000, description="After translation")
     agent: Workflow | Literal["guide", "alert"]
     stage: str = Field(max_length=32)
-    reply_text: str = Field(max_length=4000, description="In the student's language")
+    reply_text: str = Field(max_length=8000, description="In the student's language")
     reply_text_en: str = Field(max_length=4000)
     reply_audio_key: str | None = None
+    reply_audio_wav: bytes | None = Field(
+        None, description="Prototype audio, served only through a signed link"
+    )
+    request_hash: str | None = None
+    response: dict[str, Any] | None = Field(None, description="Complete reply, for offline-queue retries")
     created_at: datetime

@@ -10,6 +10,7 @@ from kaabil.controllers import ALL_ROUTERS
 from kaabil.core.config import Settings, load_settings
 from kaabil.core.http import ApiError, api_error_handler, roles
 from kaabil.repositories.mongo import connect, ensure_indexes
+from kaabil.services.chat_service import chat_runtime
 from kaabil.shared.common import Model
 
 DESCRIPTION = """Kaabil backend. Every error is `{"error": {"code", "message"}}`.
@@ -24,14 +25,17 @@ class HealthOut(Model):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
+    settings.check()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         client = connect(settings.mongo_url)
         app.state.db = client[settings.mongo_db]
-        await ensure_indexes(app.state.db)
         try:
-            yield
+            await ensure_indexes(app.state.db)
+            async with chat_runtime(app.state.db, settings) as chat:
+                app.state.chat = chat
+                yield
         finally:
             await client.close()
 

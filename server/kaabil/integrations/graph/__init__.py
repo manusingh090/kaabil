@@ -1,6 +1,6 @@
-"""LangGraph state and the Guide's Decider questions.
+"""Running Guide/Profile LangGraph, state schemas and Perplexity Decider questions.
 
-DRAFT CONTRACT. The agents themselves are built by the AI agents members; the backend only creates
-the input state for a turn and reads the output keys (`stage`, `reply`, `alert_teacher`, per-agent
-work). Owners may change anything here; keep the backend in the loop when the input or output keys move.
+The service supplies per-turn input, invokes runtime.build_graph(), then commits validated outputs.
+Career/Eligibility contracts are retained for later workflows. Keep the backend in the loop when
+input or output keys change.
 """

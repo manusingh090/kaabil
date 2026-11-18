@@ -1,6 +1,6 @@
 # Architecture
 
-The full picture is in [KAABIL.md](KAABIL.md) (sections 3, 4 and 7). The profile flow is in [PROFILE_FLOW.md](PROFILE_FLOW.md).
+The full picture is in [KAABIL.md](KAABIL.md). The images are from the Round 2 deck. The implemented Guide/Profile flow and current runtime setup are in [PROFILE_FLOW.md](PROFILE_FLOW.md) and [server/LANGGRAPH.md](../server/LANGGRAPH.md).
 
 ## System
 
@@ -8,9 +8,9 @@ The full picture is in [KAABIL.md](KAABIL.md) (sections 3, 4 and 7). The profile
 
 - **One Flutter app** for students, teachers, partners and mentors. The login role decides the view.
 - **Main backend (FastAPI + LangGraph):** checks the login token and role on every call, runs the agents, talks to MongoDB and the LLM.
-- **Voice service (GPU):** speech to text (IndicConformer, Whisper for English), translation (IndicTrans2), text to speech (Indic-TTS, Parler-TTS for English). Only the main backend calls it.
+- **Voice inside FastAPI:** the existing Sarvam API client handles speech and translation when configured. OpenRouter translates typed Hindi/Marathi when Sarvam is absent.
 - **MongoDB + vector search:** profiles, careers, schemes, missions, and the conversation state for each thread.
-- **LLM:** Sarvam-105B, with Qwen3 as the backup.
+- **Models through OpenRouter:** Perplexity Decider Flash for Guide decisions, Nemotron 3.5 Super VL for Profile, and configurable Qwen3 fallback.
 - **Offline queue on the phone:** a message is saved when there is no network and sent when it returns.
 
 ## Agents
@@ -18,6 +18,6 @@ The full picture is in [KAABIL.md](KAABIL.md) (sections 3, 4 and 7). The profile
 ![Agents](images/agents.png)
 
 - The **Guide** routes each student message to one of three workflows: Profile, Career or Eligibility.
-- **Proof Checker, Connector, Teacher Helper and Data Updater** are called by the app or on a schedule.
+- **Proof Checker, Connector, Teacher Helper and Data Updater** are planned for app/scheduled calls; their output contracts are present.
 - Agents only see simple English. Translation happens at the edges.
-- Each agent has its own guardrails. Every agent's input is screened for prompt tricks (Granite Guardian), and personal details are hidden before storage (Presidio).
+- Profile uses structured output, quote checks, bounded questions and confirmation before saving. General Granite Guardian and Presidio integrations remain planned; the current prototype uses basic deterministic redactions.

@@ -8,7 +8,7 @@ a dict with only the keys it changes.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, TypedDict
 
 from pydantic import Field
 
@@ -18,6 +18,19 @@ from kaabil.shared.domain import Fact, ProfileField, ProfileFields, ProfileStage
 
 MAX_QUESTIONS = 5
 """Profile interview: at most five questions. A re-ask of an unclear answer does not count."""
+
+
+class TurnInput(TypedDict, total=False):
+    """Only per-turn inputs may replace checkpoint values; clients cannot replace agent work."""
+
+    thread_id: ObjectIdStr
+    student_id: ObjectIdStr
+    message_id: ClientId
+    lang: Lang
+    message: str
+    button: Workflow | None
+    action: Literal["start", "answer", "agree", "change"]
+    request_hash: str
 
 
 class ProfileWork(Model):
@@ -30,6 +43,8 @@ class ProfileWork(Model):
     retried: bool = Field(False, description="Already re-asked the current question once")
     last_question: str | None = Field(None, description="English; sent to the Decider with the answer")
     readback: str | None = Field(None, description="The summary the student is asked to agree with")
+    question_field: ProfileField | None = None
+    skipped: list[ProfileField] = Field(default_factory=list, description="Unclear after one re-ask")
 
 
 class CareerWork(Model):
@@ -60,6 +75,7 @@ class GuideState(Model):
     )
     button: Workflow | None = Field(None, description="Know me / Plan my path / Find money tapped")
     action: Literal["start", "answer", "agree", "change"] = "answer"
+    request_hash: str = ""
 
     # routing
     decision: Decision | None = None
@@ -72,5 +88,7 @@ class GuideState(Model):
     eligibility: EligibilityWork = Field(default_factory=EligibilityWork)
 
     # this turn's output
-    reply: str = Field("", max_length=2000, description="English; the backend translates it")
+    reply: str = Field("", max_length=4000, description="English; the backend translates it")
     alert_teacher: bool = False
+    save_profile: bool = False
+    buttons: list[Workflow] = Field(default_factory=list)

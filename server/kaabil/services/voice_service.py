@@ -73,6 +73,9 @@ class VoiceService:
         """Close the connections to Sarvam; call once when the app shuts down."""
         await self._speech.aclose()
 
+    async def translate_text(self, text: str, source: Lang, target: Lang) -> str:
+        return text if source == target else await self._speech.translate(text, source, target)
+
     async def hear(self, audio: bytes, filename: str, lang: Lang) -> Heard:
         seconds = wav_seconds(audio)
         if seconds is not None and seconds > MAX_STT_SECONDS:

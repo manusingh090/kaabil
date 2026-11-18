@@ -26,7 +26,7 @@ Team Cache Me, Army Institute of Technology, Pune. Citi India Hackathon 2026, pr
 
 ## Repo status
 
-The approach changed after the first PoC. The backend is being rebuilt on the new stack (FastAPI + LangGraph + MongoDB). Its shared schemas and API contract are in [server/](server/README.md); the app can build against [server/openapi.json](server/openapi.json) now. `app/`, `partner_web/`, `packages/kaabil_core` and `data/` follow the old plan and will be rebuilt. `voice_models&profiler_agent/` is a standalone voice and Profile Agent prototype.
+The backend is being rebuilt on FastAPI + LangGraph + MongoDB. Login and the Guide/Profile workflow are implemented; [server/LANGGRAPH.md](server/LANGGRAPH.md) explains the OpenRouter setup and a full profile conversation. The app can build against [server/openapi.json](server/openapi.json). Career and Eligibility remain future workflows. `app/`, `partner_web/`, `packages/kaabil_core` and `data/` follow the old plan and will be rebuilt. `voice_models&profiler_agent/` is the earlier standalone voice and Profile Agent prototype.
 
 ## Claude Code setup
 
