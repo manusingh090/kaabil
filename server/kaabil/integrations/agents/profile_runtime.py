@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from kaabil.integrations.agents.profile import CorrectionOut, FieldEvidence, ProfileTurnOut
-from kaabil.integrations.graph.decider import YES_THRESHOLD
+from kaabil.integrations.graph.decider import YES_THRESHOLD, Decision
 from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, ProfileWork
 from kaabil.integrations.openrouter import AgentApi
 from kaabil.shared.domain import PROFILE_FIELDS, ProfileField, ProfileFields
@@ -66,6 +66,25 @@ def readback(fields: ProfileFields, skipped: list[ProfileField]) -> str:
     if skipped:
         parts.append("Some topics were left unanswered.")
     return " ".join([*parts, "Is this right? You can say yes or tell me what to change."])
+
+
+def _unclear_answer(decision: Decision | None) -> bool:
+    """Re-ask only when the Decider finds the answer unclear AND it is not confidently about any topic.
+
+    Live testing: short, good answers ("I like electronics and computers.") scored about 0.5 on
+    clear_answer, so they were re-asked about half the time, while has_interests was 0.96.
+    A missing decision is never "unclear" here; extraction then decides.
+    """
+    if decision is None or decision.clear_answer is None or decision.clear_answer > YES_THRESHOLD:
+        return False
+    on_topic = (
+        decision.has_daily_life,
+        decision.has_interests,
+        decision.has_skills,
+        decision.has_goals,
+        decision.has_proud_moment,
+    )
+    return not any(score is not None and score > YES_THRESHOLD for score in on_topic)
 
 
 def _normal(text: str) -> str:
@@ -187,8 +206,7 @@ class ProfileAgent:
             raise ValueError("Finish the interview before confirming or changing the read-back")
         if not state.message.strip():
             return self._next(work) if work.asked == 0 else self._unclear(work)
-        clear = decision.clear_answer if decision is not None else None
-        if clear is not None and clear <= YES_THRESHOLD:
+        if _unclear_answer(decision):
             return self._unclear(work)
         answer = await self._api.structured(
             SYSTEM,

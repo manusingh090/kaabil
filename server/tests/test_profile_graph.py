@@ -81,6 +81,32 @@ def test_unclear_answer_is_reasked_once_then_skipped_without_inventing_facts() -
     asyncio.run(work())
 
 
+def test_short_clear_answer_on_a_topic_is_not_reasked() -> None:
+    """Scores the real Decider gave in live testing: clear_answer just above or below 0.5 while the
+    answer was plainly about interests. It must be used, not re-asked."""
+
+    async def work() -> None:
+        on_topic = {
+            "answers": {
+                "distress": {"type": "noul", "noul": 0.01},
+                "clear_answer": {"type": "noul", "noul": 0.48},
+                "has_interests": {"type": "noul", "noul": 0.96},
+                "has_goals": {"type": "noul", "noul": 0.07},
+            }
+        }
+        liked = "I like electronics and computers."
+        api = FakeApi([answer({"interests": ["electronics", "computers"]}, liked)], decisions=[on_topic])
+        graph = build_graph(api, InMemorySaver())
+        await turn(graph, "message-0001", action="start", button="profile")
+        after = await turn(graph, "message-0002", message=liked)
+        assert not after.profile.retried
+        assert after.profile.fields.interests == ["electronics", "computers"]
+        assert after.profile.asked == 2 and "once more" not in after.reply
+        assert len(api.model_calls) == 1
+
+    asyncio.run(work())
+
+
 def test_five_questions_are_a_runtime_limit_even_when_fields_remain_missing() -> None:
     async def work() -> None:
         messages = [
