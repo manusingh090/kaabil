@@ -4,11 +4,11 @@ The first student workflow is implemented. The Guide uses OpenRouter's **Decisio
 
 ## Start locally
 
-From `server/`, in PowerShell:
+From `server/` (macOS or Linux shell; on Windows PowerShell use `Copy-Item .env.example .env` for the copy):
 
-```powershell
+```bash
 uv sync --locked
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+[ -f .env ] || cp .env.example .env
 ```
 
 Put your key in `.env`:
@@ -21,8 +21,8 @@ The default models are `~perplexity/pplx-decider-flash-latest`, `nvidia/nemotron
 
 Start local MongoDB and the API:
 
-```powershell
-docker compose -p kaabil-langgraph-dev up -d
+```bash
+docker compose up -d
 uv run --env-file .env uvicorn kaabil.main:app --reload
 ```
 
@@ -30,7 +30,7 @@ Open `http://localhost:8000/docs`. Login and health remain available without an 
 
 For an English console experiment without MongoDB or FastAPI:
 
-```powershell
+```bash
 uv run --env-file .env python -m scripts.try_profile
 ```
 
@@ -43,7 +43,8 @@ The console keeps its profile in memory. Use `/chat/turn` to persist a confirmed
 3. Keep that `thread_id`. Send a new `message_id`, `lang=en`, `action=answer`, and `text`: "I help my father on the farm, repair phones, and enjoy electronics." One answer can fill several profile fields.
 4. Continue answering with a fresh `message_id` each time. The graph asks about the first missing field. It moves to `stage=readback` when the topics are covered or five questions have been asked.
 5. To correct the read-back, send `action=change` and the correction in `text`. To confirm it, send `action=agree` without an answer. A spoken/typed agreement can also be judged by the Decider; a missing/refused decision never confirms a profile.
-6. Confirmation returns `stage=saved` and an **unverified** Kaabil Card. `GET /profile/me` reads the persisted profile with `status=waiting_teacher`. Teacher verification and public card sharing are later features.
+6. Confirmation returns `stage=saved` and the Kaabil Card. `GET /profile/me` reads the persisted profile with `status=waiting_teacher`. The card is shareable straight away at `GET /cards/{share_code}` (no login) with `verified: false`; it shows `verified: true` once teacher verification (a later feature) checks it.
+7. The student can change the five fields with `PATCH /profile/me` (the card is rebuilt, keeps its share code, and waits for the teacher again) or remove everything with `DELETE /profile/me` (profile, card, threads, messages and saved graph state).
 
 Typed Hindi (`lang=hi`) and Marathi (`lang=mr`) work with just OpenRouter. The service translates input to English and translates the approved reply/read-back back at the edges. English skips translation. With `SARVAM_API_KEY`, the existing Sarvam integration handles audio input, translation and speech output; each returned audio link expires after five minutes. Audio uploads are limited to 4 MB and WAV clips to 30 seconds. A speech-output failure returns text instead.
 
@@ -95,7 +96,7 @@ Structured calls disable optional reasoning for the default Nemotron model so sh
 - `kaabil/controllers/chat.py`: flat form parsing and signed audio playback.
 - `.env.example`: keys, models, timeout and checkpoint settings.
 
-```powershell
+```bash
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy

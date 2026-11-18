@@ -47,7 +47,11 @@ ProfileStatus = Literal["draft", "waiting_teacher", "verified", "changes_request
 
 
 class KaabilCard(Model):
-    """The shareable card. Only built from a profile the student agreed to; shared once verified."""
+    """The shareable card, made as soon as the student agrees to their profile.
+
+    Anyone with the share code can see it. `verified` turns true once the student's teacher checks it,
+    so the card shows "verified" or "waiting for teacher check".
+    """
 
     first_name: str = Field(max_length=60)
     strengths: list[Tag] = Field(max_length=6)
@@ -57,7 +61,9 @@ class KaabilCard(Model):
     verified: bool = False
     verified_on: date | None = None
     share_code: str | None = Field(
-        None, pattern=r"^[A-Z0-9]{8}$", description="Short code for the public card link; set once verified"
+        None,
+        pattern=r"^[A-Z0-9]{8}$",
+        description="Code for the public card link; made when the profile is first saved, then kept",
     )
 
 

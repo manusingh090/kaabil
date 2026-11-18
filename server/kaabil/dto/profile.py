@@ -40,6 +40,6 @@ class FactsConfirm(Model):
 
 
 class PublicCardOut(Model):
-    """What anyone with the share link sees. First name only."""
+    """What anyone with the share link sees: first name only, and whether a teacher verified it."""
 
     card: KaabilCard

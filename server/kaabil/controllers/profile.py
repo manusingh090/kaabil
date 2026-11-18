@@ -1,4 +1,6 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Path, status
 
 from kaabil.controllers.deps import Profiles, Student
 from kaabil.core.http import AUTH, ERRORS, not_built, roles
@@ -12,18 +14,16 @@ async def get_profile(me: Student, profiles: Profiles) -> ProfileOut:
     return await profiles.get(me.id)
 
 
-@router.patch("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))
-def edit_profile(body: ProfileUpdate) -> ProfileOut:
-    """Edit the profile. A verified profile goes back to the teacher for another check."""
-    not_built()
+@router.patch("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
+async def edit_profile(body: ProfileUpdate, me: Student, profiles: Profiles) -> ProfileOut:
+    """Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again."""
+    return await profiles.edit(me.id, body)
 
 
-@router.delete(
-    "/profile/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=AUTH, openapi_extra=roles("student")
-)
-def delete_profile() -> None:
-    """Delete the profile and Kaabil Card."""
-    not_built()
+@router.delete("/profile/me", status_code=status.HTTP_204_NO_CONTENT, openapi_extra=roles("student"))
+async def delete_profile(me: Student, profiles: Profiles) -> None:
+    """Delete the profile, the Kaabil Card (its link stops working) and the conversations behind them."""
+    await profiles.delete(me.id)
 
 
 @router.post(
@@ -35,6 +35,8 @@ def confirm_facts(body: FactsConfirm) -> ProfileOut:
 
 
 @router.get("/cards/{share_code}", response_model=PublicCardOut, openapi_extra=roles("public"))
-def public_card(share_code: str) -> PublicCardOut:
-    """A shared Kaabil Card. Only verified cards are visible."""
-    not_built()
+async def public_card(
+    share_code: Annotated[str, Path(pattern=r"^[A-Z0-9]{8}$")], profiles: Profiles
+) -> PublicCardOut:
+    """A shared Kaabil Card. Visible as soon as it is made; `card.verified` shows the teacher's check."""
+    return await profiles.public_card(share_code)

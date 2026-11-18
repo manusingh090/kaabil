@@ -33,6 +33,7 @@ from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
+from kaabil.services.profile_service import card_from
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
 from kaabil.shared.domain import AlertKind, KaabilCard
@@ -69,14 +70,7 @@ def request_hash(form: ChatTurnForm, audio: bytes | None) -> str:
 
 
 def make_card(user: User, state: GuideState) -> KaabilCard:
-    fields = state.profile.fields
-    return KaabilCard(
-        first_name=user.name.split()[0][:60] if user.name.strip() else "",
-        strengths=fields.skills[:6],
-        interests=fields.interests[:6],
-        goals=fields.goals[:3],
-        proud_moment=fields.proud_moment,
-    )
+    return card_from(user.name, state.profile.fields)
 
 
 class ChatService:
