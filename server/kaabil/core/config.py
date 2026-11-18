@@ -57,6 +57,9 @@ class Settings:
     jwt_secret: str = field(default=DEV_JWT_SECRET, repr=False)
     token_hours: int = 72
     phone_salt: str = field(default=DEV_PHONE_SALT, repr=False)
+    cors_origins: tuple[str, ...] = ()
+    """Extra browser origins allowed to call the API (comma-separated CORS_ORIGINS). Outside prod,
+    any http://localhost or 127.0.0.1 port is also allowed, for the Flutter web app in Chrome."""
     dev_otp: str | None = field(default="1234", repr=False)
     """Fixed login code for prototyping. Set DEV_OTP to empty to turn it off; refused in prod."""
 
@@ -120,6 +123,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         jwt_secret=e.get("JWT_SECRET", d2.jwt_secret),
         token_hours=int(e.get("TOKEN_HOURS", d2.token_hours)),
         phone_salt=e.get("PHONE_SALT", d2.phone_salt),
+        cors_origins=tuple(o.strip() for o in e.get("CORS_ORIGINS", "").split(",") if o.strip()),
         dev_otp=e.get("DEV_OTP", d2.dev_otp) or None,
     )
     settings.check()

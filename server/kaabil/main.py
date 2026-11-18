@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from kaabil.controllers import ALL_ROUTERS
 from kaabil.core.config import Settings, load_settings
@@ -17,6 +18,9 @@ DESCRIPTION = """Kaabil backend. Every error is `{"error": {"code", "message"}}`
 
 `x-roles` on each operation says who may call it ("public" = no token). Endpoints answer 501 until built.
 """
+
+
+LOCAL_ORIGIN = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
 
 
 class HealthOut(Model):
@@ -42,6 +46,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Kaabil API", version="0.1.0", description=DESCRIPTION, lifespan=lifespan)
     app.state.settings = settings
     app.add_exception_handler(ApiError, api_error_handler)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_origin_regex=None if settings.env == "prod" else LOCAL_ORIGIN,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     for router in ALL_ROUTERS:
         app.include_router(router)
 
