@@ -40,6 +40,17 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Vector search | Atlas vector index definitions (BGE-M3, 1024 dims) | `kaabil/vector/indexes.json` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
+## Database and login
+
+- **MongoDB** runs locally in Docker: `docker compose up -d` (from `server/`). The app connects at startup (`MONGO_URL`, `MONGO_DB`) and creates every collection's indexes.
+- **Login while prototyping:** `POST /auth/verify` with any Indian phone and the fixed code `1234` (`DEV_OTP`). No SMS is sent.
+  - A phone with an account logs in with that account's role, so a teacher's phone sees the teacher view.
+  - A new phone becomes a student.
+  - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
+- The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`. The rest still answer 501.
+- `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters) and the development `PHONE_SALT`.
+
 ## Voice (Sarvam)
 
 Voice runs inside the server through Sarvam's API; there is no separate voice service.
@@ -80,7 +91,9 @@ Run from `server/`. Needs [uv](https://docs.astral.sh/uv/); it installs Python 3
 uv sync                                        # create .venv with Python 3.12 and all packages
 uv run ruff check . && uv run ruff format --check .   # lint
 uv run mypy                                    # strict type check
-uv run pytest -q                               # tests
+docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
+uv run pytest -q                               # tests (warnings are errors)
+uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
 uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is stale
 ```
