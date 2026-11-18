@@ -10,6 +10,7 @@ The project itself (problem, solution, agents, guardrails, tech choices, team de
 
 Other docs:
 - `docs/PROFILE_FLOW.md`: draft profile-building flow (screens, one turn end to end, LangGraph graph, saved state). Read it when working on the profile or the Guide.
+- `server/kaabil/integrations/README.md`: **read first before working on any agent.** How the agents run on LangGraph + LangChain, models through OpenRouter only (switch by setting), rules every agent follows, pitfalls; `integrations/agents/<name>.md` has each agent's notes. Update them in the same commit as any agent change.
 - `docs/architecture.md`: system and agent diagrams from the Round 2 deck.
 - `docs/demo_script.md`: the 5-step demo.
 
@@ -24,7 +25,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/repositories/         MongoDB access, the only layer that touches the database
   kaabil/models/               26 MongoDB collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  kaabil/integrations/         sarvam.py (voice API client); DRAFT graph/ + agents/ contracts (AI agents members)
+  kaabil/integrations/         sarvam.py (voice API client); llm.py (OpenRouter models); DRAFT graph/ + agents/ contracts and notes (README.md)
   kaabil/core/                 errors, login token, roles          kaabil/vector/   Atlas vector indexes
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
@@ -89,6 +90,8 @@ Server rules:
 ## Change log
 
 Newest first.
+
+- 2026-11-19: LangGraph phase 0 (Nikunj): `integrations/llm.py` (LangChain chat models, all through OpenRouter, fallbacks, structured output, usage and cost), `LLMSettings` in `core/config.py` (`KAABIL_LLM_<ROLE>`, `_FALLBACK`, `_REASONING`), `services/agent_models.py`, `integrations/README.md` and one `agents/<name>.md` per agent (built and planned). New dependencies: langgraph, langchain-core, langchain-openai, langgraph-checkpoint-mongodb.
 
 - 2026-11-18: MongoDB and prototype login (Jagdeep Singh): `server/docker-compose.yml` (mongo:8), `repositories/mongo.py` and `user_repository.py`, indexes created at startup. Login is a phone plus the fixed code `1234` (`DEV_OTP`); a known phone keeps its role, a new phone is a student; roles set with `scripts/seed_users.py`. JWT tokens; `/auth/otp`, `/auth/verify`, `GET/PATCH /me`, `/me/consent` work. Users store `phone_hash` and `phone_last4`; `otp_codes` dropped. CI's server job runs a MongoDB service. New dependencies: pymongo, pyjwt, uvicorn (runs the API).
 - 2026-11-18: Voice inside the server through Sarvam (Jagdeep Singh): `integrations/sarvam.py` (saaras:v4 speech to text, sarvam-translate:v1, bulbul:v3 text to speech), `services/voice_service.py` (hear, say), scheme-name lock and number words (from Nikunj's prototype), `scripts/try_voice.py`, `server/.env.example`. The draft separate voice-service contract (`integrations/voice.py`) is removed. New dependency: httpx.
