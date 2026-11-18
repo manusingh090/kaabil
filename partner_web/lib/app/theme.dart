@@ -1,3 +1,5 @@
+// Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 const kaabilNavy = Color(0xFF0B3A8F);
