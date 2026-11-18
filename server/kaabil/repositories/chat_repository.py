@@ -8,6 +8,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from kaabil.models import Alert, Message, SchoolClass, Thread
+from kaabil.repositories.checkpoints import CHECKPOINT_COLLECTION, WRITES_COLLECTION
 from kaabil.repositories.mongo import Db, to_mongo
 from kaabil.shared.common import Workflow, utcnow
 
@@ -86,3 +87,23 @@ class ChatRepository:
         await self._db[Alert.collection].update_one(
             {"_id": notice.id}, {"$setOnInsert": to_mongo(notice)}, upsert=True
         )
+
+    async def busy(self, student_id: str) -> bool:
+        """True while one of the student's messages is still being processed."""
+        found = await self._threads.find_one({"student_id": student_id, "lease_until": {"$gt": utcnow()}})
+        return found is not None
+
+    async def forget_student(self, student_id: str) -> int:
+        """Delete the student's conversations: threads, messages (with audio) and saved graph state.
+
+        Distress alerts are kept for the teacher; pending profile-check alerts are removed.
+        Returns how many threads were deleted.
+        """
+        thread_ids = [str(t) for t in await self._threads.distinct("_id", {"student_id": student_id})]
+        if thread_ids:
+            for name in (CHECKPOINT_COLLECTION, WRITES_COLLECTION):
+                await self._db[name].delete_many({"thread_id": {"$in": thread_ids}})
+        await self._messages.delete_many({"student_id": student_id})
+        await self._threads.delete_many({"student_id": student_id})
+        await self._db[Alert.collection].delete_many({"student_id": student_id, "kind": "profile_to_verify"})
+        return len(thread_ids)

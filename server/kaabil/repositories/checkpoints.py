@@ -12,6 +12,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.mongodb import MongoDBSaver
 from pymongo import MongoClient
 
+CHECKPOINT_COLLECTION = "graph_checkpoints"
+WRITES_COLLECTION = "graph_checkpoint_writes"
+
 
 @asynccontextmanager
 async def checkpoint_backend(
@@ -26,8 +29,8 @@ async def checkpoint_backend(
             MongoDBSaver,
             client,
             db_name=db_name,
-            checkpoint_collection_name="graph_checkpoints",
-            writes_collection_name="graph_checkpoint_writes",
+            checkpoint_collection_name=CHECKPOINT_COLLECTION,
+            writes_collection_name=WRITES_COLLECTION,
         )
         yield saver
     finally:

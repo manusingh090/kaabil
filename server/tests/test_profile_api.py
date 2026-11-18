@@ -1,14 +1,17 @@
 """The student's profile after the interview: Kaabil Card sharing, editing and deleting."""
 
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from pymongo import MongoClient
+from pymongo.database import Database
 
 from kaabil.core.config import Settings
 from kaabil.main import create_app
+from kaabil.shared.common import utcnow
 from tests.agent_fakes import FakeApi
 from tests.conftest import MONGO_URL
 from tests.test_chat_api import bearer, install_api, interview, login, send
@@ -115,3 +118,61 @@ def test_edit_needs_a_saved_profile_and_valid_fields(client: TestClient) -> None
         "/profile/me", headers=bearer(token), json={"fields": {**EDITED, "goals": ["a"] * 7}}
     )
     assert too_many.status_code == 422
+
+
+def leftovers(settings: Settings, student_id: str, thread_ids: list[str]) -> dict[str, int]:
+    db_client: MongoClient[dict[str, Any]]
+    with MongoClient(MONGO_URL) as db_client:
+        db: Database[dict[str, Any]] = db_client[settings.mongo_db]
+        return {
+            "profiles": db["profiles"].count_documents({"student_id": student_id}),
+            "threads": db["threads"].count_documents({"student_id": student_id}),
+            "messages": db["messages"].count_documents({"student_id": student_id}),
+            "checkpoints": db["graph_checkpoints"].count_documents({"thread_id": {"$in": thread_ids}}),
+            "writes": db["graph_checkpoint_writes"].count_documents({"thread_id": {"$in": thread_ids}}),
+        }
+
+
+def test_delete_removes_profile_card_and_conversations(client: TestClient, settings: Settings) -> None:
+    identity = login(client)
+    token, student_id = identity["access_token"], identity["user"]["id"]
+    code = saved_profile(client, token)["card"]["share_code"]
+    db_client: MongoClient[dict[str, Any]]
+    with MongoClient(MONGO_URL) as db_client:
+        thread_ids = [str(t) for t in db_client[settings.mongo_db]["threads"].distinct("_id")]
+    assert leftovers(settings, student_id, thread_ids)["checkpoints"] > 0
+
+    assert client.delete("/profile/me", headers=bearer(token)).status_code == 204
+    assert leftovers(settings, student_id, thread_ids) == dict.fromkeys(
+        ("profiles", "threads", "messages", "checkpoints", "writes"), 0
+    )
+    assert client.get("/profile/me", headers=bearer(token)).status_code == 404
+    assert client.get(f"/cards/{code}").status_code == 404
+    assert client.delete("/profile/me", headers=bearer(token)).status_code == 204, "repeating is safe"
+    assert client.get("/me", headers=bearer(token)).status_code == 200, "the account itself stays"
+
+
+def test_after_delete_a_fresh_profile_gets_a_new_card(client: TestClient) -> None:
+    token = login(client)["access_token"]
+    first = saved_profile(client, token)["card"]["share_code"]
+    client.delete("/profile/me", headers=bearer(token))
+    second = saved_profile(client, token)["card"]["share_code"]
+    assert second != first
+
+
+def test_delete_waits_for_a_message_in_progress(client: TestClient, settings: Settings) -> None:
+    token = login(client)["access_token"]
+    thread_id = send(client, token, action="start", button="profile").json()["thread_id"]
+    db_client: MongoClient[dict[str, Any]]
+    with MongoClient(MONGO_URL) as db_client:
+        db_client[settings.mongo_db]["threads"].update_one(
+            {"_id": thread_id},
+            {"$set": {"lease_token": "busy", "lease_until": utcnow() + timedelta(minutes=1)}},
+        )
+    response = client.delete("/profile/me", headers=bearer(token))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "message_in_progress"
+
+
+def test_only_students_can_delete_a_profile(client: TestClient) -> None:
+    assert client.delete("/profile/me").status_code == 401

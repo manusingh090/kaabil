@@ -20,12 +20,10 @@ async def edit_profile(body: ProfileUpdate, me: Student, profiles: Profiles) -> 
     return await profiles.edit(me.id, body)
 
 
-@router.delete(
-    "/profile/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=AUTH, openapi_extra=roles("student")
-)
-def delete_profile() -> None:
-    """Delete the profile and Kaabil Card."""
-    not_built()
+@router.delete("/profile/me", status_code=status.HTTP_204_NO_CONTENT, openapi_extra=roles("student"))
+async def delete_profile(me: Student, profiles: Profiles) -> None:
+    """Delete the profile, the Kaabil Card (its link stops working) and the conversations behind them."""
+    await profiles.delete(me.id)
 
 
 @router.post(

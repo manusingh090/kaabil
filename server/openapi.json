@@ -997,7 +997,7 @@
           "profile"
         ],
         "summary": "Delete Profile",
-        "description": "Delete the profile and Kaabil Card.",
+        "description": "Delete the profile, the Kaabil Card (its link stops working) and the conversations behind them.",
         "operationId": "delete_profile_profile_me_delete",
         "responses": {
           "204": {

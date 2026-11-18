@@ -98,3 +98,7 @@ class ProfileRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Profile.model_validate(raw) if raw else None
+
+    async def delete(self, student_id: str) -> bool:
+        result = await self._profiles.delete_one({"student_id": student_id})
+        return result.deleted_count == 1

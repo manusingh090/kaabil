@@ -3,6 +3,7 @@
 from kaabil.core.http import ApiError
 from kaabil.dto.profile import ProfileOut, ProfileUpdate, PublicCardOut
 from kaabil.models import Profile
+from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
@@ -38,9 +39,10 @@ def not_found() -> ApiError:
 
 
 class ProfileService:
-    def __init__(self, profiles: ProfileRepository, users: UserRepository) -> None:
+    def __init__(self, profiles: ProfileRepository, users: UserRepository, chats: ChatRepository) -> None:
         self._profiles = profiles
         self._users = users
+        self._chats = chats
 
     async def get(self, student_id: str) -> ProfileOut:
         profile = await self._profiles.get(student_id)
@@ -57,6 +59,15 @@ class ProfileService:
             raise not_found()
         return to_out(profile)
 
+    async def delete(self, student_id: str) -> None:
+        """Delete the profile, its card and every conversation it came from. Safe to repeat."""
+        if await self._chats.busy(student_id):
+            raise ApiError(
+                409, "message_in_progress", "Wait for the current answer to finish, then try again"
+            )
+        await self._chats.forget_student(student_id)
+        await self._profiles.delete(student_id)
+
     async def public_card(self, share_code: str) -> PublicCardOut:
         profile = await self._profiles.by_share_code(share_code)
         if profile is None or profile.card is None:
@@ -65,4 +76,4 @@ class ProfileService:
 
 
 def make_profile_service(db: Db) -> ProfileService:
-    return ProfileService(ProfileRepository(db), UserRepository(db))
+    return ProfileService(ProfileRepository(db), UserRepository(db), ChatRepository(db))
