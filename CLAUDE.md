@@ -45,6 +45,7 @@ uv sync                                          # .venv with all packages
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                                      # strict
 docker compose up -d                             # local MongoDB, needed by the database tests
+uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API at http://localhost:8000/docs
 uv run pytest -q                                 # warnings are errors
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # give test phones their roles
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
@@ -89,7 +90,7 @@ Server rules:
 
 Newest first.
 
-- 2026-11-18: MongoDB and prototype login (Jagdeep Singh): `server/docker-compose.yml` (mongo:8), `repositories/mongo.py` and `user_repository.py`, indexes created at startup. Login is a phone plus the fixed code `1234` (`DEV_OTP`); a known phone keeps its role, a new phone is a student; roles set with `scripts/seed_users.py`. JWT tokens; `/auth/otp`, `/auth/verify`, `GET/PATCH /me`, `/me/consent` work. Users store `phone_hash` and `phone_last4`; `otp_codes` dropped. CI's server job runs a MongoDB service. New dependencies: pymongo, pyjwt.
+- 2026-11-18: MongoDB and prototype login (Jagdeep Singh): `server/docker-compose.yml` (mongo:8), `repositories/mongo.py` and `user_repository.py`, indexes created at startup. Login is a phone plus the fixed code `1234` (`DEV_OTP`); a known phone keeps its role, a new phone is a student; roles set with `scripts/seed_users.py`. JWT tokens; `/auth/otp`, `/auth/verify`, `GET/PATCH /me`, `/me/consent` work. Users store `phone_hash` and `phone_last4`; `otp_codes` dropped. CI's server job runs a MongoDB service. New dependencies: pymongo, pyjwt, uvicorn (runs the API).
 - 2026-11-18: Voice inside the server through Sarvam (Jagdeep Singh): `integrations/sarvam.py` (saaras:v4 speech to text, sarvam-translate:v1, bulbul:v3 text to speech), `services/voice_service.py` (hear, say), scheme-name lock and number words (from Nikunj's prototype), `scripts/try_voice.py`, `server/.env.example`. The draft separate voice-service contract (`integrations/voice.py`) is removed. New dependency: httpx.
 - 2026-11-17: Server layered as controller / service / repository (Jagdeep Singh): `routes/` is now `controllers/`, `schemas/db` is `models/`, `schemas/api` is `dto/`, `schemas/common.py` and `domain.py` are in `shared/`, the agent and voice drafts are in `integrations/`, errors and roles in `core/http.py`. New empty `services/` and `repositories/`. A test enforces which layer may import which. API contract unchanged.
 - 2026-11-17: New backend schemas (Jagdeep Singh) in `server/`: shared types, 26 MongoDB collections with indexes, draft LangGraph state and agent outputs, draft voice contract, API models and 55 endpoint signatures (501 until built), Atlas vector indexes, generated `server/openapi.json`. Python 3.12 via uv; packages fastapi, pydantic, python-multipart, and pytest, ruff, mypy for checks. CI `server` job is back (lint, types, tests, contract check).

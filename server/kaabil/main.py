@@ -1,4 +1,4 @@
-"""The FastAPI app. Run with: uv run --env-file .env uvicorn kaabil.main:app --reload (needs uvicorn)."""
+"""The FastAPI app. Run from server/: uv run --env-file .env uvicorn kaabil.main:app --reload"""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager

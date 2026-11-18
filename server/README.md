@@ -92,6 +92,7 @@ uv sync                                        # create .venv with Python 3.12 a
 uv run ruff check . && uv run ruff format --check .   # lint
 uv run mypy                                    # strict type check
 docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
+uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://localhost:8000/docs
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
