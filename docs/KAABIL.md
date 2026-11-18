@@ -236,7 +236,8 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
 - **Voice:** built into the backend through Sarvam and wired into the chat turn when configured. Without Sarvam, OpenRouter handles typed Hindi/Marathi translation. Earlier: IndicConformer + IndicTrans2 tested on Colab; Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent.
 - **Backend:** login, `/me`, the Guide/Profile chat turn, saved-profile reads and signed audio playback are implemented. OpenRouter serves both the Decider and Profile LLM; MongoDB checkpoints and idempotent message storage preserve progress across retries and restarts. Confirmation saves the profile and a Kaabil Card that is shareable at once (`verified` false until a teacher checks it) and queues an alert for a linked class. Students can edit (`PATCH /profile/me`) or delete (`DELETE /profile/me`, including their conversations) their profile. General Presidio/Granite integration and the remaining workflows/endpoints are still planned. Setup: `server/LANGGRAPH.md`; contract: `server/openapi.json`.
-- **Out of date, to be rebuilt:** the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
+- **App:** a minimal profile app (`app/lib/main_profile.dart`): login, Know me by voice, profile, Kaabil Card. Runs in Chrome for now.
+- **Out of date, to be rebuilt:** the rest of the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
 
 ## 12. Open questions
 
