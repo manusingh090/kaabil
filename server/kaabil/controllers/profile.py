@@ -1,4 +1,6 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Path, status
 
 from kaabil.controllers.deps import Profiles, Student
 from kaabil.core.http import AUTH, ERRORS, not_built, roles
@@ -35,6 +37,8 @@ def confirm_facts(body: FactsConfirm) -> ProfileOut:
 
 
 @router.get("/cards/{share_code}", response_model=PublicCardOut, openapi_extra=roles("public"))
-def public_card(share_code: str) -> PublicCardOut:
-    """A shared Kaabil Card. Only verified cards are visible."""
-    not_built()
+async def public_card(
+    share_code: Annotated[str, Path(pattern=r"^[A-Z0-9]{8}$")], profiles: Profiles
+) -> PublicCardOut:
+    """A shared Kaabil Card. Visible as soon as it is made; `card.verified` shows the teacher's check."""
+    return await profiles.public_card(share_code)

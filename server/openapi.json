@@ -1317,7 +1317,7 @@
           "profile"
         ],
         "summary": "Public Card",
-        "description": "A shared Kaabil Card. Only verified cards are visible.",
+        "description": "A shared Kaabil Card. Visible as soon as it is made; `card.verified` shows the teacher's check.",
         "operationId": "public_card_cards__share_code__get",
         "parameters": [
           {
@@ -1326,6 +1326,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z0-9]{8}$",
               "title": "Share Code"
             }
           }
@@ -2687,7 +2688,7 @@
               }
             ],
             "title": "Share Code",
-            "description": "Short code for the public card link; set once verified"
+            "description": "Code for the public card link; made when the profile is first saved, then kept"
           }
         },
         "additionalProperties": false,
@@ -2699,7 +2700,7 @@
           "goals"
         ],
         "title": "KaabilCard",
-        "description": "The shareable card. Only built from a profile the student agreed to; shared once verified."
+        "description": "The shareable card, made as soon as the student agrees to their profile.\n\nAnyone with the share code can see it. `verified` turns true once the student's teacher checks it,\nso the card shows \"verified\" or \"waiting for teacher check\"."
       },
       "OtpRequest": {
         "properties": {
@@ -3059,7 +3060,7 @@
           "card"
         ],
         "title": "PublicCardOut",
-        "description": "What anyone with the share link sees. First name only."
+        "description": "What anyone with the share link sees: first name only, and whether a teacher verified it."
       },
       "TokenOut": {
         "properties": {

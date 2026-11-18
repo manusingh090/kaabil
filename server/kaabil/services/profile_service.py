@@ -1,7 +1,7 @@
-"""Read the profile produced by a confirmed conversation."""
+"""The student's profile and Kaabil Card: read, share, edit, delete."""
 
 from kaabil.core.http import ApiError
-from kaabil.dto.profile import ProfileOut
+from kaabil.dto.profile import ProfileOut, PublicCardOut
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 
@@ -24,6 +24,12 @@ class ProfileService:
             verified_at=profile.verified_at,
             updated_at=profile.updated_at,
         )
+
+    async def public_card(self, share_code: str) -> PublicCardOut:
+        profile = await self._profiles.by_share_code(share_code)
+        if profile is None or profile.card is None:
+            raise ApiError(404, "card_not_found", "No Kaabil Card with this code")
+        return PublicCardOut(card=profile.card)
 
 
 def make_profile_service(db: Db) -> ProfileService:

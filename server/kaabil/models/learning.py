@@ -23,6 +23,12 @@ class Profile(UserDoc):
     indexes: ClassVar[tuple[Index, ...]] = (
         Index(name="student_unique", keys=(("student_id", 1),), unique=True),
         Index(name="status", keys=(("status", 1),)),
+        Index(
+            name="share_code_unique",
+            keys=(("card.share_code", 1),),
+            unique=True,
+            partial_filter={"card.share_code": {"$type": "string"}},
+        ),
     )
 
     student_id: ObjectIdStr

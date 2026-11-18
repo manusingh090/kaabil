@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -10,6 +11,12 @@ from kaabil.models import Profile
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.shared.common import utcnow
 from kaabil.shared.domain import KaabilCard, ProfileFields
+
+SHARE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read aloud
+
+
+def new_share_code() -> str:
+    return "".join(secrets.choice(SHARE_ALPHABET) for _ in range(8))
 
 
 class ProfileRepository:
@@ -20,12 +27,21 @@ class ProfileRepository:
         raw = await self._profiles.find_one({"student_id": student_id})
         return Profile.model_validate(raw) if raw else None
 
+    async def by_share_code(self, share_code: str) -> Profile | None:
+        raw = await self._profiles.find_one({"card.share_code": share_code})
+        return Profile.model_validate(raw) if raw else None
+
     async def confirm(
         self, student_id: str, fields: ProfileFields, card: KaabilCard, message_id: str
     ) -> Profile:
         previous = await self.get(student_id)
         if previous is not None and previous.last_message_id == message_id:
             return previous
+        # The share link stays the same when the student redoes or edits their profile.
+        code = previous.card.share_code if previous and previous.card and previous.card.share_code else None
+        card = card.model_copy(
+            update={"share_code": code or new_share_code(), "verified": False, "verified_on": None}
+        )
         now = utcnow()
         same_message = {"$eq": ["$last_message_id", {"$literal": message_id}]}
         changes: dict[str, Any] = {
