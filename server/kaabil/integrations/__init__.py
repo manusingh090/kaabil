@@ -1,4 +1,7 @@
-"""Contracts with parts other team members build. DRAFTS, owned by them:
-- agents/ and graph/: the LangGraph agents (AI agents members)
-- voice.py: the voice service (voice members)
-Services call these; controllers never do."""
+"""Outside systems the services call.
+
+- sarvam.py: Sarvam AI speech to text, translation and text to speech (HTTP client only).
+- agents/ and graph/: DRAFT contracts for the LangGraph agents, owned by the AI agents members.
+
+Services call these; controllers never do.
+"""

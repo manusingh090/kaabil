@@ -13,7 +13,7 @@ kaabil/
   models/          what MongoDB stores: one class per collection, with its indexes
   dto/             request and response bodies the app sends and receives
   shared/          types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  integrations/    DRAFT contracts with the agents (graph/, agents/) and the voice service (voice.py)
+  integrations/    outside systems: sarvam.py (voice), and DRAFT agent contracts (graph/, agents/)
   core/            errors, login token, who may call an endpoint
   vector/          Atlas vector search index definitions
 ```
@@ -35,10 +35,26 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 |---|---|---|
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | graph state, Decider keys, agent outputs (draft, yours to change) | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
-| Voice service | what the backend sends and expects back (draft, yours to change) | `kaabil/integrations/voice.py` |
+| Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
 | MongoDB | one model per collection, with its indexes | `kaabil/models/` (`ALL_DOCUMENTS` lists all 26) |
 | Vector search | Atlas vector index definitions (BGE-M3, 1024 dims) | `kaabil/vector/indexes.json` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
+
+## Voice (Sarvam)
+
+Voice runs inside the server through Sarvam's API; there is no separate voice service.
+
+| Step | Sarvam model | Where |
+|---|---|---|
+| Speech to text, in the student's language | `saaras:v4` (at most 30 s per clip) | `VoiceService.hear()` |
+| Translate to simple English for the agents, and the reply back | `sarvam-translate:v1` | `hear()`, `say()` |
+| Text to speech | `bulbul:v3`, speaker `shubh` | `VoiceService.say()` |
+
+- English speakers skip translation. Scheme names are locked before translating (`services/glossary.py`), and numbers are turned into words before speaking (`services/numwords.py`, from Nikunj's prototype).
+- The app should record at most 30 seconds per answer; longer WAV clips are refused before calling Sarvam.
+- Setup: `cp .env.example .env`, put your key in `SARVAM_API_KEY`. Without a key the server still starts; voice is just off.
+- Try it: `uv run --env-file .env python -m scripts.try_voice --audio answer.wav --lang hi` (writes the spoken reply to `reply.wav`).
+- Not wired into `POST /chat/turn` yet; that comes with MongoDB and the agents.
 
 ## Reading the contract
 

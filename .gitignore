@@ -1,6 +1,7 @@
 # Python
 kaabil-dev.db
 server/.storage/
+server/*.wav
 __pycache__/
 *.py[cod]
 .venv/

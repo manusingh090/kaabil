@@ -24,7 +24,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/repositories/         MongoDB access, the only layer that touches the database
   kaabil/models/               26 MongoDB collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  kaabil/integrations/         DRAFT contracts: graph/ + agents/ (AI agents members), voice.py (voice members)
+  kaabil/integrations/         sarvam.py (voice API client); DRAFT graph/ + agents/ contracts (AI agents members)
   kaabil/core/                 errors, login token, roles          kaabil/vector/   Atlas vector indexes
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
@@ -46,6 +46,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy                                      # strict
 uv run pytest -q
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
+uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
 ```
 
 Server rules:
@@ -55,6 +56,7 @@ Server rules:
 - Every endpoint declares who may call it with `openapi_extra=roles(...)`.
 - Amounts, dates and links come from MongoDB, never from an LLM.
 - When you add a dependency, note it in the change log below.
+- Secrets live in `server/.env` (git-ignored); `server/.env.example` lists every setting.
 
 ## Two CLAUDE.md files
 
@@ -85,6 +87,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-18: Voice inside the server through Sarvam (Jagdeep Singh): `integrations/sarvam.py` (saaras:v4 speech to text, sarvam-translate:v1, bulbul:v3 text to speech), `services/voice_service.py` (hear, say), scheme-name lock and number words (from Nikunj's prototype), `scripts/try_voice.py`, `server/.env.example`. The draft separate voice-service contract (`integrations/voice.py`) is removed. New dependency: httpx.
 - 2026-11-17: Server layered as controller / service / repository (Jagdeep Singh): `routes/` is now `controllers/`, `schemas/db` is `models/`, `schemas/api` is `dto/`, `schemas/common.py` and `domain.py` are in `shared/`, the agent and voice drafts are in `integrations/`, errors and roles in `core/http.py`. New empty `services/` and `repositories/`. A test enforces which layer may import which. API contract unchanged.
 - 2026-11-17: New backend schemas (Jagdeep Singh) in `server/`: shared types, 26 MongoDB collections with indexes, draft LangGraph state and agent outputs, draft voice contract, API models and 55 endpoint signatures (501 until built), Atlas vector indexes, generated `server/openapi.json`. Python 3.12 via uv; packages fastapi, pydantic, python-multipart, and pytest, ruff, mypy for checks. CI `server` job is back (lint, types, tests, contract check).
 - 2026-11-17: Removed the earlier PoC backend (`server/`, 19 routers on SQLAlchemy) and `infra/` (Supabase migrations, Metabase, old `openapi.yaml`, docker-compose). Dropped the server CI job until the new backend has tests; the `claude-md` check now watches `server/openapi.yaml`, `server/pyproject.toml` and `server/.env.example`.
