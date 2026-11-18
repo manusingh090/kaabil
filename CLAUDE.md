@@ -27,7 +27,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/integrations/         openrouter.py + sarvam.py; running Guide/Profile graph; other agent contracts draft
   kaabil/core/                 settings, errors, login token, roles
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
-voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent (see its README)
+voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
 data/                          OLD starter data (earlier PoC); to be replaced
 .github/                       CI (claude-md check, server lint/types/tests/contract, Dart/Flutter checks on the OLD apps)
