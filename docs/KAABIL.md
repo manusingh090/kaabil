@@ -38,7 +38,7 @@ What makes us different from teams building "a career chatbot":
 - **The teacher is in the loop:** verifies profiles, signs off missions, gets paid per mission. Teachers are the trust layer in a village.
 - **One app** with role views, not four apps.
 - **Works on patchy internet** via an offline message queue.
-- **Open-source models** throughout.
+- **Open-source models** for the agents; voice (speech, translation, text to speech) through Sarvam's API.
 
 ### Modules
 | Module | What it does | Agent behind it |
@@ -67,23 +67,22 @@ Different help by stage: Class 9–10 → which stream to choose; Class 11–12 
 ```
 Student speaks (Hindi / Marathi / English)
    → saved in the app's offline queue, sent when online
-   → speech to text            (IndicConformer for Hindi/Marathi, Whisper for English)
-   → translate to simple English (IndicTrans2; skipped for English speakers; numbers and scheme names locked)
+   → speech to text            (Sarvam saaras:v4)
+   → translate to simple English (Sarvam sarvam-translate:v1; skipped for English speakers; scheme names locked)
    → Guide (router) picks one workflow
         Know me      → Profile Agent
         Plan my path → Career Agent
         Find money   → Eligibility Agent
      each with its own guardrails; shared tools: rules engine, MongoDB + vector search, LLM
-   → translate back to the student's language (IndicTrans2)
-   → text to speech            (Indic-TTS for Hindi/Marathi, Indic Parler-TTS for English)
+   → translate back to the student's language (Sarvam sarvam-translate:v1)
+   → text to speech            (Sarvam bulbul:v3)
    → answer in the student's language
 ```
 
 **Agents only ever see simple English.** That way prompts, rules and guardrails are written once. Translation happens only at the edges. Before translating, the student confirms a read-back in their own language.
 
 **Two running pieces (current plan):**
-- **Voice service:** a small FastAPI on a GPU (Google Colab T4 for now, a rented GPU later) that only does speech-to-text and translation (TTS later). Models load once at startup and stay in memory.
-- **Main backend:** FastAPI on a laptop while developing: login, MongoDB, the agents, LLM calls. It calls the voice service when it needs speech or translation. The app talks to the main backend.
+- **Main backend:** FastAPI: login, MongoDB, the agents, LLM calls, and voice. Voice (speech to text, translation, text to speech) runs inside the backend through Sarvam's API, so there is no separate voice service to run. The app talks only to the main backend.
 
 ---
 
@@ -180,19 +179,19 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 | Backup LLM | Qwen3 (Apache 2.0, 119 languages) | Gemma 3 is another option; a small Qwen3 via Ollama works for local dev |
 | Embeddings | BGE-M3 | |
 | Database | MongoDB + vector search | Not PostgreSQL. Community edition is SSPL (source-available) |
-| Speech to text | IndicConformer 600M multilingual (MIT) for Hindi/Marathi; Whisper (MIT) for English | IndicConformer's model card points to a newer option, Indic-Transcribe (`bodhan-ai/indic-transcribe-core`); worth comparing, licence not yet checked |
-| Translation | IndicTrans2 distilled 200M (MIT) | Two models: indic→en and en→indic. NLLB was rejected (non-commercial licence) |
-| Text to speech | Indic-TTS (AI4Bharat, MIT) for Hindi/Marathi; Indic Parler-TTS (Apache 2.0) for English | Indic-TTS doesn't list English |
+| Speech to text | Sarvam `saaras:v4` (API) | Decided 2026-11-18 to keep voice inside the backend. At most 30 s per clip. Open models tried earlier: IndicConformer, Whisper |
+| Translation | Sarvam `sarvam-translate:v1` (API) | No glossary option, so scheme names are locked in our code. Tried earlier: IndicTrans2 (MIT); NLLB was rejected (non-commercial licence) |
+| Text to speech | Sarvam `bulbul:v3` (API), speaker `shubh` | `bulbul:v4-flash` is newer. Tried earlier: Indic-TTS, Indic Parler-TTS, Piper (Nikunj's benchmarks) |
 | Photo checks | Qwen2.5-VL | Mission proof |
 | Safety | Granite Guardian (prompt tricks), Presidio (personal details) | |
 
 IndicConformer, IndicTrans2 and Indic Parler-TTS are **gated** on Hugging Face: log in and accept the conditions on each model page first.
 
-Voice models run on the **server**, not on the phone (the LLM can't work offline anyway; offline is handled by the message queue).
+Voice runs on the **server** through Sarvam, not on the phone (the LLM can't work offline anyway; offline is handled by the message queue). Sarvam is a paid cloud API, so student audio and text are sent to Sarvam.
 
 ---
 
-## 8. What we learned testing the voice models (Colab, T4 GPU)
+## 8. What we learned testing the open voice models (Colab, T4 GPU; before the move to Sarvam)
 
 - **Translation quality is good:** "मी रोज शेतात वडिलांना मदत करतो." → "I help my father in the field every day."
 - **Speech to text was accurate** on a Hindi recording; CTC and RNNT gave the same transcript, and names survived into English.
@@ -225,7 +224,7 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - Don't mention BHASHINI in the deck.
 - Agent names: Guide, Profile Agent, Career Agent, Eligibility Agent, Proof Checker, Connector, Teacher Helper, Data Updater. Don't rename them without asking the team.
 - No fixed cap on career options.
-- MongoDB, open-source models, one app with role views, simple OTP login.
+- MongoDB, open-source models for the agents, Sarvam for voice (2026-11-18), one app with role views, simple OTP login.
 - Discuss before making big changes to the architecture.
 
 ---
@@ -234,7 +233,7 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 
 - **Round 2 deck:** `Kaabil_Round2_final_v3.pptx` (9 slides, outside the repo). Its two architecture diagrams are in `docs/images/` (`system_architecture.png`, `agents.png`). Round 2: 10 min presenting + 5 min Q&A; the demo is optional in Round 2 and mandatory in Round 3.
 - **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
-- **Voice:** IndicConformer + IndicTrans2 tested on Colab. Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent; it is standalone.
+- **Voice:** built into the backend through Sarvam (`server/kaabil/services/voice_service.py`), not yet wired into the chat turn. Earlier: IndicConformer + IndicTrans2 tested on Colab; Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent.
 - **Backend:** being rebuilt from scratch on this approach. Done: shared schemas (API, MongoDB documents and indexes, vector indexes, draft LangGraph state and voice contracts) and 55 endpoint signatures in `server/`, with the contract in `server/openapi.json`. Endpoints answer 501 until built. Next: MongoDB connection, login, then the chat turn.
 - **Out of date, to be rebuilt:** the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
 
@@ -243,7 +242,5 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - Which 3–5 schemes and roughly how many careers go into the demo catalogue?
 - How exactly does a teacher verify a profile?
 - The mentor's eligibility prompt: how does it fit the AI + rules flow?
-- English path for the demo: full voice (Whisper + Parler-TTS) or text only?
-- IndicConformer vs Indic-Transcribe for speech to text?
-- When do we move the voice service off Colab, and to where?
+- English path for the demo: full voice (Sarvam) or text only?
 - API endpoints and data schemas: first draft in `server/` (see `server/README.md`); change them as we build. Security: still to decide.
