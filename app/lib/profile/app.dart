@@ -1,0 +1,49 @@
+// Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
+import '../app/theme.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
+import 'state.dart';
+
+/// Gives every screen the shared [ProfileState] and rebuilds them when it changes.
+class ProfileScope extends InheritedNotifier<ProfileState> {
+  const ProfileScope({super.key, required ProfileState state, required super.child}) : super(notifier: state);
+
+  static ProfileState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ProfileScope>()!.notifier!;
+}
+
+extension ProfileContext on BuildContext {
+  ProfileState get profileState => ProfileScope.of(this);
+}
+
+/// The minimal Kaabil app for the student profile: log in, "Know me", profile, Kaabil Card.
+class ProfileApp extends StatelessWidget {
+  const ProfileApp({super.key, required this.state});
+
+  final ProfileState state;
+
+  @override
+  Widget build(BuildContext context) => ProfileScope(
+        state: state,
+        child: MaterialApp(
+          title: 'Kaabil',
+          debugShowCheckedModeBanner: false,
+          theme: kaabilTheme(),
+          home: const _Gate(),
+        ),
+      );
+}
+
+class _Gate extends StatelessWidget {
+  const _Gate();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    if (!app.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return app.signedIn ? const HomeScreen() : const LoginScreen();
+  }
+}
