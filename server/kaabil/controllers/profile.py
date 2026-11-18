@@ -1,14 +1,15 @@
 from fastapi import APIRouter, status
 
+from kaabil.controllers.deps import Profiles, Student
 from kaabil.core.http import AUTH, ERRORS, not_built, roles
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 
 router = APIRouter(tags=["profile"], responses=ERRORS)
 
 
-@router.get("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))
-def get_profile() -> ProfileOut:
-    not_built()
+@router.get("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
+async def get_profile(me: Student, profiles: Profiles) -> ProfileOut:
+    return await profiles.get(me.id)
 
 
 @router.patch("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))

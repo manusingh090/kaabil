@@ -8,6 +8,12 @@ from kaabil.shared.common import Model
 from kaabil.shared.domain import ProfileField, ProfileFields
 
 
+class FieldEvidence(Model):
+    field: ProfileField
+    quote: str = Field(min_length=1, max_length=1000, description="Exact words from this student's answer")
+    is_correction: bool = False
+
+
 class ProfileTurnOut(Model):
     """After each answer: what was learned, and the next question (or re-ask) to say."""
 
@@ -18,6 +24,7 @@ class ProfileTurnOut(Model):
         description="Next question in simple English, building on what the student just said",
     )
     asks_about: ProfileField | None = Field(None, description="Field the question targets; None for a re-ask")
+    evidence: list[FieldEvidence] = Field(default_factory=list)
 
 
 class ReadbackOut(Model):
@@ -29,3 +36,4 @@ class CorrectionOut(Model):
 
     fields: ProfileFields
     summary: str = Field(min_length=1, max_length=600)
+    evidence: list[FieldEvidence] = Field(default_factory=list)

@@ -174,9 +174,10 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 |---|---|---|
 | App | Flutter | One app, four role views |
 | Backend | FastAPI | Phone OTP → JWT |
-| Agents | LangChain + LangGraph | `with_fallbacks()` for the LLM backup |
-| Main LLM | Sarvam-105B (Apache 2.0) | Too big for a laptop; use a hosted API while developing |
-| Backup LLM | Qwen3 (Apache 2.0, 119 languages) | Gemma 3 is another option; a small Qwen3 via Ollama works for local dev |
+| Agents | LangGraph + OpenRouter | Guide/Profile implemented; validated structured outputs and bounded fallback |
+| Guide | Perplexity Decider Flash through OpenRouter Decisions | Model configurable with `OPENROUTER_DECIDER_MODEL` |
+| Profile LLM | Nemotron 3.5 Super VL through OpenRouter | Configurable with `OPENROUTER_PROFILE_MODEL`; Sarvam-105B remains a later option |
+| Backup LLM | Qwen3 through OpenRouter | Configurable with `OPENROUTER_FALLBACK_MODEL` |
 | Embeddings | BGE-M3 | |
 | Database | MongoDB + vector search | Not PostgreSQL. Community edition is SSPL (source-available) |
 | Speech to text | Sarvam `saaras:v4` (API) | Decided 2026-11-18 to keep voice inside the backend. At most 30 s per clip. Open models tried earlier: IndicConformer, Whisper |
@@ -233,8 +234,8 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 
 - **Round 2 deck:** `Kaabil_Round2_final_v3.pptx` (9 slides, outside the repo). Its two architecture diagrams are in `docs/images/` (`system_architecture.png`, `agents.png`). Round 2: 10 min presenting + 5 min Q&A; the demo is optional in Round 2 and mandatory in Round 3.
 - **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
-- **Voice:** built into the backend through Sarvam (`server/kaabil/services/voice_service.py`), not yet wired into the chat turn. Earlier: IndicConformer + IndicTrans2 tested on Colab; Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent.
-- **Backend:** being rebuilt from scratch on this approach. Done: shared schemas (API, MongoDB documents and indexes, vector indexes, draft LangGraph state and voice contracts) and 55 endpoint signatures in `server/`, with the contract in `server/openapi.json`. MongoDB (local Docker) and prototype login (fixed code `1234`, roles set per phone) work, with `/me`. Other endpoints answer 501 until built. Next: the student profile endpoints, teacher and class, then the chat turn.
+- **Voice:** built into the backend through Sarvam and wired into the chat turn when configured. Without Sarvam, OpenRouter handles typed Hindi/Marathi translation. Earlier: IndicConformer + IndicTrans2 tested on Colab; Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent.
+- **Backend:** login, `/me`, the Guide/Profile chat turn, saved-profile reads and signed audio playback are implemented. OpenRouter serves both the Decider and Profile LLM; MongoDB checkpoints and idempotent message storage preserve progress across retries and restarts. Confirmation saves an unverified card and queues an alert for a linked class. General Presidio/Granite integration and the remaining workflows/endpoints are still planned. Setup: `server/LANGGRAPH.md`; contract: `server/openapi.json`.
 - **Out of date, to be rebuilt:** the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
 
 ## 12. Open questions

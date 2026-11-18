@@ -1,6 +1,6 @@
 # Kaabil server
 
-FastAPI backend, layered as controller, service, repository. Right now it holds the **schemas** and the **API contract**: every endpoint is declared and answers `501 not_implemented` until it is built. Nothing returns made-up data.
+FastAPI backend, layered as controller, service, repository. Login, account endpoints and the **Guide + Profile LangGraph workflow** work. Remaining endpoints answer `501 not_implemented`. Agent calls use OpenRouter; text works with one OpenRouter key, and optional Sarvam provides voice. See [LANGGRAPH.md](LANGGRAPH.md) for setup and an end-to-end walkthrough.
 
 ## Layout: controller, service, repository
 
@@ -13,7 +13,7 @@ kaabil/
   models/          what MongoDB stores: one class per collection, with its indexes
   dto/             request and response bodies the app sends and receives
   shared/          types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  integrations/    outside systems: sarvam.py (voice), and DRAFT agent contracts (graph/, agents/)
+  integrations/    OpenRouter and Sarvam clients; Guide/Profile graph and agent output contracts
   core/            errors, login token, who may call an endpoint
   vector/          Atlas vector search index definitions
 ```
@@ -27,17 +27,16 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | repositories | models, core, shared, vector |
 | dto, models, integrations | shared only |
 
-`services/` and `repositories/` fill up as each feature is built; the student profile is first (`profile_service.py`, `profile_repository.py`).
+`chat_service.py` runs an authenticated turn and commits its result. `chat_repository.py` owns conversation leases, cached replies and teacher alerts. `profile_repository.py` saves a confirmed profile once. The MongoDB checkpointer has its own client in `repositories/checkpoints.py`.
 
 ## Who uses what
 
 | You work on | Use | Where |
 |---|---|---|
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
-| LangGraph agents | graph state, Decider keys, agent outputs (draft, yours to change) | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
+| LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | one model per collection, with its indexes | `kaabil/models/` (`ALL_DOCUMENTS` lists all 26) |
-| Vector search | Atlas vector index definitions (BGE-M3, 1024 dims) | `kaabil/vector/indexes.json` |
+| MongoDB | six application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login
@@ -48,7 +47,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`. The rest still answer 501.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET /profile/me`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
 - `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters) and the development `PHONE_SALT`.
 
 ## Voice (Sarvam)
@@ -65,13 +64,15 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - The app should record at most 30 seconds per answer; longer WAV clips are refused before calling Sarvam.
 - Setup: `cp .env.example .env`, put your key in `SARVAM_API_KEY`. Without a key the server still starts; voice is just off.
 - Try it: `uv run --env-file .env python -m scripts.try_voice --audio answer.wav --lang hi` (writes the spoken reply to `reply.wav`).
-- Not wired into `POST /chat/turn` yet; that comes with MongoDB and the agents.
+- Wired into `POST /chat/turn` when `SARVAM_API_KEY` is set. Replies have a five-minute signed audio link. Without Sarvam, Hindi/Marathi typed messages and replies are translated by OpenRouter; English skips translation. A speech-output failure falls back to a text reply.
 
 ## Reading the contract
 
 - **Who may call an endpoint:** `x-roles` on each operation (`public` = no token). Others need `Authorization: Bearer <token>` from `POST /auth/verify`.
 - **Errors:** always `{"error": {"code": "...", "message": "..."}}`; request validation errors use FastAPI's 422 shape.
-- **One chat endpoint for the three student workflows:** `POST /chat/turn` (multipart: form fields plus an optional `audio` file). The reply comes back in the response. Sending the same `message_id` again returns the stored reply, so the offline queue can retry safely. The `stage` field tells the app which screen to show; see [docs/PROFILE_FLOW.md](../docs/PROFILE_FLOW.md).
+- **One chat endpoint:** `POST /chat/turn` (flat multipart fields plus optional `audio`). Profile is functional; Career and Eligibility return an explicit coming-soon choice. An identical `message_id` retry returns the cached reply with `replayed=true`; changing its payload returns 409. The `stage` tells the app which screen to show.
+- Ownership is checked before loading a checkpoint. MongoDB leases serialize concurrent messages. An unfinished message must be retried before a new answer. A failed model node resumes from saved progress; a completed graph is reused if reply delivery failed.
+- Confirmation saves a profile and unverified Kaabil Card with `waiting_teacher` status. A linked class receives an idempotent teacher alert. Distress stops the conversation and queues a class-scoped alert; replies do not claim a teacher was contacted when no class is linked.
 - **Uploads:** chat audio and mission photos are multipart. Mission photo details go in the `meta` form field as JSON.
 
 ## Conventions
@@ -93,6 +94,7 @@ uv run ruff check . && uv run ruff format --check .   # lint
 uv run mypy                                    # strict type check
 docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
 uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://localhost:8000/docs
+uv run --env-file .env python -m scripts.try_profile     # English console; no MongoDB needed
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema

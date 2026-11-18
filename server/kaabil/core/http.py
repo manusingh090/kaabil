@@ -40,7 +40,11 @@ AUTH = [Depends(_bearer)]
 ERRORS: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorOut, "description": "Missing or invalid token"},
     403: {"model": ErrorOut, "description": "Your role may not call this"},
+    404: {"model": ErrorOut, "description": "Record or conversation not found"},
+    409: {"model": ErrorOut, "description": "Conflicting message, busy or closed conversation"},
     422: {"description": "Request did not match the schema"},
+    503: {"model": ErrorOut, "description": "An external service is unavailable or unconfigured"},
+    504: {"model": ErrorOut, "description": "Chat turn timed out; retry with the same message_id"},
     501: {"model": ErrorOut, "description": "Defined but not built yet"},
 }
 

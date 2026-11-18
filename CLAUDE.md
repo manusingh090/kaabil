@@ -19,13 +19,13 @@ Other docs:
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, images/
 server/                        backend (FastAPI + MongoDB), controller / service / repository; see server/README.md
-  kaabil/controllers/          HTTP only, one file per area; each endpoint answers 501 until built
+  kaabil/controllers/          HTTP only; login/account, chat, saved profile and audio work; others answer 501
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
-  kaabil/models/               26 MongoDB collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/models/               6 application collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  kaabil/integrations/         sarvam.py (voice API client); DRAFT graph/ + agents/ contracts (AI agents members)
-  kaabil/core/                 errors, login token, roles          kaabil/vector/   Atlas vector indexes
+  kaabil/integrations/         openrouter.py + sarvam.py; running Guide/Profile graph; other agent contracts draft
+  kaabil/core/                 settings, errors, login token, roles
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
 app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
@@ -50,6 +50,7 @@ uv run pytest -q                                 # warnings are errors
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # give test phones their roles
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
+uv run --env-file .env python -m scripts.try_profile   # Guide/Profile console (needs OPENROUTER_API_KEY)
 ```
 
 Server rules:
@@ -90,6 +91,8 @@ Server rules:
 
 Newest first.
 
+- 2026-11-19: Live OpenRouter calls verified Guide routing, Profile extraction, corrections, typed confirmation, duplicate replay and MongoDB profile/checkpoint recovery after restart. Nemotron structured calls disable optional reasoning to leave room for JSON within the response budget; Qwen retains its supported request parameters. Keys stay in the ignored server/.env.
+- 2026-11-18: Implemented Guide + Profile with OpenRouter: Perplexity Decider Flash uses `/api/alpha/decisions`; a configurable open LLM returns validated profile JSON, with a configurable fallback. LangGraph state uses a restricted turn-input schema; code handles five questions, one re-ask, quoted extraction evidence, read-back and corrections. Wired `POST /chat/turn`, `GET /profile/me` and signed five-minute audio playback. MongoDB checkpoints, ownership checks, cross-worker leases, cached replies, retry-safe confirmation and class teacher alerts. Typed Hindi/Marathi use OpenRouter translation when Sarvam is absent; existing Sarvam voice is wired in when configured. Small deterministic PII redactions; general Presidio/Granite remain planned. Setup: `server/LANGGRAPH.md`. Dependencies: langchain-core, langgraph, langgraph-checkpoint-mongodb; locked with uv. Tests mock all model calls and exercise MongoDB persistence/restarts. Career/Eligibility remain honest unavailable routes and their output contracts are retained.
 - 2026-11-18: MongoDB and prototype login (Jagdeep Singh): `server/docker-compose.yml` (mongo:8), `repositories/mongo.py` and `user_repository.py`, indexes created at startup. Login is a phone plus the fixed code `1234` (`DEV_OTP`); a known phone keeps its role, a new phone is a student; roles set with `scripts/seed_users.py`. JWT tokens; `/auth/otp`, `/auth/verify`, `GET/PATCH /me`, `/me/consent` work. Users store `phone_hash` and `phone_last4`; `otp_codes` dropped. CI's server job runs a MongoDB service. New dependencies: pymongo, pyjwt, uvicorn (runs the API).
 - 2026-11-18: Voice inside the server through Sarvam (Jagdeep Singh): `integrations/sarvam.py` (saaras:v4 speech to text, sarvam-translate:v1, bulbul:v3 text to speech), `services/voice_service.py` (hear, say), scheme-name lock and number words (from Nikunj's prototype), `scripts/try_voice.py`, `server/.env.example`. The draft separate voice-service contract (`integrations/voice.py`) is removed. New dependency: httpx.
 - 2026-11-17: Server layered as controller / service / repository (Jagdeep Singh): `routes/` is now `controllers/`, `schemas/db` is `models/`, `schemas/api` is `dto/`, `schemas/common.py` and `domain.py` are in `shared/`, the agent and voice drafts are in `integrations/`, errors and roles in `core/http.py`. New empty `services/` and `repositories/`. A test enforces which layer may import which. API contract unchanged.
