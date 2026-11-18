@@ -20,12 +20,14 @@ class OtpSent(Model):
 
 
 class VerifyRequest(Model):
+    """Log in. While prototyping the code is fixed (DEV_OTP, "1234" by default).
+
+    A phone with an account logs in with that account's role; a new phone becomes a student.
+    """
+
     phone: PhoneE164
-    code: str = Field(pattern=r"^\d{6}$")
-    # Used only when the phone is new. Students and teachers may sign themselves up; partners and
-    # mentors are created by an admin or a teacher invite.
-    role: Literal["student", "teacher"] = "student"
-    lang: Lang = "hi"
+    code: str = Field(pattern=r"^\d{4,6}$", examples=["1234"])
+    lang: Lang = Field("hi", description="Used only when the phone is new")
 
 
 class UserOut(Model):
@@ -36,8 +38,10 @@ class UserOut(Model):
     lang: Lang
     place: Place
     class_id: ObjectIdStr | None = None
+    phone_last4: str = Field(description="Last 4 digits, to show which number is logged in")
     is_minor: bool = Field(description="True when the birth year is unknown")
     consent_at: datetime | None = None
+    sensitive_consent_at: datetime | None = None
 
 
 class TokenOut(Model):

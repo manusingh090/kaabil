@@ -25,7 +25,7 @@ class SarvamSettings:
         return bool(self.api_key)
 
 
-DEV_JWT_SECRET = "dev-only-secret-change-me"
+DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
 
@@ -46,8 +46,8 @@ class Settings:
         if self.env != "prod":
             return
         problems = []
-        if self.jwt_secret == DEV_JWT_SECRET:
-            problems.append("JWT_SECRET")
+        if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET (at least 32 characters)")
         if self.phone_salt == DEV_PHONE_SALT:
             problems.append("PHONE_SALT")
         if self.dev_otp:

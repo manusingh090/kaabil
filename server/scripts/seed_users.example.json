@@ -1,0 +1,6 @@
+[
+  {"phone": "+919000100001", "role": "teacher", "name": "Sunita (teacher)"},
+  {"phone": "+919000200001", "role": "partner", "partner_type": "panchayat", "name": "Gram Panchayat Velhe"},
+  {"phone": "+919000300001", "role": "mentor", "name": "Ravi (mentor)"},
+  {"phone": "+919000090001", "role": "admin", "name": "Admin"}
+]

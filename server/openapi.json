@@ -12,7 +12,7 @@
           "login"
         ],
         "summary": "Send Otp",
-        "description": "Send a login code by SMS.",
+        "description": "Ask for a login code. While prototyping nothing is sent: the code is fixed (DEV_OTP).",
         "operationId": "send_otp_auth_otp_post",
         "requestBody": {
           "content": {
@@ -80,7 +80,7 @@
           "login"
         ],
         "summary": "Verify Otp",
-        "description": "Check the code and return a token. A new phone becomes a student or teacher account.",
+        "description": "Check the code and return a token. A phone with an account keeps its role; a new phone is a student.",
         "operationId": "verify_otp_auth_verify_post",
         "requestBody": {
           "content": {
@@ -2392,6 +2392,11 @@
             ],
             "title": "Class Id"
           },
+          "phone_last4": {
+            "type": "string",
+            "title": "Phone Last4",
+            "description": "Last 4 digits, to show which number is logged in"
+          },
           "is_minor": {
             "type": "boolean",
             "title": "Is Minor",
@@ -2408,6 +2413,18 @@
               }
             ],
             "title": "Consent At"
+          },
+          "sensitive_consent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitive Consent At"
           }
         },
         "additionalProperties": false,
@@ -2418,6 +2435,7 @@
           "name",
           "lang",
           "place",
+          "phone_last4",
           "is_minor"
         ],
         "title": "UserOut"
@@ -2492,17 +2510,11 @@
           },
           "code": {
             "type": "string",
-            "pattern": "^\\d{6}$",
-            "title": "Code"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "student",
-              "teacher"
-            ],
-            "title": "Role",
-            "default": "student"
+            "pattern": "^\\d{4,6}$",
+            "title": "Code",
+            "examples": [
+              "1234"
+            ]
           },
           "lang": {
             "type": "string",
@@ -2512,6 +2524,7 @@
               "en"
             ],
             "title": "Lang",
+            "description": "Used only when the phone is new",
             "default": "hi"
           }
         },
@@ -2521,7 +2534,8 @@
           "phone",
           "code"
         ],
-        "title": "VerifyRequest"
+        "title": "VerifyRequest",
+        "description": "Log in. While prototyping the code is fixed (DEV_OTP, \"1234\" by default).\n\nA phone with an account logs in with that account's role; a new phone becomes a student."
       }
     },
     "securitySchemes": {
