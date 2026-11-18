@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
+import 'profile.dart';
 import 'student.dart';
 
 /// Every non-2xx response. [code] is the server's error code, e.g. "invalid_code", "forbidden", "no_account".
@@ -332,4 +333,72 @@ class KaabilApi {
     if (res.statusCode >= 300) throw _error(res.statusCode, _decode(utf8.decode(res.bodyBytes, allowMalformed: true)));
     return res.bodyBytes;
   }
+
+  // ---------------------------------------------------------------- new backend: student profile
+  // These call the rebuilt server (server/openapi.json). The methods above are for the earlier PoC server.
+
+  /// Log in with a phone and the prototype's fixed code. Stores the token for later calls.
+  /// A phone with an account keeps its role; a new phone becomes a student.
+  Future<LoginResult> login(String phone, {String code = '1234', String lang = 'hi'}) async {
+    final result = LoginResult.fromJson(await _post('/auth/verify', {'phone': phone, 'code': code, 'lang': lang}));
+    token = result.token;
+    return result;
+  }
+
+  Future<Me> getMe() async => Me.fromJson(await _getObj('/me'));
+
+  Future<Me> updateAccount({String? name, String? lang}) async => Me.fromJson((await _send('PATCH', '/me', body: {
+        if (name != null) 'name': name,
+        if (lang != null) 'lang': lang,
+      })) as Json);
+
+  /// [kind] is app_use, voice or sensitive_facts.
+  Future<Me> giveConsent(String kind) async => Me.fromJson(await _post('/me/consent', {'kind': kind}));
+
+  /// One "Know me" turn. Start with [action] start and [button] profile and no [threadId]; then send
+  /// [text] or [audio] with the returned thread id. Use [action] agree or change at the read-back.
+  Future<ChatTurn> chatTurn({
+    required String messageId,
+    required String lang,
+    String? threadId,
+    String action = 'answer',
+    String? button,
+    String? text,
+    List<int>? audio,
+    String filename = 'answer.m4a',
+  }) async {
+    final fields = {
+      'message_id': messageId,
+      'lang': lang,
+      'action': action,
+      if (threadId != null) 'thread_id': threadId,
+      if (button != null) 'button': button,
+      if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+    };
+    return ChatTurn.fromJson((await _multipart('/chat/turn', fields, fileBytes: audio, filename: filename)) as Json);
+  }
+
+  /// The saved profile, or null when the student has not finished "Know me" yet.
+  Future<ProfileData?> getProfile() async {
+    try {
+      return ProfileData.fromJson(await _getObj('/profile/me'));
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// Replace the five fields. The card is rebuilt and waits for the teacher's check again.
+  Future<ProfileData> editProfile(ProfileFields fields) async =>
+      ProfileData.fromJson((await _send('PATCH', '/profile/me', body: {'fields': fields.toJson()})) as Json);
+
+  /// Delete the profile, the card and the conversations behind them. The account stays.
+  Future<void> deleteProfile() async => _send('DELETE', '/profile/me');
+
+  /// The public card behind a share code (no login needed).
+  Future<KaabilCardData> getCard(String shareCode) async =>
+      KaabilCardData.fromJson((await _getObj('/cards/$shareCode'))['card'] as Json);
+
+  /// The link to share for a card.
+  Uri cardLink(String shareCode) => _uri('/cards/$shareCode');
 }

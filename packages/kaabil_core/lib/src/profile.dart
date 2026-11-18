@@ -1,0 +1,221 @@
+/// Models for the new backend's student profile slice (server/openapi.json):
+/// login, /me, /chat/turn, /profile/me and /cards/{code}. Field names follow the server's JSON.
+library;
+
+import 'dart:math';
+
+import 'models.dart' show Json;
+
+final _random = Random.secure();
+
+/// A fresh id for one chat message, made on the phone. Sending the same id again (offline-queue retry)
+/// returns the stored reply instead of asking the next question twice.
+String newMessageId() => List.generate(32, (_) => _random.nextInt(16).toRadixString(16)).join();
+
+List<String> _strings(Object? v) => v is List ? v.map((e) => '$e').toList() : const [];
+
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
+/// The logged-in account (`GET /me`). The role decides which screens the app shows.
+class Me {
+  Me({
+    required this.id,
+    required this.role,
+    required this.name,
+    required this.lang,
+    required this.phoneLast4,
+    required this.isMinor,
+    this.consentAt,
+  });
+
+  factory Me.fromJson(Json j) => Me(
+        id: j['id'] as String,
+        role: j['role'] as String,
+        name: (j['name'] as String?) ?? '',
+        lang: (j['lang'] as String?) ?? 'hi',
+        phoneLast4: (j['phone_last4'] as String?) ?? '',
+        isMinor: (j['is_minor'] as bool?) ?? true,
+        consentAt: _date(j['consent_at']),
+      );
+
+  final String id;
+  final String role;
+  final String name;
+  final String lang;
+  final String phoneLast4;
+  final bool isMinor;
+  final DateTime? consentAt;
+
+  bool get isStudent => role == 'student';
+}
+
+/// `POST /auth/verify`: the token to send with every later call, and who logged in.
+class LoginResult {
+  LoginResult({required this.token, required this.expiresAt, required this.user, required this.isNew});
+
+  factory LoginResult.fromJson(Json j) => LoginResult(
+        token: j['access_token'] as String,
+        expiresAt: _date(j['expires_at']) ?? DateTime.now().add(const Duration(hours: 72)),
+        user: Me.fromJson(j['user'] as Json),
+        isNew: (j['is_new'] as bool?) ?? false,
+      );
+
+  final String token;
+  final DateTime expiresAt;
+  final Me user;
+  final bool isNew;
+}
+
+/// The five things the "Know me" interview learns, in simple English.
+class ProfileFields {
+  const ProfileFields({
+    this.dailyLife,
+    this.interests = const [],
+    this.skills = const [],
+    this.goals = const [],
+    this.proudMoment,
+  });
+
+  factory ProfileFields.fromJson(Json j) => ProfileFields(
+        dailyLife: j['daily_life'] as String?,
+        interests: _strings(j['interests']),
+        skills: _strings(j['skills']),
+        goals: _strings(j['goals']),
+        proudMoment: j['proud_moment'] as String?,
+      );
+
+  final String? dailyLife;
+  final List<String> interests;
+  final List<String> skills;
+  final List<String> goals;
+  final String? proudMoment;
+
+  Json toJson() => {
+        'daily_life': (dailyLife?.trim().isEmpty ?? true) ? null : dailyLife!.trim(),
+        'interests': interests,
+        'skills': skills,
+        'goals': goals,
+        'proud_moment': (proudMoment?.trim().isEmpty ?? true) ? null : proudMoment!.trim(),
+      };
+}
+
+/// The shareable Kaabil Card. [verified] is false until the student's teacher checks it.
+class KaabilCardData {
+  KaabilCardData({
+    required this.firstName,
+    required this.strengths,
+    required this.interests,
+    required this.goals,
+    this.proudMoment,
+    this.verified = false,
+    this.verifiedOn,
+    this.shareCode,
+  });
+
+  factory KaabilCardData.fromJson(Json j) => KaabilCardData(
+        firstName: (j['first_name'] as String?) ?? '',
+        strengths: _strings(j['strengths']),
+        interests: _strings(j['interests']),
+        goals: _strings(j['goals']),
+        proudMoment: j['proud_moment'] as String?,
+        verified: (j['verified'] as bool?) ?? false,
+        verifiedOn: _date(j['verified_on']),
+        shareCode: j['share_code'] as String?,
+      );
+
+  final String firstName;
+  final List<String> strengths;
+  final List<String> interests;
+  final List<String> goals;
+  final String? proudMoment;
+  final bool verified;
+  final DateTime? verifiedOn;
+  final String? shareCode;
+}
+
+/// `GET /profile/me`. [status] is waiting_teacher, verified or changes_requested.
+class ProfileData {
+  ProfileData({
+    required this.studentId,
+    required this.fields,
+    required this.status,
+    this.card,
+    this.teacherNote,
+    this.updatedAt,
+  });
+
+  factory ProfileData.fromJson(Json j) => ProfileData(
+        studentId: j['student_id'] as String,
+        fields: ProfileFields.fromJson((j['fields'] as Json?) ?? const {}),
+        status: (j['status'] as String?) ?? 'draft',
+        card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
+        teacherNote: j['teacher_note'] as String?,
+        updatedAt: _date(j['updated_at']),
+      );
+
+  final String studentId;
+  final ProfileFields fields;
+  final String status;
+  final KaabilCardData? card;
+  final String? teacherNote;
+  final DateTime? updatedAt;
+
+  bool get verified => status == 'verified';
+}
+
+/// One reply from `POST /chat/turn`.
+///
+/// [stage] tells the app what to show: interview (question + mic), readback (summary with
+/// Yes / Change), saved (the card), choose ([buttons]), alert (calm message, no more questions).
+class ChatTurn {
+  ChatTurn({
+    required this.messageId,
+    required this.threadId,
+    required this.stage,
+    required this.replyText,
+    this.workflow,
+    this.replyAudioUrl,
+    this.readback,
+    this.asked,
+    this.maxQuestions,
+    this.buttons = const [],
+    this.cards = const [],
+    this.replayed = false,
+  });
+
+  factory ChatTurn.fromJson(Json j) {
+    final progress = j['progress'] as Json?;
+    return ChatTurn(
+      messageId: j['message_id'] as String,
+      threadId: j['thread_id'] as String,
+      workflow: j['workflow'] as String?,
+      stage: j['stage'] as String,
+      replyText: (j['reply_text'] as String?) ?? '',
+      replyAudioUrl: j['reply_audio_url'] as String?,
+      readback: j['readback'] as String?,
+      asked: progress?['asked'] as int?,
+      maxQuestions: progress?['max'] as int?,
+      buttons: _strings(j['buttons']),
+      cards: [
+        for (final c in (j['cards'] as List? ?? const []))
+          if (c is Json && c['kind'] == 'profile' && c['card'] is Json) KaabilCardData.fromJson(c['card'] as Json),
+      ],
+      replayed: (j['replayed'] as bool?) ?? false,
+    );
+  }
+
+  final String messageId;
+  final String threadId;
+  final String? workflow;
+  final String stage;
+  final String replyText;
+  final String? replyAudioUrl;
+  final String? readback;
+  final int? asked;
+  final int? maxQuestions;
+  final List<String> buttons;
+  final List<KaabilCardData> cards;
+  final bool replayed;
+
+  bool get isDone => stage == 'saved' || stage == 'alert';
+}

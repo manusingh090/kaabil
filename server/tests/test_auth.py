@@ -145,3 +145,16 @@ def test_prod_refuses_development_values() -> None:
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
         Settings(env="prod", jwt_secret="short", phone_salt="real-salt", dev_otp=None).check()
     Settings(env="prod", jwt_secret="x" * 40, phone_salt="real-salt", dev_otp=None).check()
+
+
+def test_browser_app_on_localhost_may_call_the_api(client: TestClient) -> None:
+    preflight = client.options(
+        "/auth/verify",
+        headers={"Origin": "http://localhost:53100", "Access-Control-Request-Method": "POST"},
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers["access-control-allow-origin"] == "http://localhost:53100"
+    other = client.options(
+        "/auth/verify", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"}
+    )
+    assert "access-control-allow-origin" not in other.headers

@@ -1,0 +1,202 @@
+// Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:kaabil_core/kaabil_core.dart';
+
+import '../../app/theme.dart';
+import '../app.dart';
+
+/// The student's own profile: see it, change it, or delete it (with the card and the conversations).
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _editing = false;
+  bool _busy = false;
+  String? _error;
+  final _daily = TextEditingController();
+  final _interests = TextEditingController();
+  final _skills = TextEditingController();
+  final _goals = TextEditingController();
+  final _proud = TextEditingController();
+
+  @override
+  void dispose() {
+    for (final c in [_daily, _interests, _skills, _goals, _proud]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  static List<String> _list(String text) =>
+      text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+
+  void _startEdit(ProfileFields f) => setState(() {
+        _daily.text = f.dailyLife ?? '';
+        _interests.text = f.interests.join(', ');
+        _skills.text = f.skills.join(', ');
+        _goals.text = f.goals.join(', ');
+        _proud.text = f.proudMoment ?? '';
+        _editing = true;
+        _error = null;
+      });
+
+  Future<void> _run(Future<void> Function() action, {bool closeAfter = false}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+      if (closeAfter && mounted) {
+        Navigator.of(context).pop();
+        return;
+      }
+      setState(() => _editing = false);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final app = context.profileState;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(app.l('Delete your profile?', 'प्रोफ़ाइल मिटाएँ?', 'प्रोफाइल हटवायची?')),
+        content: Text(app.l(
+            'Your profile, your Kaabil Card and your answers will be deleted. This cannot be undone.',
+            'आपकी प्रोफ़ाइल, काबिल कार्ड और आपके जवाब मिट जाएँगे। यह वापस नहीं होगा।',
+            'तुमची प्रोफाइल, काबिल कार्ड आणि उत्तरे हटवली जातील. हे परत होणार नाही.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(app.l('Keep', 'रहने दें', 'ठेवा'))),
+          FilledButton(
+            key: const Key('confirm-delete'),
+            style: FilledButton.styleFrom(backgroundColor: K.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(app.l('Delete', 'मिटाएँ', 'हटवा')),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await _run(app.deleteProfile, closeAfter: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final profile = app.profile;
+    if (profile == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final f = profile.fields;
+    final labels = (
+      daily: app.l('Daily life', 'रोज़ का दिन', 'रोजचा दिवस'),
+      interests: app.l('Interests', 'रुचियाँ', 'आवडी'),
+      skills: app.l('Skills', 'हुनर', 'कौशल्ये'),
+      goals: app.l('Goals', 'लक्ष्य', 'ध्येय'),
+      proud: app.l('Proud moment', 'गर्व का पल', 'अभिमानाचा क्षण'),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(app.l('My profile', 'मेरी प्रोफ़ाइल', 'माझी प्रोफाइल'))),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (!_editing) ...[
+              _Row(labels.daily, f.dailyLife ?? '-'),
+              _Row(labels.interests, f.interests.isEmpty ? '-' : f.interests.join(', ')),
+              _Row(labels.skills, f.skills.isEmpty ? '-' : f.skills.join(', ')),
+              _Row(labels.goals, f.goals.isEmpty ? '-' : f.goals.join(', ')),
+              _Row(labels.proud, f.proudMoment ?? '-'),
+              const SizedBox(height: 8),
+              Text(
+                profile.verified
+                    ? app.l('Verified by your teacher.', 'आपके टीचर ने जाँचा।', 'तुमच्या शिक्षकांनी तपासले.')
+                    : app.l('Waiting for your teacher to check.', 'टीचर की जाँच बाकी है।', 'शिक्षकांची तपासणी बाकी आहे.'),
+                style: const TextStyle(color: K.muted),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                key: const Key('edit'),
+                icon: const Icon(Icons.edit),
+                label: Text(app.l('Change', 'बदलें', 'बदला')),
+                onPressed: _busy ? null : () => _startEdit(f),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('delete'),
+                style: OutlinedButton.styleFrom(foregroundColor: K.red),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(app.l('Delete profile', 'प्रोफ़ाइल मिटाएँ', 'प्रोफाइल हटवा')),
+                onPressed: _busy ? null : _confirmDelete,
+              ),
+            ] else ...[
+              Text(app.l('Separate items with commas.', 'चीज़ों को कॉमा से अलग करें।', 'गोष्टी स्वल्पविरामाने वेगळ्या करा.'),
+                  style: const TextStyle(color: K.muted)),
+              const SizedBox(height: 12),
+              TextField(key: const Key('f-daily'), controller: _daily, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: labels.daily)),
+              TextField(key: const Key('f-interests'), controller: _interests, decoration: InputDecoration(labelText: labels.interests)),
+              TextField(key: const Key('f-skills'), controller: _skills, decoration: InputDecoration(labelText: labels.skills)),
+              TextField(key: const Key('f-goals'), controller: _goals, decoration: InputDecoration(labelText: labels.goals)),
+              TextField(key: const Key('f-proud'), controller: _proud, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: labels.proud)),
+              const SizedBox(height: 12),
+              Text(app.l('After a change, your teacher checks it again.', 'बदलने के बाद टीचर फिर से जाँचेंगे।',
+                  'बदलल्यानंतर शिक्षक पुन्हा तपासतील.'), style: const TextStyle(color: K.muted)),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('save'),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() => app.saveProfile(ProfileFields(
+                              dailyLife: _daily.text,
+                              interests: _list(_interests.text),
+                              skills: _list(_skills.text),
+                              goals: _list(_goals.text),
+                              proudMoment: _proud.text,
+                            ))),
+                    child: Text(app.l('Save', 'सेव करें', 'सेव्ह करा')),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => setState(() => _editing = false),
+                    child: Text(app.l('Cancel', 'रद्द करें', 'रद्द करा')),
+                  ),
+                ),
+              ]),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, key: const Key('profile-error'), style: const TextStyle(color: K.red)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(color: K.muted, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(fontSize: 17)),
+        ]),
+      );
+}

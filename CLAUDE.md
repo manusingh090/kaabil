@@ -28,13 +28,25 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/core/                 settings, errors, login token, roles
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
-app/, partner_web/, packages/kaabil_core/   OLD Flutter app, portal and shared Dart package (earlier PoC); to be rebuilt
+app/                           Flutter. lib/main_profile.dart + lib/profile/: the minimal profile app for the new backend
+                               (login, Know me, profile, Kaabil Card). lib/main.dart and the rest: OLD PoC app, kept
+packages/kaabil_core/          Dart API client; src/profile.dart + the "new backend" section of api.dart are current
+partner_web/                   OLD partner portal (earlier PoC); to be rebuilt
 data/                          OLD starter data (earlier PoC); to be replaced
 .github/                       CI (claude-md check, server lint/types/tests/contract, Dart/Flutter checks on the OLD apps)
 .claude/hooks/                 SessionStart script: warns when CLAUDE.md on origin/main is newer
 ```
 
 Anything marked OLD follows the earlier plan (SQL database, faster-whisper + BHASHINI, Hindi module names like Kahani / Haq / Career GPS, 3 + 2 careers). Don't build on it; `docs/KAABIL.md` wins.
+
+## Commands (app)
+
+Flutter 3.50 (`brew install --cask flutter`). From `app/`:
+
+```bash
+flutter pub get && flutter analyze && flutter test
+flutter run -d chrome -t lib/main_profile.dart --dart-define=KAABIL_API=http://localhost:8000   # profile app
+```
 
 ## Commands (server)
 
@@ -91,6 +103,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-19: Minimal profile app (Jagdeep Singh): `app/lib/main_profile.dart` and `app/lib/profile/` (login, Know me with voice and spoken replies, profile edit/delete, Kaabil Card with QR); new profile API in `kaabil_core` (`src/profile.dart`); the earlier app is untouched. Server allows browser calls from any localhost port outside prod (`CORS_ORIGINS` for others). New app dependency: just_audio. Flutter 3.50 marks `package:flutter/material.dart` deprecated (wants `material_ui`); new files mark that import as accepted.
 - 2026-11-19: Student profile after the interview (Jagdeep Singh): the Kaabil Card gets its share code when the profile is first saved and is public at `GET /cards/{share_code}` with `verified` false until a teacher checks it; `PATCH /profile/me` edits the five fields (card rebuilt, back to waiting for the teacher); `DELETE /profile/me` removes the profile, card, threads, messages and saved graph state. `LANGGRAPH.md` commands now work on macOS/Linux and use the shared `docker compose up -d`.
 - 2026-11-19: Live OpenRouter calls verified Guide routing, Profile extraction, corrections, typed confirmation, duplicate replay and MongoDB profile/checkpoint recovery after restart. Nemotron structured calls disable optional reasoning to leave room for JSON within the response budget; Qwen retains its supported request parameters. Keys stay in the ignored server/.env.
 - 2026-11-18: Implemented Guide + Profile with OpenRouter: Perplexity Decider Flash uses `/api/alpha/decisions`; a configurable open LLM returns validated profile JSON, with a configurable fallback. LangGraph state uses a restricted turn-input schema; code handles five questions, one re-ask, quoted extraction evidence, read-back and corrections. Wired `POST /chat/turn`, `GET /profile/me` and signed five-minute audio playback. MongoDB checkpoints, ownership checks, cross-worker leases, cached replies, retry-safe confirmation and class teacher alerts. Typed Hindi/Marathi use OpenRouter translation when Sarvam is absent; existing Sarvam voice is wired in when configured. Small deterministic PII redactions; general Presidio/Granite remain planned. Setup: `server/LANGGRAPH.md`. Dependencies: langchain-core, langgraph, langgraph-checkpoint-mongodb; locked with uv. Tests mock all model calls and exercise MongoDB persistence/restarts. Career/Eligibility remain honest unavailable routes and their output contracts are retained.
