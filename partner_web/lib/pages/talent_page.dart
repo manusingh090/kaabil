@@ -1,3 +1,5 @@
+// Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kaabil_core/kaabil_core.dart';
