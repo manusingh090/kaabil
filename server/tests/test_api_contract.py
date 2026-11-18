@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import pytest
+from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 
 from kaabil.controllers import ALL_ROUTERS
@@ -14,6 +15,16 @@ from scripts.export_openapi import OUT, render
 from tests.examples import OID, RAHUL_FIELDS
 
 ROUTES = [r for router in ALL_ROUTERS for r in router.routes if isinstance(r, APIRoute)]
+# Built endpoints are async; the ones still waiting to be built are plain functions that answer 501.
+UNBUILT = [r for r in ROUTES if not inspect.iscoroutinefunction(r.endpoint)]
+
+
+def _uses_bearer(dependant: Dependant) -> bool:
+    return any(
+        dep.call.__class__.__name__ == "HTTPBearer" or _uses_bearer(dep) for dep in dependant.dependencies
+    )
+
+
 VALID_ROLES = {"public", "student", "teacher", "partner", "mentor", "admin"}
 
 
@@ -39,11 +50,10 @@ def test_every_endpoint_says_who_may_call_it(route: APIRoute) -> None:
     extra = route.openapi_extra or {}
     assert extra.get("x-roles"), "add openapi_extra=roles(...)"
     assert set(extra["x-roles"]) <= VALID_ROLES
-    needs_token = any(dep.call.__class__.__name__ == "HTTPBearer" for dep in route.dependant.dependencies)
-    assert needs_token == ("public" not in extra["x-roles"])
+    assert _uses_bearer(route.dependant) == ("public" not in extra["x-roles"])
 
 
-@pytest.mark.parametrize("route", ROUTES, ids=lambda r: f"{sorted(r.methods)[0]} {r.path}")
+@pytest.mark.parametrize("route", UNBUILT, ids=lambda r: f"{sorted(r.methods)[0]} {r.path}")
 def test_unbuilt_endpoints_answer_501(route: APIRoute) -> None:
     params = inspect.signature(route.endpoint).parameters
     args: dict[str, Any] = dict.fromkeys(params)

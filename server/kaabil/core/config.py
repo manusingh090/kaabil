@@ -25,9 +25,35 @@ class SarvamSettings:
         return bool(self.api_key)
 
 
+DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
+DEV_PHONE_SALT = "dev-only-salt"
+
+
 @dataclass(frozen=True)
 class Settings:
-    sarvam: SarvamSettings
+    sarvam: SarvamSettings = field(default_factory=SarvamSettings)
+    env: str = "dev"  # dev | test | prod
+    mongo_url: str = "mongodb://localhost:27017"
+    mongo_db: str = "kaabil"
+    jwt_secret: str = field(default=DEV_JWT_SECRET, repr=False)
+    token_hours: int = 72
+    phone_salt: str = field(default=DEV_PHONE_SALT, repr=False)
+    dev_otp: str | None = field(default="1234", repr=False)
+    """Fixed login code for prototyping. Set DEV_OTP to empty to turn it off; refused in prod."""
+
+    def check(self) -> None:
+        """Refuse to run in production with development secrets or the fixed login code."""
+        if self.env != "prod":
+            return
+        problems = []
+        if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
+            problems.append("JWT_SECRET (at least 32 characters)")
+        if self.phone_salt == DEV_PHONE_SALT:
+            problems.append("PHONE_SALT")
+        if self.dev_otp:
+            problems.append("DEV_OTP (must be empty)")
+        if problems:
+            raise RuntimeError("ENV=prod needs real values for: " + ", ".join(problems))
 
 
 def load_settings(env: dict[str, str] | None = None) -> Settings:
@@ -43,4 +69,16 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         tts_speaker=e.get("SARVAM_TTS_SPEAKER", d.tts_speaker),
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),
     )
-    return Settings(sarvam=sarvam)
+    d2 = Settings()
+    settings = Settings(
+        sarvam=sarvam,
+        env=e.get("ENV", d2.env),
+        mongo_url=e.get("MONGO_URL", d2.mongo_url),
+        mongo_db=e.get("MONGO_DB", d2.mongo_db),
+        jwt_secret=e.get("JWT_SECRET", d2.jwt_secret),
+        token_hours=int(e.get("TOKEN_HOURS", d2.token_hours)),
+        phone_salt=e.get("PHONE_SALT", d2.phone_salt),
+        dev_otp=e.get("DEV_OTP", d2.dev_otp) or None,
+    )
+    settings.check()
+    return settings

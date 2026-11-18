@@ -1,4 +1,4 @@
-"""People: users, login codes, teacher classes."""
+"""People: users and teacher classes."""
 
 from __future__ import annotations
 
@@ -7,15 +7,16 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from kaabil.models.base import Document, Index, UserDoc
+from kaabil.models.base import Index, UserDoc
 from kaabil.shared.common import Lang, ObjectIdStr, PartnerType, Place, Role
 
 
 class User(UserDoc):
     """Anyone who logs in. The role decides the app view.
 
-    The phone number is never stored in plain text: `phone_hash` (keyed hash) is for lookup,
-    `phone_enc` (encrypted) is for sending SMS. No API response may include either.
+    The phone number is never stored in plain text: `phone_hash` (keyed hash) is for lookup and
+    `phone_last4` is for showing which number is logged in. No API response may include the hash.
+    The role is set when the account is made (scripts/seed_users.py); a new phone becomes a student.
     """
 
     collection: ClassVar[str] = "users"
@@ -28,7 +29,7 @@ class User(UserDoc):
     role: Role
     partner_type: PartnerType | None = Field(None, description="Only for partners")
     phone_hash: str = Field(min_length=32, max_length=128)
-    phone_enc: str = Field(min_length=1, max_length=512)
+    phone_last4: str = Field(pattern=r"^\d{4}$")
     name: str = Field("", max_length=80)
     lang: Lang = "hi"
     place: Place = Field(default_factory=Place)
@@ -36,25 +37,12 @@ class User(UserDoc):
     birth_year: int | None = Field(
         None, ge=1950, le=2100, description="Unknown counts as a minor: no payouts, only credits"
     )
-    consent_at: datetime | None = None
+    consent_at: datetime | None = Field(None, description="Agreed to use the app and record their voice")
     guardian_consent: bool = False
-    disabled: bool = False
-
-
-class OtpCode(Document):
-    """A login code waiting to be used. MongoDB deletes it when it expires (TTL index)."""
-
-    collection: ClassVar[str] = "otp_codes"
-    indexes: ClassVar[tuple[Index, ...]] = (
-        Index(name="expires", keys=(("expires_at", 1),), expire_after_seconds=0),
-        Index(name="phone_hash", keys=(("phone_hash", 1),)),
+    sensitive_consent_at: datetime | None = Field(
+        None, description="Agreed to be asked income, category and similar (Find money only)"
     )
-
-    id: ObjectIdStr = Field(alias="_id")
-    phone_hash: str = Field(min_length=32, max_length=128)
-    code_hash: str = Field(min_length=32, max_length=128, description="Never the code itself")
-    attempts: int = Field(0, ge=0)
-    expires_at: datetime
+    disabled: bool = False
 
 
 class SchoolClass(UserDoc):
