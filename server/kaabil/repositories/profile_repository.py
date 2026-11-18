@@ -70,3 +70,31 @@ class ProfileRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Profile.model_validate(raw)
+
+    async def edit(self, student_id: str, fields: ProfileFields, card: KaabilCard) -> Profile | None:
+        """Student edit: new fields and card (same share code), back to waiting for the teacher."""
+        raw = await self._profiles.find_one_and_update(
+            {"student_id": student_id},
+            [
+                {
+                    "$set": {
+                        "fields": {"$literal": fields.model_dump(mode="json")},
+                        "card": {
+                            "$mergeObjects": [
+                                {"$literal": card.model_dump(mode="json")},
+                                {"share_code": "$card.share_code", "verified": False, "verified_on": None},
+                            ]
+                        },
+                        "status": "waiting_teacher",
+                        "verified_by": None,
+                        "verified_at": None,
+                        "teacher_note": None,
+                        "embedding": None,
+                        "version": {"$add": ["$version", 1]},
+                        "updated_at": utcnow(),
+                    }
+                }
+            ],
+            return_document=ReturnDocument.AFTER,
+        )
+        return Profile.model_validate(raw) if raw else None

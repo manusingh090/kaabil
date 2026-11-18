@@ -1091,7 +1091,7 @@
           "profile"
         ],
         "summary": "Edit Profile",
-        "description": "Edit the profile. A verified profile goes back to the teacher for another check.",
+        "description": "Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again.",
         "operationId": "edit_profile_profile_me_patch",
         "requestBody": {
           "content": {

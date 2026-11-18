@@ -14,10 +14,10 @@ async def get_profile(me: Student, profiles: Profiles) -> ProfileOut:
     return await profiles.get(me.id)
 
 
-@router.patch("/profile/me", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student"))
-def edit_profile(body: ProfileUpdate) -> ProfileOut:
-    """Edit the profile. A verified profile goes back to the teacher for another check."""
-    not_built()
+@router.patch("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
+async def edit_profile(body: ProfileUpdate, me: Student, profiles: Profiles) -> ProfileOut:
+    """Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again."""
+    return await profiles.edit(me.id, body)
 
 
 @router.delete(

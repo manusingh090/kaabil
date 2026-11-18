@@ -73,3 +73,45 @@ def test_teacher_verification_shows_on_the_public_card(client: TestClient, setti
 def test_unknown_or_malformed_codes(client: TestClient) -> None:
     assert client.get("/cards/ZZZZZZZZ").status_code == 404
     assert client.get("/cards/abc").status_code == 422
+
+
+EDITED = {
+    "daily_life": "Helps on the farm and repairs phones after school",
+    "interests": ["electronics", "computers"],
+    "skills": ["phone repair", "soldering"],
+    "goals": ["work with computers"],
+    "proud_moment": "Fixed the school speaker before the 15 August function",
+}
+
+
+def test_student_edits_the_profile_and_the_card_follows(client: TestClient, settings: Settings) -> None:
+    token = login(client)["access_token"]
+    client.patch("/me", headers=bearer(token), json={"name": "Rahul Patil"})
+    before = saved_profile(client, token)
+    code = before["card"]["share_code"]
+    # Pretend the teacher had verified it: an edit must send it back for a fresh check.
+    db_client: MongoClient[dict[str, Any]]
+    with MongoClient(MONGO_URL) as db_client:
+        db_client[settings.mongo_db]["profiles"].update_one(
+            {"card.share_code": code}, {"$set": {"status": "verified", "card.verified": True}}
+        )
+    response = client.patch("/profile/me", headers=bearer(token), json={"fields": EDITED})
+    assert response.status_code == 200, response.text
+    edited = response.json()
+    assert edited["fields"]["skills"] == ["phone repair", "soldering"]
+    assert edited["status"] == "waiting_teacher"
+    assert edited["card"]["share_code"] == code
+    assert (edited["card"]["first_name"], edited["card"]["verified"]) == ("Rahul", False)
+    assert client.get(f"/cards/{code}").json()["card"]["strengths"] == ["phone repair", "soldering"]
+
+
+def test_edit_needs_a_saved_profile_and_valid_fields(client: TestClient) -> None:
+    token = login(client)["access_token"]
+    assert client.patch("/profile/me", headers=bearer(token), json={"fields": EDITED}).status_code == 404
+    saved_profile(client, token)
+    bad = client.patch("/profile/me", headers=bearer(token), json={"fields": {**EDITED, "caste": "x"}})
+    assert bad.status_code == 422
+    too_many = client.patch(
+        "/profile/me", headers=bearer(token), json={"fields": {**EDITED, "goals": ["a"] * 7}}
+    )
+    assert too_many.status_code == 422

@@ -1,29 +1,61 @@
 """The student's profile and Kaabil Card: read, share, edit, delete."""
 
 from kaabil.core.http import ApiError
-from kaabil.dto.profile import ProfileOut, PublicCardOut
+from kaabil.dto.profile import ProfileOut, ProfileUpdate, PublicCardOut
+from kaabil.models import Profile
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
+from kaabil.repositories.user_repository import UserRepository
+from kaabil.shared.domain import KaabilCard, ProfileFields
+
+
+def card_from(name: str, fields: ProfileFields) -> KaabilCard:
+    """The Kaabil Card for these profile fields: first name only, strengths and interests, no labels."""
+    return KaabilCard(
+        first_name=name.split()[0][:60] if name.strip() else "",
+        strengths=fields.skills[:6],
+        interests=fields.interests[:6],
+        goals=fields.goals[:3],
+        proud_moment=fields.proud_moment,
+    )
+
+
+def to_out(profile: Profile) -> ProfileOut:
+    return ProfileOut(
+        student_id=profile.student_id,
+        fields=profile.fields,
+        facts=profile.facts,
+        status=profile.status,
+        card=profile.card,
+        teacher_note=profile.teacher_note,
+        verified_at=profile.verified_at,
+        updated_at=profile.updated_at,
+    )
+
+
+def not_found() -> ApiError:
+    return ApiError(404, "profile_not_found", "Finish and confirm your profile first")
 
 
 class ProfileService:
-    def __init__(self, profiles: ProfileRepository) -> None:
+    def __init__(self, profiles: ProfileRepository, users: UserRepository) -> None:
         self._profiles = profiles
+        self._users = users
 
     async def get(self, student_id: str) -> ProfileOut:
         profile = await self._profiles.get(student_id)
         if profile is None:
-            raise ApiError(404, "profile_not_found", "Finish and confirm your profile first")
-        return ProfileOut(
-            student_id=profile.student_id,
-            fields=profile.fields,
-            facts=profile.facts,
-            status=profile.status,
-            card=profile.card,
-            teacher_note=profile.teacher_note,
-            verified_at=profile.verified_at,
-            updated_at=profile.updated_at,
-        )
+            raise not_found()
+        return to_out(profile)
+
+    async def edit(self, student_id: str, body: ProfileUpdate) -> ProfileOut:
+        """Replace the five fields. The card is rebuilt and goes back to the teacher for a check."""
+        user = await self._users.get(student_id)
+        card = card_from(user.name if user else "", body.fields)
+        profile = await self._profiles.edit(student_id, body.fields, card)
+        if profile is None:
+            raise not_found()
+        return to_out(profile)
 
     async def public_card(self, share_code: str) -> PublicCardOut:
         profile = await self._profiles.by_share_code(share_code)
@@ -33,4 +65,4 @@ class ProfileService:
 
 
 def make_profile_service(db: Db) -> ProfileService:
-    return ProfileService(ProfileRepository(db))
+    return ProfileService(ProfileRepository(db), UserRepository(db))
