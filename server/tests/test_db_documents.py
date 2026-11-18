@@ -26,7 +26,7 @@ def test_index_names_unique_per_collection(doc: type[Document]) -> None:
 
 
 def test_user_reads_mongo_id_and_rejects_unknown_fields() -> None:
-    raw = {"_id": OID, "role": "student", "phone_hash": "h" * 64, "phone_enc": "enc"}
+    raw = {"_id": OID, "role": "student", "phone_hash": "h" * 64, "phone_last4": "3210"}
     user = User.model_validate(raw)
     assert user.id == OID
     assert user.model_dump(by_alias=True)["_id"] == OID

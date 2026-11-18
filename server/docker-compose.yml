@@ -1,0 +1,12 @@
+# Local MongoDB for development and tests:  docker compose up -d   (from server/)
+# Data stays in the "kaabil-mongo" volume until you run: docker compose down -v
+services:
+  mongo:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - kaabil-mongo:/data/db
+
+volumes:
+  kaabil-mongo:

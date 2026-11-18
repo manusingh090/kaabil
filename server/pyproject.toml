@@ -8,6 +8,8 @@ dependencies = [
     "fastapi>=0.115",
     "httpx>=0.27",
     "pydantic>=2.9",
+    "pyjwt>=2.9",
+    "pymongo>=4.10",
     "python-multipart>=0.0.18",
 ]
 

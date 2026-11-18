@@ -5,10 +5,10 @@
 
 from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDoc
 from kaabil.models.learning import Message, Profile, Thread
-from kaabil.models.people import OtpCode, SchoolClass, User
+from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
 
-ALL_DOCUMENTS: tuple[type[Document], ...] = (User, OtpCode, SchoolClass, Profile, Thread, Message, Alert)
+ALL_DOCUMENTS: tuple[type[Document], ...] = (User, SchoolClass, Profile, Thread, Message, Alert)
 
 __all__ = [
     "ALL_DOCUMENTS",
@@ -18,7 +18,6 @@ __all__ = [
     "Embedding",
     "Index",
     "Message",
-    "OtpCode",
     "Profile",
     "SchoolClass",
     "Thread",
