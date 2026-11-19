@@ -39,6 +39,28 @@ def card_from(name: str, fields: ProfileFields, studies: Studies | None = None) 
     )
 
 
+async def save_facts(
+    profiles: ProfileRepository, users: UserRepository, student_id: str, facts: list[Fact]
+) -> Profile | None:
+    """Save confirmed facts: replace those keys, keep the rest.
+
+    If they change class or course or place (for example Plan my path asked for them because Know me
+    had none), the Kaabil Card shows them too: it is rebuilt (same share code) and waits for the
+    teacher again. Other facts are not on the card, so the card and the teacher's check stay.
+    """
+    current = await profiles.get(student_id)
+    if current is None:
+        return None
+    keys = {f.key for f in facts}
+    merged = [f for f in current.facts if f.key not in keys] + facts
+    studies = Studies.from_facts(merged)
+    if studies == Studies.from_facts(current.facts):
+        return await profiles.merge_facts(student_id, facts)
+    user = await users.get(student_id)
+    card = card_from(user.name if user else "", current.fields, studies)
+    return await profiles.edit(student_id, current.fields, card, merged)
+
+
 def to_out(profile: Profile, card: KaabilCard | None = None) -> ProfileOut:
     """[card] is the card in the reader's language; the saved English card when not given."""
     return ProfileOut(
@@ -131,7 +153,7 @@ class ProfileService:
             facts.append(Fact(key=item.key, value=item.value, said_as=item.said_as, confirmed=True))
         if len({f.key for f in facts}) != len(facts):
             raise ApiError(422, "invalid_fact", "Send each fact once")
-        profile = await self._profiles.merge_facts(student_id, facts)
+        profile = await save_facts(self._profiles, self._users, student_id, facts)
         if profile is None:
             raise not_found()
         return await self._out(profile, lang)

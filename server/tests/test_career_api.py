@@ -109,6 +109,8 @@ def test_plan_my_path_from_a_saved_profile(client: TestClient, career_api: FakeA
     assert facts["school_stream"] == "science_pcb" and facts["age"] == 17
     assert facts["can_relocate"] == "district" and facts["class_level"] == 12
     assert profile["status"] == "waiting_teacher"  # career facts do not touch the teacher's check
+    # Know me had no studies here, so Plan my path's class and place now show on the card too.
+    assert (profile["card"]["studies"], profile["card"]["place"]) == ("Class 12", "Satara, Maharashtra")
 
     plan = client.get("/careers/me", headers=bearer(token))
     assert plan.status_code == 200
@@ -189,3 +191,11 @@ def test_deleting_the_profile_deletes_the_plan_and_feedback(client: TestClient, 
 def test_career_endpoints_need_a_student(client: TestClient) -> None:
     assert client.get("/careers/me").status_code == 401
     assert client.get("/careers/nurse").status_code == 401
+
+
+def test_facts_that_leave_studies_alone_keep_the_card_and_check(client: TestClient) -> None:
+    token = saved_profile(client)
+    before = client.get("/profile/me", headers=bearer(token)).json()
+    body = {"facts": [{"key": "age", "value": 18}, {"key": "can_relocate", "value": "state"}]}
+    after = client.post("/profile/me/facts", json=body, headers=bearer(token)).json()
+    assert after["card"] == before["card"] and after["status"] == before["status"]
