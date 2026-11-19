@@ -181,7 +181,7 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 | Embeddings | BGE-M3 | |
 | Database | MongoDB + vector search | Not PostgreSQL. Community edition is SSPL (source-available) |
 | Speech to text | Sarvam `saaras:v4` (API) | Decided 2026-11-18 to keep voice inside the backend. At most 30 s per clip. Open models tried earlier: IndicConformer, Whisper |
-| Translation | Sarvam `sarvam-translate:v1` (API) | No glossary option, so scheme names are locked in our code. Tried earlier: IndicTrans2 (MIT); NLLB was rejected (non-commercial licence) |
+| Translation | Sarvam `sarvam-translate:v1` (API) for the student's words; `mayura:v1` for Kaabil's replies (respectful, gender-neutral "आप" / "तुम्ही"; `sarvam-translate:v1` picked "करती हैं" or "करते हैं" and mixed in "तुम" / "तू") | No glossary option, so scheme names are locked in our code. Tried earlier: IndicTrans2 (MIT); NLLB was rejected (non-commercial licence) |
 | Text to speech | Sarvam `bulbul:v3` (API), speaker `shubh` | `bulbul:v4-flash` is newer. Tried earlier: Indic-TTS, Indic Parler-TTS, Piper (Nikunj's benchmarks) |
 | Photo checks | Qwen2.5-VL | Mission proof |
 | Safety | Granite Guardian (prompt tricks), Presidio (personal details) | |

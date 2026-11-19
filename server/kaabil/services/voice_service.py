@@ -110,6 +110,7 @@ def build_voice_service(settings: Settings) -> VoiceService | None:
         s.api_key,
         stt_model=s.stt_model,
         translate_model=s.translate_model,
+        reply_translate_model=s.reply_translate_model,
         tts_model=s.tts_model,
         tts_speaker=s.tts_speaker,
         base_url=s.base_url,

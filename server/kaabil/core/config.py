@@ -17,6 +17,9 @@ class SarvamSettings:
     base_url: str = "https://api.sarvam.ai"
     stt_model: str = "saaras:v4"
     translate_model: str = "sarvam-translate:v1"
+    reply_translate_model: str | None = "mayura:v1"
+    """Model for Kaabil's replies into Hindi or Marathi: respectful, gender-neutral "you".
+    Set SARVAM_REPLY_TRANSLATE_MODEL empty to use translate_model for everything."""
     tts_model: str = "bulbul:v3"
     tts_speaker: str = "shubh"
     timeout_s: float = 30.0
@@ -95,6 +98,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         base_url=e.get("SARVAM_BASE_URL", d.base_url),
         stt_model=e.get("SARVAM_STT_MODEL", d.stt_model),
         translate_model=e.get("SARVAM_TRANSLATE_MODEL", d.translate_model),
+        reply_translate_model=e.get("SARVAM_REPLY_TRANSLATE_MODEL", d.reply_translate_model) or None,
         tts_model=e.get("SARVAM_TTS_MODEL", d.tts_model),
         tts_speaker=e.get("SARVAM_TTS_SPEAKER", d.tts_speaker),
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),

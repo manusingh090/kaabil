@@ -25,6 +25,12 @@ from kaabil.shared.common import Lang
 LANG_CODE: dict[Lang, str] = {"hi": "hi-IN", "mr": "mr-IN", "en": "en-IN"}
 
 MAX_TRANSLATE_CHARS = 2000  # sarvam-translate:v1
+MAX_REPLY_TRANSLATE_CHARS = 1000  # mayura:v1
+# Mayura's style per language, from live checks on Kaabil's questions (2026-11-19):
+# Hindi "formal" kept every meaning; "classic-colloquial" turned "you repaired" into "you got it repaired".
+# Marathi "formal" turned "fix phones" into "arrange telephones"; "classic-colloquial" kept the meaning
+# with everyday words ("phones fix करता").
+MAYURA_MODE: dict[Lang, str] = {"hi": "formal", "mr": "classic-colloquial"}
 MAX_TTS_CHARS = 2500  # bulbul REST
 MAX_STT_SECONDS = 30.0  # synchronous REST call
 
@@ -53,6 +59,7 @@ class SarvamClient:
         translate_model: str,
         tts_model: str,
         tts_speaker: str,
+        reply_translate_model: str | None = None,
         base_url: str = "https://api.sarvam.ai",
         timeout_s: float = 30.0,
         transport: httpx.AsyncBaseTransport | None = None,
@@ -61,6 +68,7 @@ class SarvamClient:
             raise ValueError("Sarvam API key is missing (set SARVAM_API_KEY)")
         self.stt_model = stt_model
         self.translate_model = translate_model
+        self.reply_translate_model = reply_translate_model
         self.tts_model = tts_model
         self.tts_speaker = tts_speaker
         self._http = httpx.AsyncClient(
@@ -113,18 +121,40 @@ class SarvamClient:
             request_id=body.get("request_id"),
         )
 
+    def model_for(self, text: str, source: Lang, target: Lang) -> str:
+        """Kaabil's replies (English into Hindi or Marathi) use the reply model when one is set.
+
+        sarvam-translate:v1 picks a gender for "you" ("करती हैं" / "करते हैं") and mixes in the informal
+        "तुम" / "तू"; mayura:v1 keeps the respectful, gender-neutral "आप" / "तुम्ही" form that suits any
+        student. mayura:v1 takes at most 1,000 characters, so longer text uses the general model.
+        """
+        if (
+            self.reply_translate_model
+            and source == "en"
+            and target != "en"
+            and len(text) <= MAX_REPLY_TRANSLATE_CHARS
+        ):
+            return self.reply_translate_model
+        return self.translate_model
+
     async def translate(self, text: str, source: Lang, target: Lang) -> str:
         if not text.strip():
             raise ValueError("text is empty")
         if len(text) > MAX_TRANSLATE_CHARS:
             raise ValueError(f"text is longer than {MAX_TRANSLATE_CHARS} characters")
+        model = self.model_for(text, source, target)
         body = await self._post(
             "/translate",
             json={
                 "input": text,
                 "source_language_code": LANG_CODE[source],
                 "target_language_code": LANG_CODE[target],
-                "model": self.translate_model,
+                "model": model,
+                **(
+                    {"mode": MAYURA_MODE[target]}
+                    if model.startswith("mayura") and target in MAYURA_MODE
+                    else {}
+                ),
             },
         )
         translated = body.get("translated_text")
