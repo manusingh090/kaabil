@@ -44,10 +44,27 @@ class PickOut(Model):
     headline: str | None = Field(None, max_length=400, description="One line: what this path is for them")
 
 
-class CareerPickOut(Model):
-    picks: list[PickOut] = Field(description="5 to 7 paths, best fit first")
+class ChoiceOut(Model):
+    career_id: str = Field(max_length=64, description="Must be an id from the shortlist")
+    route_id: str = Field(max_length=64, description="One of that career's listed route options")
+    fit: Fit
+
+
+class CareerChooseOut(Model):
+    """Step 1 of a plan, one short call: which paths and routes, best fit first. No explanations."""
+
+    picks: list[ChoiceOut] = Field(description="5 to 7 paths, best fit first")
     summary: str = Field(max_length=1200, description="Two short spoken sentences naming the top paths")
     profile_read: str = Field("", max_length=600, description="What drove the choices, one sentence")
+
+
+class CareerExplainOut(Model):
+    """Step 2, one call per card, all at the same time: why this path fits this student."""
+
+    why: list[WhyOut] = Field(default_factory=list)
+    watch_out: str | None = Field(None, max_length=600)
+    first_steps: list[str] = Field(default_factory=list)
+    headline: str | None = Field(None, max_length=400, description="One line: what this path is for them")
 
 
 class RejectOut(Model):

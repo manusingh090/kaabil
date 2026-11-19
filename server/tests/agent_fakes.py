@@ -56,6 +56,11 @@ class FakeApi:
         self.decisions = deque(decisions or [])
         self.decision_calls: list[dict[str, Any]] = []
         self.model_calls: list[dict[str, Any]] = []
+        # Plan my path: a scripted plan is written as one answer with each pick's explanation inside
+        # (easier to read). The choose call returns the picks; each card's explain call, made at the
+        # same time as the others, gets its pick's explanation by career id, or an empty one.
+        self.explanations: dict[str, dict[str, Any]] = {}
+        self.explain_calls: list[dict[str, Any]] = []
 
     async def decide(self, state: str, questions: dict[str, dict[str, Any]]) -> dict[str, Any]:
         self.decision_calls.append({"state": json.loads(state), "questions": questions})
@@ -86,6 +91,13 @@ class FakeApi:
         role: AgentRole = "profile",
         max_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> T:
+        if schema.__name__ == "CareerExplainOut":
+            ctx = json.loads(context)
+            self.explain_calls.append(
+                {"context": ctx, "system": system, "role": role, "max_tokens": max_tokens}
+            )
+            empty: dict[str, Any] = {"why": [], "watch_out": None, "first_steps": [], "headline": None}
+            return schema.model_validate(self.explanations.get(ctx["path"]["id"], empty))
         self.model_calls.append(
             {
                 "schema": schema.__name__,
@@ -100,6 +112,11 @@ class FakeApi:
         response = self.outputs.popleft()
         if isinstance(response, OpenRouterError):
             raise response
+        if schema.__name__ == "CareerChooseOut":
+            keep = {"career_id", "route_id", "fit"}
+            for p in response.get("picks", []):
+                self.explanations[p["career_id"]] = {k: v for k, v in p.items() if k not in keep}
+            response = response | {"picks": [{k: p[k] for k in keep} for p in response.get("picks", [])]}
         return schema.model_validate(response)
 
     async def aclose(self) -> None:
