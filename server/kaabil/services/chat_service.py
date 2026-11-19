@@ -26,7 +26,7 @@ from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
 from kaabil.integrations.privacy import redact
 from kaabil.integrations.sarvam import SarvamError
-from kaabil.models import Alert, Message, Thread, User
+from kaabil.models import Alert, Message, Profile, Thread, User
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.checkpoints import checkpoint_backend
 from kaabil.repositories.mongo import Db
@@ -36,7 +36,7 @@ from kaabil.services.auth_service import Principal
 from kaabil.services.profile_service import card_from
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
-from kaabil.shared.domain import AlertKind, KaabilCard
+from kaabil.shared.domain import AlertKind, KaabilCard, Studies
 
 logger = logging.getLogger(__name__)
 AUDIO_LINK_SECONDS = 300
@@ -69,8 +69,8 @@ def request_hash(form: ChatTurnForm, audio: bytes | None) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
-def make_card(user: User, state: GuideState) -> KaabilCard:
-    return card_from(user.name, state.profile.fields)
+def make_card(user: User, state: GuideState, studies: Studies) -> KaabilCard:
+    return card_from(user.name, state.profile.fields, studies)
 
 
 class ChatService:
@@ -313,13 +313,21 @@ class ChatService:
         localized, audio_wav = await self._localize(state)
         cards: list[ProfileCardOut] = []
         if state.stage == "saved":
-            profile = (
-                await self._profiles.confirm(
-                    user.id, state.profile.fields, make_card(user, state), state.message_id
+            if state.save_profile:
+                studies = state.profile.studies
+                if studies.is_empty():
+                    # Nothing new about studies (for example a redo): keep what the profile has.
+                    old = await self._profiles.get(user.id)
+                    studies = Studies.from_facts(old.facts) if old else studies
+                profile: Profile | None = await self._profiles.confirm(
+                    user.id,
+                    state.profile.fields,
+                    make_card(user, state, studies),
+                    state.message_id,
+                    studies,
                 )
-                if state.save_profile
-                else await self._profiles.get(user.id)
-            )
+            else:
+                profile = await self._profiles.get(user.id)
             if profile is not None and profile.card is not None:
                 cards.append(ProfileCardOut(card=profile.card))
             if state.save_profile and profile is not None:

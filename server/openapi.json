@@ -1198,6 +1198,119 @@
         ]
       }
     },
+    "/profile/me/studies": {
+      "put": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Edit Studies",
+        "description": "Replace class or course and place (asked first in Know me). Send every value; null clears it.\nThey show on the Kaabil Card, so the card waits for the teacher again.",
+        "operationId": "edit_studies_profile_me_studies_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Studies"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
     "/profile/me/facts": {
       "post": {
         "tags": [
@@ -2617,6 +2730,36 @@
             "maxLength": 60,
             "title": "First Name"
           },
+          "studies": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies",
+            "examples": [
+              "B.Com, year 2"
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 130
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "examples": [
+              "Satara, Maharashtra"
+            ]
+          },
           "strengths": {
             "items": {
               "type": "string",
@@ -2884,6 +3027,10 @@
             "type": "array",
             "title": "Facts"
           },
+          "studies": {
+            "$ref": "#/components/schemas/Studies",
+            "description": "Class or course and place, read from the confirmed facts"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -2939,6 +3086,7 @@
           "student_id",
           "fields",
           "facts",
+          "studies",
           "status",
           "card",
           "updated_at"
@@ -3061,6 +3209,103 @@
         ],
         "title": "PublicCardOut",
         "description": "What anyone with the share link sees: first name only, and whether a teacher verified it."
+      },
+      "Studies": {
+        "properties": {
+          "course_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "school",
+                  "iti",
+                  "diploma",
+                  "ug",
+                  "pg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Level"
+          },
+          "class_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 12.0,
+                "minimum": 9.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Level",
+            "description": "School class; only for school"
+          },
+          "course_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Name",
+            "examples": [
+              "B.Com",
+              "ITI Electrician"
+            ]
+          },
+          "year_of_study": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Of Study",
+            "description": "Year of the course; not for school"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Studies",
+        "description": "Class or course and where the student studies. Stored as confirmed facts on the profile."
       },
       "TokenOut": {
         "properties": {

@@ -14,10 +14,11 @@ from pydantic import Field
 
 from kaabil.integrations.graph.decider import Decision
 from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Workflow
-from kaabil.shared.domain import Fact, ProfileField, ProfileFields, ProfileStage, SchemeResult, Stage
+from kaabil.shared.domain import Fact, ProfileField, ProfileFields, ProfileStage, SchemeResult, Stage, Studies
 
 MAX_QUESTIONS = 5
-"""Profile interview: at most five questions. A re-ask of an unclear answer does not count."""
+"""Profile interview: at most five questions. A re-ask of an unclear answer does not count, nor does
+the studies question asked before them."""
 
 
 class TurnInput(TypedDict, total=False):
@@ -45,6 +46,9 @@ class ProfileWork(Model):
     readback: str | None = Field(None, description="The summary the student is asked to agree with")
     question_field: ProfileField | None = None
     skipped: list[ProfileField] = Field(default_factory=list, description="Unclear after one re-ask")
+    studies: Studies = Field(default_factory=Studies, description="Class or course and place, asked first")
+    studies_asked: bool = Field(False, description="The studies question was asked (only at the start)")
+    asking_studies: bool = Field(False, description="The last question was the studies question")
 
 
 class CareerWork(Model):

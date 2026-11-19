@@ -5,7 +5,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from kaabil.shared.common import Model
-from kaabil.shared.domain import ProfileField, ProfileFields
+from kaabil.shared.domain import CourseLevel, ProfileField, ProfileFields
 
 
 class FieldEvidence(Model):
@@ -27,6 +27,24 @@ class ProfileTurnOut(Model):
     evidence: list[FieldEvidence] = Field(default_factory=list)
 
 
+class StudiesOut(Model):
+    """The answer to the studies question. Loose on purpose: code checks ranges and drops bad values."""
+
+    course_level: CourseLevel | None = Field(
+        None, description="school, iti, diploma, ug (graduation) or pg (post-graduation)"
+    )
+    class_level: int | None = Field(None, description="School class number, only for school students")
+    course_name: str | None = Field(
+        None, max_length=200, description="'B.Com', 'ITI Electrician'; not school"
+    )
+    year_of_study: int | None = Field(None, description="Year of the course (1, 2, 3...); not for school")
+    district: str | None = Field(None, max_length=200)
+    state: str | None = Field(None, max_length=200, description="Indian state")
+    quote: str | None = Field(
+        None, max_length=1000, description="Exact words from student_message giving these"
+    )
+
+
 class ReadbackOut(Model):
     summary: str = Field(min_length=1, max_length=600, description="'You help on the farm, repair phones...'")
 
@@ -37,3 +55,6 @@ class CorrectionOut(Model):
     fields: ProfileFields
     summary: str = Field(min_length=1, max_length=600)
     evidence: list[FieldEvidence] = Field(default_factory=list)
+    studies: StudiesOut = Field(
+        default_factory=StudiesOut, description="Only study details explicitly corrected; others null"
+    )

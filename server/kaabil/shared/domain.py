@@ -54,6 +54,8 @@ class KaabilCard(Model):
     """
 
     first_name: str = Field(max_length=60)
+    studies: str | None = Field(None, max_length=120, examples=["B.Com, year 2"])
+    place: str | None = Field(None, max_length=130, examples=["Satara, Maharashtra"])
     strengths: list[Tag] = Field(max_length=6)
     interests: list[Tag] = Field(max_length=6)
     goals: list[Tag] = Field(max_length=3)
@@ -108,6 +110,77 @@ class Fact(Model):
     )
     source: Literal["student", "teacher", "document"] = "student"
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+# ---------------------------------------------------------------- studies (asked first in Know me)
+
+CourseLevel = Literal["school", "iti", "diploma", "ug", "pg"]
+COURSE_LEVELS: tuple[CourseLevel, ...] = ("school", "iti", "diploma", "ug", "pg")
+STUDY_FACTS: tuple[FactKey, ...] = (
+    "course_level",
+    "class_level",
+    "course_name",
+    "year_of_study",
+    "district",
+    "state",
+)
+"""The facts Know me asks for before the five questions, and the student can edit on their profile."""
+
+PlaceName = Annotated[str, Field(min_length=1, max_length=60)]
+_LEVEL_NAMES: dict[CourseLevel, str] = {
+    "school": "School",
+    "iti": "ITI",
+    "diploma": "Diploma",
+    "ug": "Graduation",
+    "pg": "Post-graduation",
+}
+
+
+class Studies(Model):
+    """Class or course and where the student studies. Stored as confirmed facts on the profile."""
+
+    course_level: CourseLevel | None = None
+    class_level: int | None = Field(None, ge=9, le=12, description="School class; only for school")
+    course_name: Tag | None = Field(None, examples=["B.Com", "ITI Electrician"])
+    year_of_study: int | None = Field(None, ge=1, le=6, description="Year of the course; not for school")
+    district: PlaceName | None = None
+    state: PlaceName | None = None
+
+    def is_empty(self) -> bool:
+        return all(v is None for v in self.model_dump().values())
+
+    def facts(self) -> list[Fact]:
+        """Confirmed facts for each known value (the student agreed at read-back or typed it)."""
+        values = self.model_dump()
+        return [
+            Fact(key=key, value=values[key], confirmed=True) for key in STUDY_FACTS if values[key] is not None
+        ]
+
+    @classmethod
+    def from_facts(cls, facts: list[Fact]) -> Studies:
+        known = {f.key: f.value for f in facts if f.key in STUDY_FACTS}
+        try:
+            return cls.model_validate(known)
+        except ValueError:
+            return cls()
+
+    def label(self) -> str | None:
+        """'Class 10', 'B.Com, year 2', 'ITI Electrician' or 'Graduation'."""
+        if self.class_level is not None:
+            return f"Class {self.class_level}"
+        name = self.course_name or (_LEVEL_NAMES[self.course_level] if self.course_level else None)
+        if name is None:
+            return None
+        return f"{name}, year {self.year_of_study}" if self.year_of_study else name
+
+    def place(self) -> str | None:
+        parts = [p for p in (self.district, self.state) if p]
+        return ", ".join(parts) or None
+
+
+def merge_study_facts(facts: list[Fact], studies: Studies) -> list[Fact]:
+    """Replace the study facts with [studies]; keep every other fact (for Find money) as it is."""
+    return [f for f in facts if f.key not in STUDY_FACTS] + studies.facts()
 
 
 # ---------------------------------------------------------------- Find money (used by the draft graph state)

@@ -7,13 +7,16 @@ from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
-from kaabil.shared.domain import KaabilCard, ProfileFields
+from kaabil.shared.domain import KaabilCard, ProfileFields, Studies, merge_study_facts
 
 
-def card_from(name: str, fields: ProfileFields) -> KaabilCard:
-    """The Kaabil Card for these profile fields: first name only, strengths and interests, no labels."""
+def card_from(name: str, fields: ProfileFields, studies: Studies | None = None) -> KaabilCard:
+    """The Kaabil Card: first name only, class or course and place, strengths and interests, no labels."""
+    studies = studies or Studies()
     return KaabilCard(
         first_name=name.split()[0][:60] if name.strip() else "",
+        studies=studies.label(),
+        place=studies.place(),
         strengths=fields.skills[:6],
         interests=fields.interests[:6],
         goals=fields.goals[:3],
@@ -26,6 +29,7 @@ def to_out(profile: Profile) -> ProfileOut:
         student_id=profile.student_id,
         fields=profile.fields,
         facts=profile.facts,
+        studies=Studies.from_facts(profile.facts),
         status=profile.status,
         card=profile.card,
         teacher_note=profile.teacher_note,
@@ -52,9 +56,25 @@ class ProfileService:
 
     async def edit(self, student_id: str, body: ProfileUpdate) -> ProfileOut:
         """Replace the five fields. The card is rebuilt and goes back to the teacher for a check."""
+        current = await self._profiles.get(student_id)
+        if current is None:
+            raise not_found()
         user = await self._users.get(student_id)
-        card = card_from(user.name if user else "", body.fields)
+        card = card_from(user.name if user else "", body.fields, Studies.from_facts(current.facts))
         profile = await self._profiles.edit(student_id, body.fields, card)
+        if profile is None:
+            raise not_found()
+        return to_out(profile)
+
+    async def edit_studies(self, student_id: str, studies: Studies) -> ProfileOut:
+        """Replace class or course and place. On the card, so it goes back to the teacher for a check."""
+        current = await self._profiles.get(student_id)
+        if current is None:
+            raise not_found()
+        user = await self._users.get(student_id)
+        card = card_from(user.name if user else "", current.fields, studies)
+        facts = merge_study_facts(current.facts, studies)
+        profile = await self._profiles.edit(student_id, current.fields, card, facts)
         if profile is None:
             raise not_found()
         return to_out(profile)

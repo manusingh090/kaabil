@@ -196,6 +196,8 @@ flowchart TD
     AG -- yes --> SV["Save profile + Kaabil Card<br/>waiting for teacher check"]
 ```
 
+**Studies first:** before the five questions, Kaabil asks which class or course the student is in and in which district and state. It is not counted in the 5, is re-asked once at most, and is saved as confirmed facts (shown on the card, editable on the profile).
+
 **Profile fields:** `daily_life`, `interests`, `skills`, `goals`, `proud_moment`. One answer can fill several.
 
 **Rules:**

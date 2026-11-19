@@ -26,6 +26,17 @@ def _mongo_running() -> bool:
 MONGO_UP = _mongo_running()
 
 
+@pytest.fixture(autouse=True)
+def _studies_question(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most interview tests are about the five questions; the studies question asked before them is
+    covered by tests marked `studies`, which run the real flow with it on."""
+    from kaabil.integrations.agents import profile_runtime
+
+    monkeypatch.setattr(
+        profile_runtime, "ASK_STUDIES", request.node.get_closest_marker("studies") is not None
+    )
+
+
 @pytest.fixture
 def mongo_db_name() -> Iterator[str]:
     """A fresh database name for one test; the database is dropped afterwards."""

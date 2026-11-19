@@ -47,13 +47,14 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `GET /cards/{share_code}`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
 
 ## Student profile and Kaabil Card
 
 - The profile is made by the "Know me" interview (`POST /chat/turn`, see `LANGGRAPH.md`) and saved when the student agrees at the read-back, with `status=waiting_teacher`.
-- The **Kaabil Card** is made at the same moment, with a share code. `GET /cards/{share_code}` shows it to anyone (first name, strengths, interests, goals, proud moment) with `verified: false` until the teacher checks it. The code stays the same when the student redoes the interview or edits the profile.
-- `PATCH /profile/me` replaces the five fields; the card is rebuilt and waits for the teacher again.
+- The **Kaabil Card** is made at the same moment, with a share code. `GET /cards/{share_code}` shows it to anyone (first name, class or course, place, strengths, interests, goals, proud moment) with `verified: false` until the teacher checks it. The code stays the same when the student redoes the interview or edits the profile.
+- Know me asks first which class or course the student is in and where (outside the five questions). Once agreed, these are confirmed facts on the profile (`studies` in `GET /profile/me`) and on the card.
+- `PATCH /profile/me` replaces the five fields; `PUT /profile/me/studies` replaces class or course and place (send every value; null clears one). Either way the card is rebuilt and waits for the teacher again.
 - `DELETE /profile/me` removes the profile, the card (its link stops working), the student's threads, messages and saved graph state. Distress alerts stay for the teacher. It answers 409 while a message is still being processed.
 - `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters) and the development `PHONE_SALT`.
 
