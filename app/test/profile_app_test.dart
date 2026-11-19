@@ -37,8 +37,15 @@ http.Response _json(Object body, [int status = 200]) =>
 
 class _SilentPlayer implements ReplyPlayer {
   final played = <String>[];
+  int unlocks = 0;
   @override
-  Future<void> play(String url) async => played.add(url);
+  void unlock() => unlocks++;
+  @override
+  Future<bool> play(String url) async {
+    played.add(url);
+    return true;
+  }
+
   @override
   Future<void> stop() async {}
   @override
@@ -156,6 +163,7 @@ void main() {
     expect(find.text('What do you do on a normal day?'), findsOneWidget);
     expect(find.text('Question 1 / 5'), findsOneWidget);
     expect(player.played, ['http://srv/chat/audio/a1']);
+    expect(player.unlocks, 1, reason: 'the player is unlocked before each send, inside the tap');
 
     await tester.tap(find.byKey(const Key('type')));
     await tester.pump();
