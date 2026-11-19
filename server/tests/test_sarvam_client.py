@@ -8,6 +8,7 @@ import pytest
 
 from kaabil.core.config import load_settings
 from kaabil.integrations.sarvam import SarvamClient, SarvamError
+from kaabil.shared.common import Lang
 from tests.wav import silent_wav, wav_seconds
 
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -20,6 +21,7 @@ def client(handler: Handler) -> SarvamClient:
         translate_model="sarvam-translate:v1",
         tts_model="bulbul:v3",
         tts_speaker="shubh",
+        reply_translate_model="mayura:v1",
         transport=httpx.MockTransport(handler),
     )
 
@@ -138,3 +140,34 @@ def test_long_text_is_refused_before_calling_sarvam() -> None:
 
     with pytest.raises(ValueError, match="2000"):
         asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("text", "source", "target", "model"),
+    [
+        ("What do you do on a normal day?", "en", "hi", "mayura:v1"),
+        ("What do you do on a normal day?", "en", "mr", "mayura:v1"),
+        ("मैं फोन ठीक करता हूँ", "hi", "en", "sarvam-translate:v1"),
+        ("a" * 1001, "en", "hi", "sarvam-translate:v1"),
+    ],
+)
+def test_replies_use_the_respectful_reply_model(text: str, source: Lang, target: Lang, model: str) -> None:
+    sent: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.update(json.loads(request.content))
+        return httpx.Response(200, json={"translated_text": "ok"})
+
+    async def run() -> str:
+        async with client(handler) as c:
+            return await c.translate(text, source, target)
+
+    asyncio.run(run())
+    assert sent["model"] == model
+    expected_mode = {"hi": "formal", "mr": "classic-colloquial"}.get(target) if model == "mayura:v1" else None
+    assert sent.get("mode") == expected_mode
+
+
+def test_reply_model_can_be_turned_off() -> None:
+    assert load_settings({}).sarvam.reply_translate_model == "mayura:v1"
+    assert load_settings({"SARVAM_REPLY_TRANSLATE_MODEL": ""}).sarvam.reply_translate_model is None

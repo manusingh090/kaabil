@@ -64,7 +64,8 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 | Step | Sarvam model | Where |
 |---|---|---|
 | Speech to text, in the student's language | `saaras:v4` (at most 30 s per clip) | `VoiceService.hear()` |
-| Translate to simple English for the agents, and the reply back | `sarvam-translate:v1` | `hear()`, `say()` |
+| Translate the student's words to simple English for the agents | `sarvam-translate:v1` | `hear()` |
+| Translate Kaabil's reply into Hindi or Marathi | `mayura:v1` (Hindi formal, Marathi classic-colloquial): respectful, gender-neutral "आप" / "तुम्ही". Longer than 1,000 characters: `sarvam-translate:v1` | `say()` |
 | Text to speech | `bulbul:v3`, speaker `shubh` | `VoiceService.say()` |
 
 - English speakers skip translation. Scheme names are locked before translating (`services/glossary.py`), and numbers are turned into words before speaking (`services/numwords.py`, from Nikunj's prototype).
