@@ -46,6 +46,9 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   bool _recording = false;
   bool _correcting = false;
   bool _typing = false;
+
+  /// The browser would not play the latest reply by itself; the "Listen" button is highlighted.
+  bool _audioBlocked = false;
   String? _error;
 
   /// The message being sent. Kept on failure, so a retry reuses its id and is never answered twice.
@@ -75,6 +78,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   Future<void> _flush() async {
     final p = _pending;
     if (p == null) return;
+    _player.unlock(); // still inside the student's tap, so the reply may play when it arrives
     final app = context.profileState;
     setState(() {
       _busy = true;
@@ -110,7 +114,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
         _typing = false;
       });
       _scrollDown();
-      if (turn.replyAudioUrl != null) unawaited(_player.play(turn.replyAudioUrl!));
+      if (turn.replyAudioUrl != null) unawaited(_playReply(turn.replyAudioUrl!));
       if (turn.stage == 'saved') await app.refreshProfile();
     } on ApiException catch (e) {
       setState(
@@ -130,6 +134,11 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _playReply(String url) async {
+    final ok = await _player.play(url);
+    if (mounted && _audioBlocked == ok) setState(() => _audioBlocked = !ok);
   }
 
   /// What the student said in the message still being sent (or waiting for "Try again"), shown faded.
@@ -229,7 +238,8 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
                             ? _KaabilBubble(
                                 text: line.text,
                                 latest: i == _lines.length - 1,
-                                onReplay: line.audioUrl == null ? null : () => _player.play(line.audioUrl!),
+                                audioBlocked: _audioBlocked,
+                                onReplay: line.audioUrl == null ? null : () => _playReply(line.audioUrl!),
                               )
                             : _StudentBubble(text: line.text),
                         const SizedBox(height: 14),
@@ -395,10 +405,11 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
 
 /// Kaabil's message: blue "K" avatar and a white bubble. The latest one has a replay button.
 class _KaabilBubble extends StatelessWidget {
-  const _KaabilBubble({required this.text, required this.latest, this.onReplay});
+  const _KaabilBubble({required this.text, required this.latest, this.audioBlocked = false, this.onReplay});
 
   final String text;
   final bool latest;
+  final bool audioBlocked;
   final VoidCallback? onReplay;
 
   @override
@@ -438,11 +449,15 @@ class _KaabilBubble extends StatelessWidget {
                     key: const Key('replay'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(44, 36),
-                      backgroundColor: K.bg,
-                      foregroundColor: K.blue,
+                      backgroundColor: audioBlocked ? K.saffron : K.bg,
+                      foregroundColor: audioBlocked ? K.ink : K.blue,
                     ),
                     icon: const Icon(Icons.volume_up, size: 18),
-                    label: Text(app.l('Listen again', 'फिर से सुनें', 'पुन्हा ऐका')),
+                    label: Text(
+                      audioBlocked
+                          ? app.l('Tap to listen', 'सुनने के लिए दबाएँ', 'ऐकण्यासाठी दाबा')
+                          : app.l('Listen again', 'फिर से सुनें', 'पुन्हा ऐका'),
+                    ),
                     onPressed: onReplay,
                   ),
                 ],

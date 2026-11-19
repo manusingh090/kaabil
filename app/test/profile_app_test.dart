@@ -37,8 +37,15 @@ http.Response _json(Object body, [int status = 200]) =>
 
 class _SilentPlayer implements ReplyPlayer {
   final played = <String>[];
+  int unlocks = 0;
   @override
-  Future<void> play(String url) async => played.add(url);
+  void unlock() => unlocks++;
+  @override
+  Future<bool> play(String url) async {
+    played.add(url);
+    return true;
+  }
+
   @override
   Future<void> stop() async {}
   @override
@@ -156,6 +163,7 @@ void main() {
     expect(find.text('What do you do on a normal day?'), findsOneWidget);
     expect(find.text('Question 1 / 5'), findsOneWidget);
     expect(player.played, ['http://srv/chat/audio/a1']);
+    expect(player.unlocks, 1, reason: 'the player is unlocked before each send, inside the tap');
 
     await tester.tap(find.byKey(const Key('type')));
     await tester.pump();
@@ -197,5 +205,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kaabil ID K7Q2M9XA'), findsOneWidget);
     expect(find.text('phone repair'), findsOneWidget);
+  });
+
+  testWidgets('Know me fits a narrow window', (tester) async {
+    tester.view.physicalSize = const Size(150, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await _state(_FakeServer());
+    await state.setLang('hi');
+    await state.login('+919800000001');
+    await tester.pumpWidget(
+      ProfileScope(
+        state: state,
+        child: MaterialApp(
+          theme: profileTheme(),
+          home: KnowMeScreen(player: _SilentPlayer()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('progress-text')), findsOneWidget);
   });
 }

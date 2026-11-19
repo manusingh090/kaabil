@@ -173,5 +173,7 @@ class OpenRouterClient:
                 if not exc.retryable:
                     raise
                 last_error = exc
-                logger.warning("OpenRouter completion failed: model=%s status=%s", model, exc.status)
+                logger.warning(
+                    "OpenRouter completion failed: model=%s status=%s reason=%s", model, exc.status, exc
+                )
         raise last_error or OpenRouterError("No profile model is configured", retryable=False)

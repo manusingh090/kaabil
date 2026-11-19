@@ -99,6 +99,7 @@ class ScreenHeader extends StatelessWidget {
                 ),
               const SizedBox(width: 10),
               Expanded(
+                flex: 3,
                 child: Bi(
                   en,
                   hi,
@@ -107,7 +108,11 @@ class ScreenHeader extends StatelessWidget {
                   subStyle: const TextStyle(fontSize: 13, color: K.muted),
                 ),
               ),
-              ?trailing,
+              // Flexible so a narrow window wraps the text instead of overflowing.
+              if (trailing != null)
+                Flexible(
+                  child: Align(alignment: Alignment.centerRight, child: trailing),
+                ),
             ],
           ),
           if (below != null) ...[const SizedBox(height: 12), below!],
