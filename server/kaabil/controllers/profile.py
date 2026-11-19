@@ -1,24 +1,32 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path, status
+from fastapi import APIRouter, Path, Query, status
 
 from kaabil.controllers.deps import Profiles, Student
 from kaabil.core.http import AUTH, ERRORS, not_built, roles
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
+from kaabil.shared.common import Lang
 from kaabil.shared.domain import Studies
+
+CardLang = Annotated[
+    Lang, Query(description="Language for the Kaabil Card's words (hi or mr are translated once, then saved)")
+]
 
 router = APIRouter(tags=["profile"], responses=ERRORS)
 
 
 @router.get("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
-async def get_profile(me: Student, profiles: Profiles) -> ProfileOut:
-    return await profiles.get(me.id)
+async def get_profile(me: Student, profiles: Profiles, lang: CardLang = "en") -> ProfileOut:
+    """The saved profile. The five fields and studies stay in English; the card is in `lang`."""
+    return await profiles.get(me.id, lang)
 
 
 @router.patch("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
-async def edit_profile(body: ProfileUpdate, me: Student, profiles: Profiles) -> ProfileOut:
+async def edit_profile(
+    body: ProfileUpdate, me: Student, profiles: Profiles, lang: CardLang = "en"
+) -> ProfileOut:
     """Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again."""
-    return await profiles.edit(me.id, body)
+    return await profiles.edit(me.id, body, lang)
 
 
 @router.delete("/profile/me", status_code=status.HTTP_204_NO_CONTENT, openapi_extra=roles("student"))
@@ -28,10 +36,10 @@ async def delete_profile(me: Student, profiles: Profiles) -> None:
 
 
 @router.put("/profile/me/studies", response_model=ProfileOut, openapi_extra=roles("student"))
-async def edit_studies(body: Studies, me: Student, profiles: Profiles) -> ProfileOut:
+async def edit_studies(body: Studies, me: Student, profiles: Profiles, lang: CardLang = "en") -> ProfileOut:
     """Replace class or course and place (asked first in Know me). Send every value; null clears it.
     They show on the Kaabil Card, so the card waits for the teacher again."""
-    return await profiles.edit_studies(me.id, body)
+    return await profiles.edit_studies(me.id, body, lang)
 
 
 @router.post(
@@ -44,7 +52,8 @@ def confirm_facts(body: FactsConfirm) -> ProfileOut:
 
 @router.get("/cards/{share_code}", response_model=PublicCardOut, openapi_extra=roles("public"))
 async def public_card(
-    share_code: Annotated[str, Path(pattern=r"^[A-Z0-9]{8}$")], profiles: Profiles
+    share_code: Annotated[str, Path(pattern=r"^[A-Z0-9]{8}$")], profiles: Profiles, lang: CardLang = "en"
 ) -> PublicCardOut:
-    """A shared Kaabil Card. Visible as soon as it is made; `card.verified` shows the teacher's check."""
-    return await profiles.public_card(share_code)
+    """A shared Kaabil Card, in English unless `lang` asks for Hindi or Marathi.
+    Visible as soon as it is made; `card.verified` shows the teacher's check."""
+    return await profiles.public_card(share_code, lang)

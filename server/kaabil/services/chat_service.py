@@ -33,6 +33,7 @@ from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
+from kaabil.services.card_text import CardTranslator
 from kaabil.services.profile_service import card_from
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
@@ -91,6 +92,12 @@ class ChatService:
         self._api = api
         self._settings = settings
         self._voice = voice
+        self._cards = CardTranslator(voice, profiles)
+
+    @property
+    def voice(self) -> VoiceService | None:
+        """Sarvam voice, shared with the profile endpoints for translating the Kaabil Card."""
+        return self._voice
 
     @staticmethod
     def _validate(form: ChatTurnForm, audio: bytes | None) -> None:
@@ -329,7 +336,8 @@ class ChatService:
             else:
                 profile = await self._profiles.get(user.id)
             if profile is not None and profile.card is not None:
-                cards.append(ProfileCardOut(card=profile.card))
+                card = await self._cards.card(profile, state.lang)
+                cards.append(ProfileCardOut(card=card or profile.card))
             if state.save_profile and profile is not None:
                 await self._notify(user, state, "profile_to_verify", profile.id)
         if state.alert_teacher:

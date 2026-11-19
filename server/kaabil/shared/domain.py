@@ -14,6 +14,7 @@ from kaabil.shared.common import (
     Amount,
     Clause,
     EligibilityStatus,
+    Lang,
     Model,
     OfficialUrl,
     Probability,
@@ -54,6 +55,9 @@ class KaabilCard(Model):
     """
 
     first_name: str = Field(max_length=60)
+    lang: Lang = Field(
+        "en", description="Language of the card's text; saved in English, translated when shown"
+    )
     studies: str | None = Field(None, max_length=120, examples=["B.Com, year 2"])
     place: str | None = Field(None, max_length=130, examples=["Satara, Maharashtra"])
     strengths: list[Tag] = Field(max_length=6)
@@ -67,6 +71,22 @@ class KaabilCard(Model):
         pattern=r"^[A-Z0-9]{8}$",
         description="Code for the public card link; made when the profile is first saved, then kept",
     )
+
+
+class CardText(Model):
+    """The card's words in one language, saved so each language is translated only once.
+
+    `source` is a fingerprint of the English words; when the card changes, it no longer matches and
+    the card is translated again.
+    """
+
+    source: str = Field(max_length=64)
+    studies: str | None = Field(None, max_length=300)
+    place: str | None = Field(None, max_length=300)
+    strengths: list[str] = Field(default_factory=list, max_length=6)
+    interests: list[str] = Field(default_factory=list, max_length=6)
+    goals: list[str] = Field(default_factory=list, max_length=3)
+    proud_moment: str | None = Field(None, max_length=1500)
 
 
 # ---------------------------------------------------------------- facts (eligibility and careers)

@@ -897,7 +897,32 @@
           "profile"
         ],
         "summary": "Get Profile",
+        "description": "The saved profile. The five fields and studies stay in English; the card is in `lang`.",
         "operationId": "get_profile_profile_me_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -983,11 +1008,136 @@
             }
           }
         },
+        "x-roles": [
+          "student"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Edit Profile",
+        "description": "Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again.",
+        "operationId": "edit_profile_profile_me_patch",
         "security": [
           {
             "HTTPBearer": []
           }
         ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
         "x-roles": [
           "student"
         ]
@@ -999,6 +1149,11 @@
         "summary": "Delete Profile",
         "description": "Delete the profile, the Kaabil Card (its link stops working) and the conversations behind them.",
         "operationId": "delete_profile_profile_me_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -1077,122 +1232,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "x-roles": [
-          "student"
-        ]
-      },
-      "patch": {
-        "tags": [
-          "profile"
-        ],
-        "summary": "Edit Profile",
-        "description": "Edit the five profile fields. The card is rebuilt (same share code) and waits for the teacher again.",
-        "operationId": "edit_profile_profile_me_patch",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfileOut"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Your role may not call this",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Record or conversation not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicting message, busy or closed conversation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Request did not match the schema"
-          },
-          "503": {
-            "description": "An external service is unavailable or unconfigured",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "Chat turn timed out; retry with the same message_id",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Defined but not built yet",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -1206,15 +1245,39 @@
         "summary": "Edit Studies",
         "description": "Replace class or course and place (asked first in Know me). Send every value; null clears it.\nThey show on the Kaabil Card, so the card waits for the teacher again.",
         "operationId": "edit_studies_profile_me_studies_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Studies"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1301,11 +1364,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -1430,7 +1488,7 @@
           "profile"
         ],
         "summary": "Public Card",
-        "description": "A shared Kaabil Card. Visible as soon as it is made; `card.verified` shows the teacher's check.",
+        "description": "A shared Kaabil Card, in English unless `lang` asks for Hindi or Marathi.\nVisible as soon as it is made; `card.verified` shows the teacher's check.",
         "operationId": "public_card_cards__share_code__get",
         "parameters": [
           {
@@ -1442,6 +1500,23 @@
               "pattern": "^[A-Z0-9]{8}$",
               "title": "Share Code"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)"
           }
         ],
         "responses": {
@@ -2729,6 +2804,17 @@
             "type": "string",
             "maxLength": 60,
             "title": "First Name"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang",
+            "description": "Language of the card's text; saved in English, translated when shown",
+            "default": "en"
           },
           "studies": {
             "anyOf": [

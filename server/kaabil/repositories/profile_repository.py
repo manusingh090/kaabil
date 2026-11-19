@@ -9,8 +9,8 @@ from pymongo import ReturnDocument
 
 from kaabil.models import Profile
 from kaabil.repositories.mongo import Db, new_id
-from kaabil.shared.common import utcnow
-from kaabil.shared.domain import Fact, KaabilCard, ProfileFields, Studies, merge_study_facts
+from kaabil.shared.common import Lang, utcnow
+from kaabil.shared.domain import CardText, Fact, KaabilCard, ProfileFields, Studies, merge_study_facts
 
 SHARE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read aloud
 
@@ -115,6 +115,12 @@ class ProfileRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Profile.model_validate(raw) if raw else None
+
+    async def save_card_text(self, student_id: str, lang: Lang, text: CardText) -> None:
+        """Keep the card's words in [lang] so it is translated only once (until the card changes)."""
+        await self._profiles.update_one(
+            {"student_id": student_id}, {"$set": {f"card_text.{lang}": text.model_dump(mode="json")}}
+        )
 
     async def delete(self, student_id: str) -> bool:
         result = await self._profiles.delete_one({"student_id": student_id})
