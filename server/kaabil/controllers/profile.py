@@ -5,6 +5,7 @@ from fastapi import APIRouter, Path, status
 from kaabil.controllers.deps import Profiles, Student
 from kaabil.core.http import AUTH, ERRORS, not_built, roles
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
+from kaabil.shared.domain import Studies
 
 router = APIRouter(tags=["profile"], responses=ERRORS)
 
@@ -24,6 +25,13 @@ async def edit_profile(body: ProfileUpdate, me: Student, profiles: Profiles) -> 
 async def delete_profile(me: Student, profiles: Profiles) -> None:
     """Delete the profile, the Kaabil Card (its link stops working) and the conversations behind them."""
     await profiles.delete(me.id)
+
+
+@router.put("/profile/me/studies", response_model=ProfileOut, openapi_extra=roles("student"))
+async def edit_studies(body: Studies, me: Student, profiles: Profiles) -> ProfileOut:
+    """Replace class or course and place (asked first in Know me). Send every value; null clears it.
+    They show on the Kaabil Card, so the card waits for the teacher again."""
+    return await profiles.edit_studies(me.id, body)
 
 
 @router.post(

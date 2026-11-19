@@ -99,10 +99,53 @@ class ProfileFields {
       };
 }
 
+/// Class or course and place. Asked first in "Know me", editable on the profile.
+/// [courseLevel] is school, iti, diploma, ug (graduation) or pg (post-graduation).
+class Studies {
+  const Studies({this.courseLevel, this.classLevel, this.courseName, this.yearOfStudy, this.district, this.state});
+
+  factory Studies.fromJson(Json j) => Studies(
+        courseLevel: j['course_level'] as String?,
+        classLevel: j['class_level'] as int?,
+        courseName: j['course_name'] as String?,
+        yearOfStudy: j['year_of_study'] as int?,
+        district: j['district'] as String?,
+        state: j['state'] as String?,
+      );
+
+  static const levels = ['school', 'iti', 'diploma', 'ug', 'pg'];
+
+  final String? courseLevel;
+  final int? classLevel;
+  final String? courseName;
+  final int? yearOfStudy;
+  final String? district;
+  final String? state;
+
+  bool get isEmpty => [courseLevel, classLevel, courseName, yearOfStudy, district, state].every((v) => v == null);
+
+  static String? _text(String? v) => (v?.trim().isEmpty ?? true) ? null : v!.trim();
+
+  /// School keeps the class only; a course keeps its name and year.
+  Json toJson() {
+    final school = courseLevel == 'school';
+    return {
+      'course_level': courseLevel,
+      'class_level': school ? classLevel : null,
+      'course_name': school ? null : _text(courseName),
+      'year_of_study': school ? null : yearOfStudy,
+      'district': _text(district),
+      'state': _text(state),
+    };
+  }
+}
+
 /// The shareable Kaabil Card. [verified] is false until the student's teacher checks it.
 class KaabilCardData {
   KaabilCardData({
     required this.firstName,
+    this.studies,
+    this.place,
     required this.strengths,
     required this.interests,
     required this.goals,
@@ -114,6 +157,8 @@ class KaabilCardData {
 
   factory KaabilCardData.fromJson(Json j) => KaabilCardData(
         firstName: (j['first_name'] as String?) ?? '',
+        studies: j['studies'] as String?,
+        place: j['place'] as String?,
         strengths: _strings(j['strengths']),
         interests: _strings(j['interests']),
         goals: _strings(j['goals']),
@@ -124,6 +169,12 @@ class KaabilCardData {
       );
 
   final String firstName;
+
+  /// "B.Com, year 2" or "Class 10", in English.
+  final String? studies;
+
+  /// "Satara, Maharashtra".
+  final String? place;
   final List<String> strengths;
   final List<String> interests;
   final List<String> goals;
@@ -138,6 +189,7 @@ class ProfileData {
   ProfileData({
     required this.studentId,
     required this.fields,
+    this.studies = const Studies(),
     required this.status,
     this.card,
     this.teacherNote,
@@ -147,6 +199,7 @@ class ProfileData {
   factory ProfileData.fromJson(Json j) => ProfileData(
         studentId: j['student_id'] as String,
         fields: ProfileFields.fromJson((j['fields'] as Json?) ?? const {}),
+        studies: j['studies'] is Json ? Studies.fromJson(j['studies'] as Json) : const Studies(),
         status: (j['status'] as String?) ?? 'draft',
         card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
         teacherNote: j['teacher_note'] as String?,
@@ -155,6 +208,7 @@ class ProfileData {
 
   final String studentId;
   final ProfileFields fields;
+  final Studies studies;
   final String status;
   final KaabilCardData? card;
   final String? teacherNote;

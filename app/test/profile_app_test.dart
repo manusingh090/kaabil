@@ -11,6 +11,7 @@ import 'package:kaabil_app/profile/ui.dart';
 import 'package:kaabil_app/profile/app.dart';
 import 'package:kaabil_app/profile/reply_player.dart';
 import 'package:kaabil_app/profile/screens/know_me_screen.dart';
+import 'package:kaabil_app/profile/screens/profile_screen.dart';
 import 'package:kaabil_app/profile/state.dart';
 import 'package:kaabil_core/kaabil_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,28 +53,38 @@ class _SilentPlayer implements ReplyPlayer {
   Future<void> dispose() async {}
 }
 
+/// The saved profile as the server returns it, with whatever studies were last sent.
+extension on _FakeServer {
+  http.Response _profile() => _json({
+    'student_id': _user['id'],
+    'fields': {
+      'skills': ['phone repair'],
+    },
+    'facts': [],
+    'studies': studies,
+    'status': 'waiting_teacher',
+    'card': {..._card, if (studies['class_level'] != null) 'studies': 'Class ${studies['class_level']}'},
+  });
+}
+
 /// A fake server: login, profile (404 until saved) and a three-step interview.
 class _FakeServer {
   final requests = <String>[];
   bool saved = false;
   int turns = 0;
+  Map<String, dynamic> studies = {};
 
   Future<http.Response> handle(http.Request req) async {
     requests.add('${req.method} ${req.url.path}');
     switch (req.url.path) {
       case '/auth/verify':
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user, 'is_new': true});
+      case '/profile/me/studies':
+        studies = (jsonDecode(req.body) as Map).cast<String, dynamic>();
+        return _profile();
       case '/profile/me':
         return saved
-            ? _json({
-                'student_id': _user['id'],
-                'fields': {
-                  'skills': ['phone repair'],
-                },
-                'facts': [],
-                'status': 'waiting_teacher',
-                'card': _card,
-              })
+            ? _profile()
             : _json({
                 'error': {'code': 'profile_not_found', 'message': 'Finish and confirm your profile first'},
               }, 404);
@@ -226,5 +237,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('progress-text')), findsOneWidget);
+  });
+
+  testWidgets('My studies: add class and place from the profile', (tester) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = _FakeServer()..saved = true;
+    final state = await _state(server);
+    await state.login('+919800000001');
+    await tester.pumpWidget(
+      ProfileScope(
+        state: state,
+        child: MaterialApp(theme: profileTheme(), home: const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Not added yet'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('edit-studies')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('level-school')));
+    await tester.pump();
+    expect(find.byKey(const Key('course-name')), findsNothing, reason: 'school asks for the class, not a course');
+    await tester.tap(find.byKey(const Key('class-10')));
+    await tester.enterText(find.byKey(const Key('district')), 'Satara');
+    await tester.enterText(find.byKey(const Key('state')), 'Maharashtra');
+    await tester.ensureVisible(find.byKey(const Key('save-studies')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save-studies')));
+    await tester.pumpAndSettle();
+
+    expect(server.requests, contains('PUT /profile/me/studies'));
+    expect(server.studies, {
+      'course_level': 'school',
+      'class_level': 10,
+      'course_name': null,
+      'year_of_study': null,
+      'district': 'Satara',
+      'state': 'Maharashtra',
+    });
+    expect(find.text('Class 10'), findsOneWidget);
+    expect(find.text('Satara, Maharashtra'), findsOneWidget);
+    expect(state.profile?.card?.studies, 'Class 10');
   });
 }

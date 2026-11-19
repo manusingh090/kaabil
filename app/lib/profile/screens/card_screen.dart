@@ -156,6 +156,15 @@ class _BlueCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(name, style: K.display(26, color: K.surface, height: 1.1)),
+                          if (card.studies != null || card.place != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                [card.studies, card.place].whereType<String>().join(' · '),
+                                key: const Key('card-studies'),
+                                style: const TextStyle(fontSize: 13, color: K.nightLine),
+                              ),
+                            ),
                           const SizedBox(height: 6),
                           StatusBadge(verified: card.verified),
                         ],

@@ -8,9 +8,10 @@ The app for what the new backend supports today: log in, "Know me", the saved pr
 |---|---|---|---|
 | Login | `lib/profile/screens/login_screen.dart` | Pick हिंदी / मराठी / English, phone, code `1234` (prototype) | `POST /auth/verify` |
 | Home | `home_screen.dart` | Greeting, language switch, a blue card with the main action ("Know me", then the Kaabil Card with its teacher status), tiles for Know me / My profile, Plan my path and Find money (both "Soon") | `GET /profile/me` |
-| Know me | `know_me_screen.dart` | A chat: Kaabil's questions with "Listen again", the student's answers, progress, big mic or "Type instead", Yes / Change at the read-back, then the card. A failed send keeps the answer and retries with the same message id | `POST /chat/turn` |
-| My profile | `profile_screen.dart` | Teacher status, the five fields; edit; delete with a warning | `PATCH`, `DELETE /profile/me` |
-| Kaabil Card | `card_screen.dart` | Blue card: strengths, interests, goals, proud moment, teacher status, QR with the Kaabil ID; copy the share link | `GET /cards/{code}` link |
+| Know me | `know_me_screen.dart` | Starts with what and where the student studies (not counted in the 5). A chat: Kaabil's questions with "Listen again", the student's answers, progress, big mic or "Type instead", Yes / Change at the read-back, then the card. A failed send keeps the answer and retries with the same message id | `POST /chat/turn` |
+| My profile | `profile_screen.dart` | Teacher status, My studies (class or course and place), the five fields; edit; delete with a warning | `PATCH`, `DELETE /profile/me` |
+| My studies | `studies_screen.dart` | Level (school, ITI, diploma, graduation, post-graduation), class or course and year, district, state | `PUT /profile/me/studies` |
+| Kaabil Card | `card_screen.dart` | Blue card: class or course and place under the name, strengths, interests, goals, proud moment, teacher status, QR with the Kaabil ID; copy the share link | `GET /cards/{code}` link |
 
 The look follows the team's "Kaabil UI Concepts" design (Home, Kahani and Kaabil Card boards): cream background, blue and saffron, labels in the student's language with English underneath. Shared pieces are in `lib/profile/ui.dart`; colours and fonts come from `lib/app/theme.dart`. Screen names follow `docs/KAABIL.md` (Know me, Plan my path, Find money), not the design's older names.
 

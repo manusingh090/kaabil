@@ -10,7 +10,7 @@ from pymongo import ReturnDocument
 from kaabil.models import Profile
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.shared.common import utcnow
-from kaabil.shared.domain import KaabilCard, ProfileFields
+from kaabil.shared.domain import Fact, KaabilCard, ProfileFields, Studies, merge_study_facts
 
 SHARE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read aloud
 
@@ -32,7 +32,12 @@ class ProfileRepository:
         return Profile.model_validate(raw) if raw else None
 
     async def confirm(
-        self, student_id: str, fields: ProfileFields, card: KaabilCard, message_id: str
+        self,
+        student_id: str,
+        fields: ProfileFields,
+        card: KaabilCard,
+        message_id: str,
+        studies: Studies | None = None,
     ) -> Profile:
         previous = await self.get(student_id)
         if previous is not None and previous.last_message_id == message_id:
@@ -42,6 +47,9 @@ class ProfileRepository:
         card = card.model_copy(
             update={"share_code": code or new_share_code(), "verified": False, "verified_on": None}
         )
+        facts = previous.facts if previous else []
+        if studies is not None and not studies.is_empty():
+            facts = merge_study_facts(facts, studies)
         now = utcnow()
         same_message = {"$eq": ["$last_message_id", {"$literal": message_id}]}
         changes: dict[str, Any] = {
@@ -50,7 +58,7 @@ class ProfileRepository:
             "created_at": {"$ifNull": ["$created_at", now]},
             "updated_at": now,
             "fields": {"$literal": fields.model_dump(mode="json")},
-            "facts": {"$ifNull": ["$facts", []]},
+            "facts": {"$literal": [f.model_dump(mode="json") for f in facts]},
             "status": "waiting_teacher",
             "card": {"$literal": card.model_dump(mode="json")},
             "verified_by": None,
@@ -71,14 +79,23 @@ class ProfileRepository:
         )
         return Profile.model_validate(raw)
 
-    async def edit(self, student_id: str, fields: ProfileFields, card: KaabilCard) -> Profile | None:
-        """Student edit: new fields and card (same share code), back to waiting for the teacher."""
+    async def edit(
+        self,
+        student_id: str,
+        fields: ProfileFields,
+        card: KaabilCard,
+        facts: list[Fact] | None = None,
+    ) -> Profile | None:
+        """Student edit: new fields (and facts, if given) and card (same share code), back to the teacher."""
+        changes: dict[str, Any] = {"fields": {"$literal": fields.model_dump(mode="json")}}
+        if facts is not None:
+            changes["facts"] = {"$literal": [f.model_dump(mode="json") for f in facts]}
         raw = await self._profiles.find_one_and_update(
             {"student_id": student_id},
             [
                 {
                     "$set": {
-                        "fields": {"$literal": fields.model_dump(mode="json")},
+                        **changes,
                         "card": {
                             "$mergeObjects": [
                                 {"$literal": card.model_dump(mode="json")},

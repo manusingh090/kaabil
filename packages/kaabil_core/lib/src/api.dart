@@ -392,6 +392,10 @@ class KaabilApi {
   Future<ProfileData> editProfile(ProfileFields fields) async =>
       ProfileData.fromJson((await _send('PATCH', '/profile/me', body: {'fields': fields.toJson()})) as Json);
 
+  /// Replace class or course and place (every value; null clears one). The card waits for the teacher again.
+  Future<ProfileData> editStudies(Studies studies) async =>
+      ProfileData.fromJson((await _send('PUT', '/profile/me/studies', body: studies.toJson())) as Json);
+
   /// Delete the profile, the card and the conversations behind them. The account stays.
   Future<void> deleteProfile() async => _send('DELETE', '/profile/me');
 

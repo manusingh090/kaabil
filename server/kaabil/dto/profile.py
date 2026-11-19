@@ -7,13 +7,14 @@ from datetime import datetime
 from pydantic import Field
 
 from kaabil.shared.common import Model, ObjectIdStr
-from kaabil.shared.domain import Fact, FactKey, FactValue, KaabilCard, ProfileFields, ProfileStatus
+from kaabil.shared.domain import Fact, FactKey, FactValue, KaabilCard, ProfileFields, ProfileStatus, Studies
 
 
 class ProfileOut(Model):
     student_id: ObjectIdStr
     fields: ProfileFields
     facts: list[Fact]
+    studies: Studies = Field(description="Class or course and place, read from the confirmed facts")
     status: ProfileStatus
     card: KaabilCard | None
     teacher_note: str | None = None

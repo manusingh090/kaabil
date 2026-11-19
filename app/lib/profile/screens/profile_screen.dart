@@ -6,6 +6,7 @@ import 'package:kaabil_core/kaabil_core.dart';
 import '../../app/theme.dart';
 import '../app.dart';
 import '../ui.dart';
+import 'studies_screen.dart';
 
 /// The student's own profile: see it, change it, or delete it (with the card and the conversations).
 class ProfileScreen extends StatefulWidget {
@@ -91,6 +92,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (yes == true) await _run(app.deleteProfile, closeAfter: true);
   }
 
+  void _openStudies() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => StudiesScreen(initial: context.profileState.profile?.studies ?? const Studies()),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
@@ -123,6 +130,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           alignment: Alignment.centerLeft,
                           child: StatusBadge(verified: profile.verified),
                         ),
+                        const SizedBox(height: 12),
+                        _StudiesCard(studies: profile.studies, onEdit: _busy ? null : _openStudies),
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
@@ -286,4 +295,56 @@ class _Row extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Class or course and place, with a button to change them.
+class _StudiesCard extends StatelessWidget {
+  const _StudiesCard({required this.studies, required this.onEdit});
+
+  final Studies studies;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final line = studiesLine(app, studies);
+    final place = placeLine(studies);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: K.surface,
+        border: Border.all(color: K.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: K.blueTint, borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.school_outlined, color: K.blue),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  app.l('My studies', 'मेरी पढ़ाई', 'माझे शिक्षण'),
+                  style: const TextStyle(fontSize: 13, color: K.muted, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  line ?? app.l('Not added yet', 'अभी नहीं जोड़ा', 'अजून जोडले नाही'),
+                  key: const Key('studies-line'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                if (place != null) Text(place, style: const TextStyle(fontSize: 14, color: K.muted)),
+              ],
+            ),
+          ),
+          TextButton(key: const Key('edit-studies'), onPressed: onEdit, child: Text(app.l('Change', 'बदलें', 'बदला'))),
+        ],
+      ),
+    );
+  }
 }
