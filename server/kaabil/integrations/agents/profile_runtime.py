@@ -65,8 +65,14 @@ def readback(fields: ProfileFields, skipped: list[ProfileField], studies: Studie
     """Read only the actual stored facts back, without a second model inventing a summary."""
     parts: list[str] = []
     if studies is not None and (studies.label() or studies.place()):
+        # Whole plain sentences: "You study: ..." came back from translation as a question.
         where = f" in {studies.place()}" if studies.place() else ""
-        parts.append(f"You study: {studies.label() or 'a course'}{where}.")
+        if studies.class_level is not None:
+            parts.append(f"You are in class {studies.class_level}{where}.")
+        elif studies.label():
+            parts.append(f"You are studying {studies.label()}{where}.")
+        else:
+            parts.append(f"You study{where}.")
     if fields.daily_life:
         parts.append(f"Your daily life: {fields.daily_life}.")
     for label, values in (

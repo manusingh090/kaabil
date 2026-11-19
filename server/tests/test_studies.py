@@ -101,7 +101,7 @@ def test_studies_come_first_and_do_not_count_as_a_question() -> None:
         await turn(graph, "message-0004", message=GOAL)
         readback = await turn(graph, "message-0005", message=PROUD)
         assert readback.stage == "readback" and readback.profile.asked == 3
-        assert readback.reply.startswith("You study: B.Com, year 2 in Satara, Maharashtra.")
+        assert readback.reply.startswith("You are studying B.Com, year 2 in Satara, Maharashtra.")
         assert [call["schema"] for call in api.model_calls][:1] == ["StudiesOut"]
 
     asyncio.run(work())
