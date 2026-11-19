@@ -146,6 +146,7 @@ class _Server {
           'workflow': 'career',
         };
         if (body.contains('agree')) {
+          await Future<void>.delayed(const Duration(milliseconds: 100)); // making a plan takes a while
           planned = true;
           return _json({
             ...base,
@@ -214,6 +215,9 @@ void main() {
     expect(find.byKey(const Key('agree')), findsOneWidget, reason: 'the read-back asks Yes / Change');
 
     await tester.tap(find.byKey(const Key('agree')));
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(find.byKey(const Key('making-plan')), findsOneWidget, reason: 'the plan wait says what is happening');
+    expect(find.textContaining('about 20 seconds'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(state.careerPlan?.cards.length, 2);
     await tester.tap(find.byKey(const Key('see-paths')));

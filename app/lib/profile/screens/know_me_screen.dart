@@ -154,6 +154,10 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
     if (mounted && _audioBlocked == ok) setState(() => _audioBlocked = !ok);
   }
 
+  /// Plan my path is choosing and explaining paths (the longest wait in the app), not just listening.
+  bool get _makingPlan =>
+      widget.workflow == 'career' && (_pending?.action == 'agree' || _turn?.stage == 'career_results');
+
   /// What the student said in the message still being sent (or waiting for "Try again"), shown faded.
   String? _waitingAnswer(ProfileState app) {
     final p = _pending;
@@ -265,7 +269,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
                         Opacity(opacity: .6, child: _StudentBubble(text: said)),
                         const SizedBox(height: 14),
                       ],
-                      if (_busy) const _Thinking(),
+                      if (_busy) _Thinking(makingPlan: _makingPlan),
                     ],
                   ),
                 ),
@@ -566,19 +570,32 @@ class _Summary extends StatelessWidget {
 }
 
 class _Thinking extends StatelessWidget {
-  const _Thinking();
+  const _Thinking({this.makingPlan = false});
+
+  /// Plan my path's longer wait: say what is happening and about how long it takes.
+  final bool makingPlan;
 
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
+    final text = makingPlan
+        ? app.l(
+            'Choosing paths for you and explaining each one. This takes about 20 seconds.',
+            'आपके लिए रास्ते चुने जा रहे हैं और हर एक समझाया जा रहा है। लगभग 20 सेकंड लगेंगे।',
+            'तुमच्यासाठी मार्ग निवडले जात आहेत आणि प्रत्येक समजावला जात आहे. सुमारे 20 सेकंद लागतील.',
+          )
+        : app.l('Kaabil is listening...', 'काबिल सुन रहा है...', 'काबिल ऐकत आहे...');
     return Row(
+      key: Key(makingPlan ? 'making-plan' : 'thinking'),
       children: [
         const SizedBox(width: 50),
         const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),
         const SizedBox(width: 10),
-        Text(
-          app.l('Kaabil is listening...', 'काबिल सुन रहा है...', 'काबिल ऐकत आहे...'),
-          style: const TextStyle(color: K.muted),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(color: makingPlan ? K.ink : K.muted, fontSize: makingPlan ? 15 : 14),
+          ),
         ),
       ],
     );
