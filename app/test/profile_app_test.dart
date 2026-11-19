@@ -206,4 +206,25 @@ void main() {
     expect(find.text('Kaabil ID K7Q2M9XA'), findsOneWidget);
     expect(find.text('phone repair'), findsOneWidget);
   });
+
+  testWidgets('Know me fits a narrow window', (tester) async {
+    tester.view.physicalSize = const Size(150, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await _state(_FakeServer());
+    await state.setLang('hi');
+    await state.login('+919800000001');
+    await tester.pumpWidget(
+      ProfileScope(
+        state: state,
+        child: MaterialApp(
+          theme: profileTheme(),
+          home: KnowMeScreen(player: _SilentPlayer()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('progress-text')), findsOneWidget);
+  });
 }
