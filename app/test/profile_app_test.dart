@@ -63,7 +63,12 @@ extension on _FakeServer {
     'facts': [],
     'studies': studies,
     'status': 'waiting_teacher',
-    'card': {..._card, if (studies['class_level'] != null) 'studies': 'Class ${studies['class_level']}'},
+    'card': {
+      ..._card,
+      'lang': cardLang,
+      if (cardLang == 'hi') 'strengths': ['फ़ोन ठीक करना'],
+      if (studies['class_level'] != null) 'studies': 'Class ${studies['class_level']}',
+    },
   });
 }
 
@@ -73,9 +78,11 @@ class _FakeServer {
   bool saved = false;
   int turns = 0;
   Map<String, dynamic> studies = {};
+  String cardLang = 'en';
 
   Future<http.Response> handle(http.Request req) async {
     requests.add('${req.method} ${req.url.path}');
+    if (req.url.queryParameters['lang'] case final lang?) cardLang = lang;
     switch (req.url.path) {
       case '/auth/verify':
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user, 'is_new': true});
@@ -280,5 +287,22 @@ void main() {
     expect(find.text('Class 10'), findsOneWidget);
     expect(find.text('Satara, Maharashtra'), findsOneWidget);
     expect(state.profile?.card?.studies, 'Class 10');
+  });
+
+  testWidgets('the card follows the chosen language', (tester) async {
+    final server = _FakeServer()..saved = true;
+    final state = await _state(server);
+    await state.login('+919800000001');
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('my-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('phone repair'), findsOneWidget);
+
+    await state.setLang('hi');
+    await tester.pumpAndSettle();
+    expect(server.cardLang, 'hi', reason: 'the profile is fetched again with ?lang=hi');
+    expect(find.text('फ़ोन ठीक करना'), findsOneWidget);
+    expect(find.text('phone repair'), findsNothing);
   });
 }

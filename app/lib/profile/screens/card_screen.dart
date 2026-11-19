@@ -19,6 +19,8 @@ class CardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
+    // The student's own saved card follows the chosen language; [this.card] until it is loaded.
+    final card = app.profile?.card ?? this.card;
     final link = card.shareCode == null ? null : app.api.cardLink(card.shareCode!).toString();
     return Scaffold(
       body: SafeArea(

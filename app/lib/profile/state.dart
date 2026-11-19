@@ -45,6 +45,14 @@ class ProfileState extends ChangeNotifier {
     lang = value;
     await _prefs.setString(_kLang, value);
     notifyListeners();
+    // The Kaabil Card's words come in the chosen language.
+    if (signedIn && profile != null) {
+      try {
+        await refreshProfile();
+      } on ApiException {
+        // Keep the card in its current language; it is fetched again next time.
+      }
+    }
   }
 
   /// Check a token saved from an earlier session; forget it if the server no longer accepts it.
@@ -84,17 +92,17 @@ class ProfileState extends ChangeNotifier {
   }
 
   Future<void> refreshProfile() async {
-    profile = await api.getProfile();
+    profile = await api.getProfile(lang: lang);
     notifyListeners();
   }
 
   Future<void> saveProfile(ProfileFields fields) async {
-    profile = await api.editProfile(fields);
+    profile = await api.editProfile(fields, lang: lang);
     notifyListeners();
   }
 
   Future<void> saveStudies(Studies studies) async {
-    profile = await api.editStudies(studies);
+    profile = await api.editStudies(studies, lang: lang);
     notifyListeners();
   }
 

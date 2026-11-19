@@ -171,6 +171,23 @@ void main() {
     expect((profile.card!.studies, profile.card!.place), ('Class 10', 'Satara'));
   });
 
+  test('the card language is asked for as ?lang=', () async {
+    final urls = <Uri>[];
+    final api = KaabilApi(
+      baseUrl: 'http://srv',
+      token: 'T',
+      client: MockClient((req) async {
+        urls.add(req.url);
+        return _json({'card': {..._card, 'lang': 'hi', 'strengths': ['फ़ोन ठीक करना']}});
+      }),
+    );
+    final card = await api.getCard('K7Q2M9XA', lang: 'hi');
+    expect(card.lang, 'hi');
+    expect(card.strengths, ['फ़ोन ठीक करना']);
+    await api.getCard('K7Q2M9XA');
+    expect(urls.map((u) => u.query), ['lang=hi', '']);
+  });
+
   test('public card and share link', () async {
     final api = KaabilApi(
         baseUrl: 'http://srv/',
