@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 from pydantic import ValidationError
@@ -33,10 +33,23 @@ class OpenRouterRefusal(OpenRouterError):
         super().__init__("The model declined this request", retryable=False)
 
 
+AgentRole = Literal["profile", "career"]
+"""Which model list a structured call uses: Know me's (and translation's), or Plan my path's."""
+DEFAULT_MAX_TOKENS = 2500
+
+
 class AgentApi(Protocol):
     async def decide(self, state: str, questions: dict[str, dict[str, Any]]) -> dict[str, Any]: ...
 
-    async def structured[T: Model](self, system: str, context: str, schema: type[T]) -> T: ...
+    async def structured[T: Model](
+        self,
+        system: str,
+        context: str,
+        schema: type[T],
+        *,
+        role: AgentRole = "profile",
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+    ) -> T: ...
 
     async def aclose(self) -> None: ...
 
@@ -69,6 +82,7 @@ class OpenRouterClient:
         decider_model: str,
         profile_model: str,
         fallback_model: str | None = None,
+        career_model: str | None = None,
         base_url: str = "https://openrouter.ai",
         timeout_s: float = 30.0,
         max_retries: int = 1,
@@ -78,6 +92,10 @@ class OpenRouterClient:
             raise ValueError("Set OPENROUTER_API_KEY")
         self.decider_model = decider_model
         self.models = tuple(dict.fromkeys(m for m in (profile_model, fallback_model) if m))
+        self.role_models: dict[AgentRole, tuple[str, ...]] = {
+            "profile": self.models,
+            "career": tuple(dict.fromkeys(m for m in (career_model or profile_model, fallback_model) if m)),
+        }
         self._max_retries = max_retries
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
@@ -121,9 +139,17 @@ class OpenRouterClient:
             "/api/alpha/decisions", {"model": self.decider_model, "state": state, "questions": questions}
         )
 
-    async def structured[T: Model](self, system: str, context: str, schema: type[T]) -> T:
+    async def structured[T: Model](
+        self,
+        system: str,
+        context: str,
+        schema: type[T],
+        *,
+        role: AgentRole = "profile",
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+    ) -> T:
         last_error: OpenRouterError | None = None
-        for model in self.models:
+        for model in self.role_models[role]:
             # Nemotron's optional reasoning can consume the budget before emitting profile JSON.
             # Non-reasoning models reject this parameter with require_parameters=True.
             model_parameters = (
@@ -148,7 +174,7 @@ class OpenRouterClient:
                         },
                         "provider": {"require_parameters": True},
                         "temperature": 0.2,
-                        "max_tokens": 2500,
+                        "max_tokens": max_tokens,
                         "stream": False,
                         **model_parameters,
                     },

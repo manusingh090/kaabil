@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query, status
 
 from kaabil.controllers.deps import Profiles, Student
-from kaabil.core.http import AUTH, ERRORS, not_built, roles
+from kaabil.core.http import ERRORS, roles
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 from kaabil.shared.common import Lang
 from kaabil.shared.domain import Studies
@@ -42,12 +42,15 @@ async def edit_studies(body: Studies, me: Student, profiles: Profiles, lang: Car
     return await profiles.edit_studies(me.id, body, lang)
 
 
-@router.post(
-    "/profile/me/facts", response_model=ProfileOut, dependencies=AUTH, openapi_extra=roles("student")
-)
-def confirm_facts(body: FactsConfirm) -> ProfileOut:
-    """The student agreed at read-back; these facts become confirmed and rules may use them."""
-    not_built()
+@router.post("/profile/me/facts", response_model=ProfileOut, openapi_extra=roles("student"))
+async def confirm_facts(
+    body: FactsConfirm, me: Student, profiles: Profiles, lang: CardLang = "en"
+) -> ProfileOut:
+    """The student agreed at read-back; these facts become confirmed and rules may use them.
+
+    For now Plan my path's facts: `school_stream`, `age` and `can_relocate`. Study facts go through
+    `PUT /profile/me/studies`. Not on the Kaabil Card, so the teacher's check is kept."""
+    return await profiles.confirm_facts(me.id, body, lang)
 
 
 @router.get("/cards/{share_code}", response_model=PublicCardOut, openapi_extra=roles("public"))

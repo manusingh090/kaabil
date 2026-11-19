@@ -36,6 +36,10 @@ class OpenRouterSettings:
     decider_model: str = "~perplexity/pplx-decider-flash-latest"
     profile_model: str = "nvidia/nemotron-3.5-super-vl"
     fallback_model: str | None = "qwen/qwen3-30b-a3b-instruct-2507"
+    career_model: str | None = None
+    """Plan my path's model; None uses profile_model. The fallback model is shared."""
+    career_max_tokens: int = 4500
+    """Eight explained career cards need about 4,000 output tokens; less cuts the JSON off."""
     timeout_s: float = 30.0
     max_retries: int = 1
 
@@ -116,6 +120,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             decider_model=e.get("OPENROUTER_DECIDER_MODEL", od.decider_model),
             profile_model=e.get("OPENROUTER_PROFILE_MODEL", od.profile_model),
             fallback_model=e.get("OPENROUTER_FALLBACK_MODEL", od.fallback_model) or None,
+            career_model=e.get("OPENROUTER_CAREER_MODEL") or None,
+            career_max_tokens=int(e.get("OPENROUTER_CAREER_MAX_TOKENS", od.career_max_tokens)),
             timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
         ),

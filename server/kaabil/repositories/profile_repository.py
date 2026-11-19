@@ -116,6 +116,23 @@ class ProfileRepository:
         )
         return Profile.model_validate(raw) if raw else None
 
+    async def merge_facts(self, student_id: str, facts: list[Fact]) -> Profile | None:
+        """Confirmed facts from Plan my path or the facts endpoint: replace those keys, keep the rest.
+
+        Facts are not on the Kaabil Card, so the card and the teacher's check are left as they are.
+        """
+        current = await self.get(student_id)
+        if current is None:
+            return None
+        keys = {f.key for f in facts}
+        merged = [f for f in current.facts if f.key not in keys] + facts
+        raw = await self._profiles.find_one_and_update(
+            {"student_id": student_id},
+            {"$set": {"facts": [f.model_dump(mode="json") for f in merged], "updated_at": utcnow()}},
+            return_document=ReturnDocument.AFTER,
+        )
+        return Profile.model_validate(raw) if raw else None
+
     async def save_card_text(self, student_id: str, lang: Lang, text: CardText) -> None:
         """Keep the card's words in [lang] so it is translated only once (until the card changes)."""
         await self._profiles.update_one(

@@ -1,8 +1,11 @@
 """The student's profile and Kaabil Card: read, share, edit, delete."""
 
+from typing import get_args
+
 from kaabil.core.http import ApiError
-from kaabil.dto.profile import ProfileOut, ProfileUpdate, PublicCardOut
+from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 from kaabil.models import Profile
+from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
@@ -10,7 +13,16 @@ from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.voice_service import VoiceService
 from kaabil.shared.common import Lang
-from kaabil.shared.domain import KaabilCard, ProfileFields, Studies, merge_study_facts
+from kaabil.shared.domain import (
+    CAREER_FACTS,
+    Fact,
+    KaabilCard,
+    ProfileFields,
+    Studies,
+    merge_study_facts,
+)
+from kaabil.shared.domain import Reach as ReachValue
+from kaabil.shared.domain import SchoolStream as StreamValue
 
 
 def card_from(name: str, fields: ProfileFields, studies: Studies | None = None) -> KaabilCard:
@@ -53,8 +65,10 @@ class ProfileService:
         users: UserRepository,
         chats: ChatRepository,
         voice: VoiceService | None = None,
+        careers: CareerRepository | None = None,
     ) -> None:
         self._profiles = profiles
+        self._careers = careers
         self._users = users
         self._chats = chats
         self._cards = CardTranslator(voice, profiles)
@@ -100,7 +114,27 @@ class ProfileService:
                 409, "message_in_progress", "Wait for the current answer to finish, then try again"
             )
         await self._chats.forget_student(student_id)
+        if self._careers is not None:
+            await self._careers.delete_student(student_id)
         await self._profiles.delete(student_id)
+
+    async def confirm_facts(self, student_id: str, body: FactsConfirm, lang: Lang = "en") -> ProfileOut:
+        """Facts the student agreed to at a read-back in the app. Only Plan my path's facts for now:
+        study facts go through PUT /profile/me/studies, and Find money will confirm its own."""
+        allowed = set(CAREER_FACTS)
+        facts: list[Fact] = []
+        for item in body.facts:
+            if item.key not in allowed:
+                raise ApiError(422, "invalid_fact", f"{item.key} cannot be confirmed here")
+            if not _valid(item.key, item.value):
+                raise ApiError(422, "invalid_fact", f"{item.key} has an invalid value")
+            facts.append(Fact(key=item.key, value=item.value, said_as=item.said_as, confirmed=True))
+        if len({f.key for f in facts}) != len(facts):
+            raise ApiError(422, "invalid_fact", "Send each fact once")
+        profile = await self._profiles.merge_facts(student_id, facts)
+        if profile is None:
+            raise not_found()
+        return await self._out(profile, lang)
 
     async def public_card(self, share_code: str, lang: Lang = "en") -> PublicCardOut:
         profile = await self._profiles.by_share_code(share_code)
@@ -111,5 +145,17 @@ class ProfileService:
         return PublicCardOut(card=card)
 
 
+def _valid(key: str, value: object) -> bool:
+    if key == "age":
+        return isinstance(value, int) and not isinstance(value, bool) and 10 <= value <= 40
+    if key == "school_stream":
+        return value in get_args(StreamValue)
+    if key == "can_relocate":
+        return value in get_args(ReachValue)
+    return False
+
+
 def make_profile_service(db: Db, voice: VoiceService | None = None) -> ProfileService:
-    return ProfileService(ProfileRepository(db), UserRepository(db), ChatRepository(db), voice)
+    return ProfileService(
+        ProfileRepository(db), UserRepository(db), ChatRepository(db), voice, CareerRepository(db)
+    )
