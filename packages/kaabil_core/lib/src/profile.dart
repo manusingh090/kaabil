@@ -4,6 +4,7 @@ library;
 
 import 'dart:math';
 
+import 'career.dart';
 import 'models.dart' show Json;
 
 final _random = Random.secure();
@@ -240,6 +241,7 @@ class ChatTurn {
     this.maxQuestions,
     this.buttons = const [],
     this.cards = const [],
+    this.careerCards = const [],
     this.replayed = false,
   });
 
@@ -260,6 +262,10 @@ class ChatTurn {
         for (final c in (j['cards'] as List? ?? const []))
           if (c is Json && c['kind'] == 'profile' && c['card'] is Json) KaabilCardData.fromJson(c['card'] as Json),
       ],
+      careerCards: [
+        for (final c in (j['cards'] as List? ?? const []))
+          if (c is Json && c['kind'] == 'career' && c['card'] is Json) CareerCardData.fromJson(c['card'] as Json),
+      ],
       replayed: (j['replayed'] as bool?) ?? false,
     );
   }
@@ -275,7 +281,10 @@ class ChatTurn {
   final int? maxQuestions;
   final List<String> buttons;
   final List<KaabilCardData> cards;
+
+  /// Plan my path results (stage career_results).
+  final List<CareerCardData> careerCards;
   final bool replayed;
 
-  bool get isDone => stage == 'saved' || stage == 'alert';
+  bool get isDone => stage == 'saved' || stage == 'alert' || stage == 'career_results';
 }

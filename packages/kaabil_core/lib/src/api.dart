@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'career.dart';
 import 'models.dart';
 import 'profile.dart';
 import 'student.dart';
@@ -403,6 +404,30 @@ class KaabilApi {
   /// The public card behind a share code (no login needed).
   Future<KaabilCardData> getCard(String shareCode, {String? lang}) async =>
       KaabilCardData.fromJson((await _getObj('/cards/$shareCode', _lang(lang)))['card'] as Json);
+
+  /// The latest Plan my path result, or null before the first plan.
+  Future<CareerPlanData?> getCareerPlan() async {
+    try {
+      return CareerPlanData.fromJson(await _getObj('/careers/me'));
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// One path in full, with this student's status on every route.
+  Future<CareerPathData> getCareerPath(String careerId, {String? lang}) async =>
+      CareerPathData.fromJson(await _getObj('/careers/$careerId', _lang(lang)));
+
+  /// "I'm interested" or "this doesn't fit" (left out of the next plan). Returns the paths left out.
+  Future<List<String>> careerFeedback(String careerId, {required bool interested, String? reason}) async {
+    final body = await _send(
+      'POST',
+      '/careers/me/feedback',
+      body: {'career_id': careerId, 'verdict': interested ? 'interested' : 'not_fit', 'reason': reason},
+    );
+    return ((body as Json)['excluded'] as List? ?? const []).map((e) => '$e').toList();
+  }
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

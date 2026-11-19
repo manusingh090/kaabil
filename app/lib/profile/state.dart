@@ -33,6 +33,9 @@ class ProfileState extends ChangeNotifier {
   Me? me;
   ProfileData? profile;
 
+  /// The latest Plan my path result; null before the first plan.
+  CareerPlanData? careerPlan;
+
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
@@ -61,6 +64,7 @@ class ProfileState extends ChangeNotifier {
       try {
         me = await api.getMe();
         await refreshProfile();
+        await _loadCareerPlan();
       } on ApiException catch (e) {
         if (e.status == 401) await signOut();
       }
@@ -80,19 +84,60 @@ class ProfileState extends ChangeNotifier {
           'हे ॲप विद्यार्थ्यांसाठी आहे.'));
     }
     await refreshProfile();
+    await _loadCareerPlan();
     notifyListeners();
+  }
+
+  /// A missing plan is normal; a failed load only hides the saved plan until the next try.
+  Future<void> _loadCareerPlan() async {
+    if (profile == null) return;
+    try {
+      careerPlan = await api.getCareerPlan();
+    } on ApiException {
+      careerPlan = null;
+    }
   }
 
   Future<void> signOut() async {
     api.token = null;
     me = null;
     profile = null;
+    careerPlan = null;
     await _prefs.remove(_kToken);
     notifyListeners();
   }
 
   Future<void> refreshProfile() async {
     profile = await api.getProfile(lang: lang);
+    notifyListeners();
+  }
+
+  /// Paths the student marked "interested" in this session (the server keeps the record).
+  final interestedCareers = <String>{};
+
+  /// "I'm interested" or "Not for me". A path that does not fit leaves the plan at once and is left
+  /// out of the next plan.
+  Future<void> careerFeedback(String careerId, {required bool interested}) async {
+    final excluded = await api.careerFeedback(careerId, interested: interested);
+    final plan = careerPlan;
+    if (interested) {
+      interestedCareers.add(careerId);
+    } else {
+      interestedCareers.remove(careerId);
+      if (plan != null) {
+        careerPlan = CareerPlanData(
+          summary: plan.summary,
+          cards: plan.cards.where((c) => c.careerId != careerId).toList(),
+          ruledOut: plan.ruledOut,
+          excluded: excluded,
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshCareerPlan() async {
+    careerPlan = await api.getCareerPlan();
     notifyListeners();
   }
 
@@ -109,6 +154,7 @@ class ProfileState extends ChangeNotifier {
   Future<void> deleteProfile() async {
     await api.deleteProfile();
     profile = null;
+    careerPlan = null; // deleting the profile deletes the plan too
     notifyListeners();
   }
 }
