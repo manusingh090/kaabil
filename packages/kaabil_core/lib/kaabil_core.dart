@@ -4,6 +4,7 @@ library;
 
 export 'rules.dart';
 export 'src/api.dart';
+export 'src/career.dart';
 export 'src/format.dart';
 export 'src/models.dart';
 export 'src/profile.dart';

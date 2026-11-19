@@ -7,6 +7,7 @@ import '../app.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'card_screen.dart';
+import 'career_screens.dart';
 import 'know_me_screen.dart';
 import 'profile_screen.dart';
 
@@ -18,6 +19,27 @@ class HomeScreen extends StatelessWidget {
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  /// Know me comes first; a saved plan opens straight away; otherwise the Plan my path chat starts.
+  void _planMyPath(BuildContext context) {
+    final app = context.profileState;
+    if (app.profile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const Key('know-me-first'),
+          content: Text(
+            app.l(
+              'First tell Kaabil about yourself in "Know me".',
+              'पहले "मुझे जानो" में काबिल को अपने बारे में बताइए।',
+              'आधी "मला ओळखा" मध्ये काबिलला स्वतःबद्दल सांगा.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _open(context, app.careerPlan != null ? const CareerResultsScreen() : const KnowMeScreen(workflow: 'career'));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,8 +145,11 @@ class HomeScreen extends StatelessWidget {
                   tint: K.blueTint,
                   ink: K.blue,
                   title: app.l('Plan my path', 'मेरा रास्ता', 'माझा मार्ग'),
-                  subtitle: en('Plan my path · careers'),
-                  tag: soon,
+                  subtitle: app.careerPlan != null
+                      ? app.l('Your paths are ready', 'आपके रास्ते तैयार हैं', 'तुमचे मार्ग तयार आहेत') +
+                            (app.lang == 'en' ? '' : ' · Your paths')
+                      : en('Plan my path · careers'),
+                  onTap: () => _planMyPath(context),
                 ),
                 const SizedBox(height: 10),
                 HomeTile(

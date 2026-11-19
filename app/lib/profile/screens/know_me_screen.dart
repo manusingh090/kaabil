@@ -12,6 +12,7 @@ import '../reply_player.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'card_screen.dart';
+import 'career_screens.dart';
 
 /// Records an answer and returns the audio. Swappable in tests.
 typedef Recorder = ({Future<bool> Function() start, Future<RecordedAudio?> Function() stop});
@@ -19,15 +20,23 @@ typedef Recorder = ({Future<bool> Function() start, Future<RecordedAudio?> Funct
 /// One bubble in the conversation: Kaabil's question or the student's answer.
 typedef _Line = ({bool kaabil, String text, String? audioUrl});
 
-/// "Know me": Kaabil asks up to five questions about daily life, reads the profile back, and saves it.
+/// The chat with Kaabil, for "Know me" ([workflow] profile) and "Plan my path" ([workflow] career).
 ///
-/// The screen follows the `stage` in each reply: interview (question + mic or typing), readback
-/// (summary with Yes / Change), saved (the Kaabil Card), alert (calm message, no more questions).
+/// Know me: Kaabil asks what the student studies, then up to five questions about daily life, reads
+/// the profile back, and saves it. Plan my path: Kaabil asks only what it still needs (stream, age,
+/// how far the student can go), reads it back, then shows the paths.
+///
+/// The screen follows the `stage` in each reply: interview / career_questions (question + mic or
+/// typing), readback / career_readback (summary with Yes / Change), saved (the Kaabil Card),
+/// career_results (the paths), choose (Know me first), alert (calm message, no more questions).
 class KnowMeScreen extends StatefulWidget {
-  const KnowMeScreen({super.key, this.recorder, this.player});
+  const KnowMeScreen({super.key, this.recorder, this.player, this.workflow = 'profile'});
 
   final Recorder? recorder;
   final ReplyPlayer? player;
+
+  /// profile (Know me) or career (Plan my path).
+  final String workflow;
 
   @override
   State<KnowMeScreen> createState() => _KnowMeScreenState();
@@ -57,7 +66,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _send(action: 'start', button: 'profile'));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _send(action: 'start', button: widget.workflow));
   }
 
   @override
@@ -116,6 +125,10 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
       _scrollDown();
       if (turn.replyAudioUrl != null) unawaited(_playReply(turn.replyAudioUrl!));
       if (turn.stage == 'saved') await app.refreshProfile();
+      if (turn.stage == 'career_results') {
+        await app.refreshProfile(); // Plan my path may have saved class or place on the card
+        await app.refreshCareerPlan();
+      }
     } on ApiException catch (e) {
       setState(
         () => _error = e.isNetwork
@@ -206,9 +219,9 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             child: Column(
               children: [
                 ScreenHeader(
-                  en: 'Know me',
-                  hi: 'मुझे जानो',
-                  mr: 'मला ओळखा',
+                  en: widget.workflow == 'career' ? 'Plan my path' : 'Know me',
+                  hi: widget.workflow == 'career' ? 'मेरा रास्ता' : 'मुझे जानो',
+                  mr: widget.workflow == 'career' ? 'माझा मार्ग' : 'मला ओळखा',
                   trailing: asked != null && max != null && asked > 0
                       ? Text(
                           '${app.l('Question', 'सवाल', 'प्रश्न')} $asked / $max',
@@ -299,6 +312,17 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
               ).pushReplacement(MaterialPageRoute<void>(builder: (_) => CardScreen(card: turn.cards.first))),
             ),
         ];
+      case 'career_results':
+        return [
+          FilledButton.icon(
+            key: const Key('see-paths'),
+            icon: const Icon(Icons.map_outlined),
+            label: Text(l('See my paths', 'मेरे रास्ते देखें', 'माझे मार्ग पहा')),
+            onPressed: () => Navigator.of(
+              context,
+            ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const CareerResultsScreen())),
+          ),
+        ];
       case 'alert':
         return [
           OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l('Close', 'बंद करें', 'बंद करा'))),
@@ -307,11 +331,18 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
         return [
           FilledButton(
             key: const Key('choose-profile'),
-            onPressed: _busy ? null : () => _send(action: 'start', button: 'profile'),
+            // Plan my path needs a saved profile: open Know me in its own screen.
+            onPressed: _busy
+                ? null
+                : widget.workflow == 'career'
+                ? () => Navigator.of(
+                    context,
+                  ).pushReplacement(MaterialPageRoute<void>(builder: (_) => KnowMeScreen(player: widget.player)))
+                : () => _send(action: 'start', button: 'profile'),
             child: Text(l('Know me', 'मुझे जानो', 'मला ओळखा')),
           ),
         ];
-      case 'readback' when !_correcting:
+      case 'readback' || 'career_readback' when !_correcting:
         return [
           Row(
             children: [
