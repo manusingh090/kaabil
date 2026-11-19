@@ -2,7 +2,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../app/theme.dart';
+import 'ui.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'state.dart';
@@ -11,8 +11,7 @@ import 'state.dart';
 class ProfileScope extends InheritedNotifier<ProfileState> {
   const ProfileScope({super.key, required ProfileState state, required super.child}) : super(notifier: state);
 
-  static ProfileState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<ProfileScope>()!.notifier!;
+  static ProfileState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ProfileScope>()!.notifier!;
 }
 
 extension ProfileContext on BuildContext {
@@ -27,14 +26,9 @@ class ProfileApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProfileScope(
-        state: state,
-        child: MaterialApp(
-          title: 'Kaabil',
-          debugShowCheckedModeBanner: false,
-          theme: kaabilTheme(),
-          home: const _Gate(),
-        ),
-      );
+    state: state,
+    child: MaterialApp(title: 'Kaabil', debugShowCheckedModeBanner: false, theme: profileTheme(), home: const _Gate()),
+  );
 }
 
 class _Gate extends StatelessWidget {

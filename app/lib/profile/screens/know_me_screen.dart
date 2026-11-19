@@ -10,10 +10,14 @@ import '../../platform/voice/voice.dart';
 import '../app.dart';
 import '../reply_player.dart';
 import '../state.dart';
+import '../ui.dart';
 import 'card_screen.dart';
 
 /// Records an answer and returns the audio. Swappable in tests.
 typedef Recorder = ({Future<bool> Function() start, Future<RecordedAudio?> Function() stop});
+
+/// One bubble in the conversation: Kaabil's question or the student's answer.
+typedef _Line = ({bool kaabil, String text, String? audioUrl});
 
 /// "Know me": Kaabil asks up to five questions about daily life, reads the profile back, and saves it.
 ///
@@ -31,14 +35,17 @@ class KnowMeScreen extends StatefulWidget {
 
 class _KnowMeScreenState extends State<KnowMeScreen> {
   final _text = TextEditingController();
+  final _scroll = ScrollController();
   late final VoiceRecorder? _voice = widget.recorder == null ? VoiceRecorder() : null;
   late final ReplyPlayer _player = widget.player ?? ReplyPlayer();
 
+  final _lines = <_Line>[];
   ChatTurn? _turn;
   String? _threadId;
   bool _busy = false;
   bool _recording = false;
   bool _correcting = false;
+  bool _typing = false;
   String? _error;
 
   /// The message being sent. Kept on failure, so a retry reuses its id and is never answered twice.
@@ -53,6 +60,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _scroll.dispose();
     _voice?.dispose();
     unawaited(_player.dispose());
     super.dispose();
@@ -60,6 +68,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
 
   Future<void> _send({String action = 'answer', String? button, String? text, RecordedAudio? audio}) async {
     _pending = (id: newMessageId(), action: action, button: button, text: text, audio: audio);
+    _scrollDown();
     await _flush();
   }
 
@@ -85,23 +94,62 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
       _pending = null;
       _text.clear();
       setState(() {
+        final said = p.text ?? (p.audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
+        if (said != null) _lines.add((kaabil: false, text: said, audioUrl: null));
+        if (p.action == 'agree') {
+          _lines.add((
+            kaabil: false,
+            text: app.l('Yes, that is right', 'हाँ, सही है', 'हो, बरोबर आहे'),
+            audioUrl: null,
+          ));
+        }
+        _lines.add((kaabil: true, text: turn.replyText, audioUrl: turn.replyAudioUrl));
         _turn = turn;
         _threadId = turn.threadId;
         _correcting = false;
+        _typing = false;
       });
+      _scrollDown();
       if (turn.replyAudioUrl != null) unawaited(_player.play(turn.replyAudioUrl!));
       if (turn.stage == 'saved') await app.refreshProfile();
     } on ApiException catch (e) {
-      setState(() => _error = e.isNetwork
-          ? app.l('No connection. Your answer is kept; tap "Try again".',
-              'इंटरनेट नहीं है। आपका जवाब रखा है; "फिर कोशिश करें" दबाएँ।',
-              'इंटरनेट नाही. तुमचे उत्तर ठेवले आहे; "पुन्हा प्रयत्न करा" दाबा.')
-          : e.message);
-      if (!e.isNetwork && e.status != 409 && e.status < 500) _pending = null;
+      setState(
+        () => _error = e.isNetwork
+            ? app.l(
+                'No connection. Your answer is kept; tap "Try again".',
+                'इंटरनेट नहीं है। आपका जवाब रखा है; "फिर कोशिश करें" दबाएँ।',
+                'इंटरनेट नाही. तुमचे उत्तर ठेवले आहे; "पुन्हा प्रयत्न करा" दाबा.',
+              )
+            : e.message,
+      );
+      if (!e.isNetwork && e.status != 409 && e.status < 500) {
+        // Not worth retrying: give the typed words back so they can be fixed and sent again.
+        _pending = null;
+        if (p.text != null) _text.text = p.text!;
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// What the student said in the message still being sent (or waiting for "Try again"), shown faded.
+  String? _waitingAnswer(ProfileState app) {
+    final p = _pending;
+    if (p == null) return null;
+    return p.text ?? (p.audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
+  }
+
+  void _scrollDown() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scroll.hasClients) {
+      unawaited(
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+  });
 
   Future<void> _toggleMic() async {
     if (_recording) {
@@ -117,8 +165,12 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
     setState(() {
       _recording = ok;
       if (!ok) {
-        _error = app.l('Microphone is not allowed. You can type instead.',
-            'माइक की अनुमति नहीं है। आप लिख सकते हैं।', 'माइकची परवानगी नाही. तुम्ही लिहू शकता.');
+        _typing = true;
+        _error = app.l(
+          'Microphone is not allowed. You can type instead.',
+          'माइक की अनुमति नहीं है। आप लिख सकते हैं।',
+          'माइकची परवानगी नाही. तुम्ही लिहू शकता.',
+        );
       }
     });
   }
@@ -126,6 +178,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   void _sendTyped() {
     final text = _text.text.trim();
     if (text.isEmpty) return;
+    _text.clear();
     unawaited(_send(action: _correcting ? 'change' : 'answer', text: text));
   }
 
@@ -133,34 +186,89 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   Widget build(BuildContext context) {
     final app = context.profileState;
     final turn = _turn;
+    final asked = turn?.asked;
+    final max = turn?.maxQuestions;
     return Scaffold(
-      appBar: AppBar(title: Text(app.l('Know me', 'मुझे जानो', 'मला ओळखा'))),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            if (turn?.asked != null && turn?.maxQuestions != null) ...[
-              Text('${app.l('Question', 'सवाल', 'प्रश्न')} ${turn!.asked} / ${turn.maxQuestions}',
-                  style: const TextStyle(color: K.muted)),
-              const SizedBox(height: 6),
-              LinearProgressIndicator(value: turn.asked! / turn.maxQuestions!, minHeight: 6),
-              const SizedBox(height: 20),
-            ],
-            if (turn != null) _Bubble(text: turn.replyText, onReplay: turn.replyAudioUrl == null ? null : () => _player.play(turn.replyAudioUrl!)),
-            if (turn == null && _busy) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-            const SizedBox(height: 20),
-            if (_error != null) ...[
-              Text(_error!, key: const Key('chat-error'), style: const TextStyle(color: K.red)),
-              if (_pending != null)
-                TextButton(
-                  key: const Key('retry'),
-                  onPressed: _busy ? null : _flush,
-                  child: Text(app.l('Try again', 'फिर कोशिश करें', 'पुन्हा प्रयत्न करा')),
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              children: [
+                ScreenHeader(
+                  en: 'Know me',
+                  hi: 'मुझे जानो',
+                  mr: 'मला ओळखा',
+                  trailing: asked != null && max != null
+                      ? Text(
+                          '${app.l('Question', 'सवाल', 'प्रश्न')} $asked / $max',
+                          key: const Key('progress-text'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.peachInk),
+                        )
+                      : null,
+                  below: asked != null && max != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: asked / max,
+                            minHeight: 8,
+                            color: K.saffron,
+                            backgroundColor: K.track,
+                          ),
+                        )
+                      : null,
                 ),
-              const SizedBox(height: 12),
-            ],
-            if (turn != null) ..._actions(app, turn),
-          ],
+                Expanded(
+                  child: ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                    children: [
+                      for (final (i, line) in _lines.indexed) ...[
+                        line.kaabil
+                            ? _KaabilBubble(
+                                text: line.text,
+                                latest: i == _lines.length - 1,
+                                onReplay: line.audioUrl == null ? null : () => _player.play(line.audioUrl!),
+                              )
+                            : _StudentBubble(text: line.text),
+                        const SizedBox(height: 14),
+                      ],
+                      if (turn?.stage == 'readback' && turn!.readback != null && turn.readback != turn.replyText) ...[
+                        _Summary(text: turn.readback!),
+                        const SizedBox(height: 14),
+                      ],
+                      if (_waitingAnswer(app) case final said?) ...[
+                        Opacity(opacity: .6, child: _StudentBubble(text: said)),
+                        const SizedBox(height: 14),
+                      ],
+                      if (_busy) const _Thinking(),
+                    ],
+                  ),
+                ),
+                _Footer(
+                  children: [
+                    if (_error != null) ...[
+                      Text(
+                        _error!,
+                        key: const Key('chat-error'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: K.red),
+                      ),
+                      if (_pending != null)
+                        TextButton(
+                          key: const Key('retry'),
+                          onPressed: _busy ? null : _flush,
+                          child: Text(app.l('Try again', 'फिर कोशिश करें', 'पुन्हा प्रयत्न करा')),
+                        ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (turn != null) ..._actions(app, turn),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -176,16 +284,14 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
               key: const Key('see-card'),
               icon: const Icon(Icons.badge_outlined),
               label: Text(l('See my Kaabil Card', 'मेरा काबिल कार्ड देखें', 'माझे काबिल कार्ड पहा')),
-              onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute<void>(builder: (_) => CardScreen(card: turn.cards.first))),
+              onPressed: () => Navigator.of(
+                context,
+              ).pushReplacement(MaterialPageRoute<void>(builder: (_) => CardScreen(card: turn.cards.first))),
             ),
         ];
       case 'alert':
         return [
-          OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l('Close', 'बंद करें', 'बंद करा')),
-          ),
+          OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l('Close', 'बंद करें', 'बंद करा'))),
         ];
       case 'choose':
         return [
@@ -197,100 +303,260 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
         ];
       case 'readback' when !_correcting:
         return [
-          if (turn.readback != null && turn.readback != turn.replyText)
-            Text(turn.readback!, style: const TextStyle(fontSize: 18)),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: FilledButton(
-                key: const Key('agree'),
-                onPressed: _busy ? null : () => _send(action: 'agree'),
-                child: Text(l('Yes, that is right', 'हाँ, सही है', 'हो, बरोबर आहे')),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('change'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 52)),
+                  onPressed: _busy ? null : () => setState(() => _correcting = true),
+                  child: Text(l('Change', 'बदलें', 'बदला')),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton(
-                key: const Key('change'),
-                onPressed: _busy ? null : () => setState(() => _correcting = true),
-                child: Text(l('Change', 'बदलें', 'बदला')),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  key: const Key('agree'),
+                  icon: const Icon(Icons.check),
+                  onPressed: _busy ? null : () => _send(action: 'agree'),
+                  label: Text(l('Yes, that is right', 'हाँ, सही है', 'हो, बरोबर आहे')),
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ];
       default:
-        return [_answerBox(l)];
+        return _answerBox(app);
     }
   }
 
-  Widget _answerBox(String Function(String, String, String) l) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_correcting)
-            Text(l('Say or type what to change.', 'बोलें या लिखें कि क्या बदलना है।', 'काय बदलायचे ते बोला किंवा लिहा.'),
-                style: const TextStyle(color: K.muted)),
-          const SizedBox(height: 8),
-          Center(
-            child: IconButton.filled(
-              key: const Key('mic'),
-              iconSize: 44,
-              style: IconButton.styleFrom(
-                  backgroundColor: _recording ? K.red : K.blue, minimumSize: const Size(88, 88)),
-              tooltip: _recording ? l('Stop and send', 'रोकें और भेजें', 'थांबा आणि पाठवा') : l('Speak', 'बोलें', 'बोला'),
-              icon: Icon(_recording ? Icons.stop : Icons.mic),
-              onPressed: _busy ? null : _toggleMic,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: Text(
-              _recording
-                  ? l('Listening... tap to send', 'सुन रहे हैं... भेजने के लिए दबाएँ', 'ऐकत आहे... पाठवण्यासाठी दाबा')
-                  : l('Tap to speak (up to 30 seconds)', 'बोलने के लिए दबाएँ (30 सेकंड तक)', 'बोलण्यासाठी दाबा (30 सेकंदांपर्यंत)'),
-              style: const TextStyle(color: K.muted),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
+  List<Widget> _answerBox(ProfileState app) {
+    final l = app.l;
+    final hint = _recording
+        ? l('Listening... tap to send', 'सुन रहे हैं... भेजने के लिए दबाएँ', 'ऐकत आहे... पाठवण्यासाठी दाबा')
+        : _correcting
+        ? l('Say or type what to change', 'बोलें या लिखें कि क्या बदलना है', 'काय बदलायचे ते बोला किंवा लिहा')
+        : l('Tap to speak (up to 30 seconds)', 'दबाकर बोलें (30 सेकंड तक)', 'दाबून बोला (30 सेकंदांपर्यंत)');
+    return [
+      Text(
+        hint,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _recording ? K.red : K.peachInk),
+      ),
+      const SizedBox(height: 10),
+      Center(
+        child: MicButton(
+          key: const Key('mic'),
+          recording: _recording,
+          tooltip: _recording ? l('Stop and send', 'रोकें और भेजें', 'थांबा आणि पाठवा') : l('Speak', 'बोलें', 'बोला'),
+          onPressed: _busy ? null : _toggleMic,
+        ),
+      ),
+      const SizedBox(height: 8),
+      if (_typing)
+        Row(
+          children: [
             Expanded(
               child: TextField(
                 key: const Key('answer'),
                 controller: _text,
+                autofocus: true,
                 enabled: !_busy && !_recording,
                 maxLength: 2000,
                 minLines: 1,
                 maxLines: 4,
                 onSubmitted: (_) => _sendTyped(),
-                decoration: InputDecoration(hintText: l('Or type here', 'या यहाँ लिखें', 'किंवा इथे लिहा'), counterText: ''),
+                decoration: InputDecoration(hintText: l('Type here', 'यहाँ लिखें', 'इथे लिहा'), counterText: ''),
               ),
             ),
-            IconButton(
+            const SizedBox(width: 8),
+            IconButton.filled(
               key: const Key('send'),
+              tooltip: l('Send', 'भेजें', 'पाठवा'),
+              style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
               icon: const Icon(Icons.send),
               onPressed: _busy || _recording ? null : _sendTyped,
             ),
-          ]),
-        ],
-      );
+          ],
+        )
+      else
+        Center(
+          child: TextButton.icon(
+            key: const Key('type'),
+            icon: const Icon(Icons.keyboard_outlined),
+            onPressed: _recording ? null : () => setState(() => _typing = true),
+            label: Text(l('Type instead', 'लिखकर बताएँ', 'लिहून सांगा') + (app.lang == 'en' ? '' : ' · Type')),
+          ),
+        ),
+    ];
+  }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, this.onReplay});
+/// Kaabil's message: blue "K" avatar and a white bubble. The latest one has a replay button.
+class _KaabilBubble extends StatelessWidget {
+  const _KaabilBubble({required this.text, required this.latest, this.onReplay});
 
   final String text;
+  final bool latest;
   final VoidCallback? onReplay;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: K.blueTint, borderRadius: BorderRadius.circular(16)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: Text(text, key: const Key('reply'), style: const TextStyle(fontSize: 20, height: 1.35))),
-            if (onReplay != null)
-              IconButton(key: const Key('replay'), icon: const Icon(Icons.volume_up), onPressed: onReplay),
-          ],
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: K.blue, shape: BoxShape.circle),
+          child: Text('K', style: K.display(18, color: K.surface, height: 1)),
         ),
-      );
+        const SizedBox(width: 10),
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: const BoxDecoration(
+              color: K.surface,
+              border: Border.fromBorderSide(BorderSide(color: K.line)),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+                bottomLeft: Radius.circular(4),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text, key: latest ? const Key('reply') : null, style: const TextStyle(fontSize: 17, height: 1.4)),
+                if (latest && onReplay != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('replay'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(44, 36),
+                      backgroundColor: K.bg,
+                      foregroundColor: K.blue,
+                    ),
+                    icon: const Icon(Icons.volume_up, size: 18),
+                    label: Text(app.l('Listen again', 'फिर से सुनें', 'पुन्हा ऐका')),
+                    onPressed: onReplay,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 40),
+      ],
+    );
+  }
+}
+
+/// The student's answer: a blue bubble on the right.
+class _StudentBubble extends StatelessWidget {
+  const _StudentBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const SizedBox(width: 60),
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: const BoxDecoration(
+              color: K.blue,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(4),
+              ),
+            ),
+            child: Text(text, style: const TextStyle(fontSize: 16, color: K.surface, height: 1.4)),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// The read-back summary to agree with.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: K.peach, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            app.l('About you', 'आपके बारे में', 'तुमच्याबद्दल'),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: K.peachInk),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            key: const Key('readback'),
+            style: const TextStyle(fontSize: 17, height: 1.4, color: K.ink),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Thinking extends StatelessWidget {
+  const _Thinking();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Row(
+      children: [
+        const SizedBox(width: 50),
+        const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),
+        const SizedBox(width: 10),
+        Text(
+          app.l('Kaabil is listening...', 'काबिल सुन रहा है...', 'काबिल ऐकत आहे...'),
+          style: const TextStyle(color: K.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// White sheet at the bottom with the mic, typing, or the read-back buttons.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.paddingOf(context).bottom),
+      decoration: const BoxDecoration(
+        color: K.surface,
+        border: Border(top: BorderSide(color: K.line)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
 }
