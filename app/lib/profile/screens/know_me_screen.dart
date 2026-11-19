@@ -209,14 +209,14 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
                   en: 'Know me',
                   hi: 'मुझे जानो',
                   mr: 'मला ओळखा',
-                  trailing: asked != null && max != null
+                  trailing: asked != null && max != null && asked > 0
                       ? Text(
                           '${app.l('Question', 'सवाल', 'प्रश्न')} $asked / $max',
                           key: const Key('progress-text'),
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.peachInk),
                         )
                       : null,
-                  below: asked != null && max != null
+                  below: asked != null && max != null && asked > 0
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(

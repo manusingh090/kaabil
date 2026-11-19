@@ -93,6 +93,11 @@ class ProfileState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveStudies(Studies studies) async {
+    profile = await api.editStudies(studies);
+    notifyListeners();
+  }
+
   Future<void> deleteProfile() async {
     await api.deleteProfile();
     profile = null;

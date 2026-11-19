@@ -72,8 +72,8 @@ void main() {
         });
       }),
     );
-    final turn = await api.chatTurn(
-        messageId: 'm1', lang: 'hi', threadId: '665f1c2ab3e4d5f6a7b8c9d1', action: 'agree', audio: [1, 2, 3]);
+    final turn = await api
+        .chatTurn(messageId: 'm1', lang: 'hi', threadId: '665f1c2ab3e4d5f6a7b8c9d1', action: 'agree', audio: [1, 2, 3]);
     expect(seen.url.path, '/chat/turn');
     expect(seen.headers['content-type'], startsWith('multipart/form-data'));
     final body = latin1.decode(seen.bodyBytes);
@@ -113,7 +113,11 @@ void main() {
             'error': {'code': 'profile_not_found', 'message': 'Finish and confirm your profile first'}
           }, 404);
         }
-        final fields = req.method == 'PATCH' ? (jsonDecode(req.body) as Map)['fields'] : {'skills': ['phone repair']};
+        final fields = req.method == 'PATCH'
+            ? (jsonDecode(req.body) as Map)['fields']
+            : {
+                'skills': ['phone repair']
+              };
         return _json({
           'student_id': '665f1c2ab3e4d5f6a7b8c9d0',
           'fields': fields,
@@ -134,9 +138,45 @@ void main() {
     expect(calls, ['GET /profile/me', 'PATCH /profile/me', 'DELETE /profile/me']);
   });
 
+  test('studies are read from the profile and sent with only the values that fit the level', () async {
+    late http.Request seen;
+    final api = KaabilApi(
+      baseUrl: 'http://srv',
+      token: 'T',
+      client: MockClient((req) async {
+        seen = req;
+        return _json({
+          'student_id': '665f1c2ab3e4d5f6a7b8c9d0',
+          'fields': <String, dynamic>{},
+          'facts': <Object>[],
+          'studies': {'course_level': 'school', 'class_level': 10, 'district': 'Satara', 'state': null},
+          'status': 'waiting_teacher',
+          'card': {..._card, 'studies': 'Class 10', 'place': 'Satara'},
+        });
+      }),
+    );
+    final profile = await api.editStudies(const Studies(
+        courseLevel: 'school', classLevel: 10, courseName: 'B.Com', yearOfStudy: 2, district: ' Satara '));
+    expect(seen.method, 'PUT');
+    expect(seen.url.path, '/profile/me/studies');
+    expect(jsonDecode(seen.body), {
+      'course_level': 'school',
+      'class_level': 10,
+      'course_name': null,
+      'year_of_study': null,
+      'district': 'Satara',
+      'state': null,
+    });
+    expect((profile.studies.classLevel, profile.studies.district), (10, 'Satara'));
+    expect((profile.card!.studies, profile.card!.place), ('Class 10', 'Satara'));
+  });
+
   test('public card and share link', () async {
     final api = KaabilApi(
-        baseUrl: 'http://srv/', client: MockClient((req) async => _json({'card': {..._card, 'verified': true}})));
+        baseUrl: 'http://srv/',
+        client: MockClient((req) async => _json({
+              'card': {..._card, 'verified': true}
+            })));
     final card = await api.getCard('K7Q2M9XA');
     expect(card.verified, isTrue);
     expect(api.cardLink('K7Q2M9XA').toString(), 'http://srv/cards/K7Q2M9XA');
