@@ -35,7 +35,7 @@ from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
 from kaabil.services.card_text import CardTranslator
-from kaabil.services.profile_service import card_from
+from kaabil.services.profile_service import card_from, save_facts
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
 from kaabil.shared.domain import AlertKind, Fact, FactKey, KaabilCard, Studies, merge_study_facts
@@ -448,7 +448,7 @@ class ChatService:
         if not state.career.studies.is_empty() and state.known.studies.is_empty():
             facts = merge_study_facts(facts, state.career.studies)
         if facts:
-            await self._profiles.merge_facts(user.id, facts)
+            await save_facts(self._profiles, self._users, user.id, facts)
 
     async def audio(self, token: str) -> bytes:
         try:
