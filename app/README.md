@@ -7,10 +7,12 @@ The app for what the new backend supports today: log in, "Know me", the saved pr
 | Screen | File | What it does | API |
 |---|---|---|---|
 | Login | `lib/profile/screens/login_screen.dart` | Pick हिंदी / मराठी / English, phone, code `1234` (prototype) | `POST /auth/verify` |
-| Home | `home_screen.dart` | "Know me" until a profile exists; then "My Kaabil Card", "My profile", "Do Know me again" | `GET /profile/me` |
-| Know me | `know_me_screen.dart` | Question text plus Kaabil's spoken reply, mic or typing, progress, Yes / Change at the read-back, then the card. A failed send keeps the answer and retries with the same message id | `POST /chat/turn` |
-| My profile | `profile_screen.dart` | The five fields; edit; delete with a warning | `PATCH`, `DELETE /profile/me` |
-| Kaabil Card | `card_screen.dart` | "Verified by teacher" or "Waiting for teacher check", QR and share link | `GET /cards/{code}` link |
+| Home | `home_screen.dart` | Greeting, language switch, a blue card with the main action ("Know me", then the Kaabil Card with its teacher status), tiles for Know me / My profile, Plan my path and Find money (both "Soon") | `GET /profile/me` |
+| Know me | `know_me_screen.dart` | A chat: Kaabil's questions with "Listen again", the student's answers, progress, big mic or "Type instead", Yes / Change at the read-back, then the card. A failed send keeps the answer and retries with the same message id | `POST /chat/turn` |
+| My profile | `profile_screen.dart` | Teacher status, the five fields; edit; delete with a warning | `PATCH`, `DELETE /profile/me` |
+| Kaabil Card | `card_screen.dart` | Blue card: strengths, interests, goals, proud moment, teacher status, QR with the Kaabil ID; copy the share link | `GET /cards/{code}` link |
+
+The look follows the team's "Kaabil UI Concepts" design (Home, Kahani and Kaabil Card boards): cream background, blue and saffron, labels in the student's language with English underneath. Shared pieces are in `lib/profile/ui.dart`; colours and fonts come from `lib/app/theme.dart`. Screen names follow `docs/KAABIL.md` (Know me, Plan my path, Find money), not the design's older names.
 
 Run it (server first: `docker compose up -d` and `uv run --env-file .env uvicorn kaabil.main:app --reload` in `server/`; chat needs `OPENROUTER_API_KEY`, voice needs `SARVAM_API_KEY`):
 

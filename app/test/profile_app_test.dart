@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kaabil_app/app/theme.dart';
+import 'package:kaabil_app/profile/ui.dart';
 import 'package:kaabil_app/profile/app.dart';
 import 'package:kaabil_app/profile/reply_player.dart';
 import 'package:kaabil_app/profile/screens/know_me_screen.dart';
@@ -14,7 +15,14 @@ import 'package:kaabil_app/profile/state.dart';
 import 'package:kaabil_core/kaabil_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _user = {'id': '665f1c2ab3e4d5f6a7b8c9d0', 'role': 'student', 'name': 'Rahul', 'lang': 'en', 'phone_last4': '0001', 'is_minor': true};
+const _user = {
+  'id': '665f1c2ab3e4d5f6a7b8c9d0',
+  'role': 'student',
+  'name': 'Rahul',
+  'lang': 'en',
+  'phone_last4': '0001',
+  'is_minor': true,
+};
 const _card = {
   'first_name': 'Rahul',
   'strengths': ['phone repair'],
@@ -50,22 +58,53 @@ class _FakeServer {
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user, 'is_new': true});
       case '/profile/me':
         return saved
-            ? _json({'student_id': _user['id'], 'fields': {'skills': ['phone repair']}, 'facts': [], 'status': 'waiting_teacher', 'card': _card})
-            : _json({'error': {'code': 'profile_not_found', 'message': 'Finish and confirm your profile first'}}, 404);
+            ? _json({
+                'student_id': _user['id'],
+                'fields': {
+                  'skills': ['phone repair'],
+                },
+                'facts': [],
+                'status': 'waiting_teacher',
+                'card': _card,
+              })
+            : _json({
+                'error': {'code': 'profile_not_found', 'message': 'Finish and confirm your profile first'},
+              }, 404);
       case '/chat/turn':
         turns++;
         final body = latin1.decode(req.bodyBytes);
         final base = {'message_id': 'm$turns', 'thread_id': '665f1c2ab3e4d5f6a7b8c9d1', 'workflow': 'profile'};
         if (body.contains('agree')) {
           saved = true;
-          return _json({...base, 'stage': 'saved', 'reply_text': 'Your profile is saved.', 'cards': [{'kind': 'profile', 'card': _card}]});
+          return _json({
+            ...base,
+            'stage': 'saved',
+            'reply_text': 'Your profile is saved.',
+            'cards': [
+              {'kind': 'profile', 'card': _card},
+            ],
+          });
         }
         if (body.contains('start')) {
-          return _json({...base, 'stage': 'interview', 'reply_text': 'What do you do on a normal day?', 'reply_audio_url': 'http://srv/chat/audio/a1', 'progress': {'asked': 1, 'max': 5}});
+          return _json({
+            ...base,
+            'stage': 'interview',
+            'reply_text': 'What do you do on a normal day?',
+            'reply_audio_url': 'http://srv/chat/audio/a1',
+            'progress': {'asked': 1, 'max': 5},
+          });
         }
-        return _json({...base, 'stage': 'readback', 'reply_text': 'You repair phones. Is this right?', 'readback': 'You repair phones. Is this right?', 'progress': {'asked': 2, 'max': 5}});
+        return _json({
+          ...base,
+          'stage': 'readback',
+          'reply_text': 'You repair phones. Is this right?',
+          'readback': 'You repair phones. Is this right?',
+          'progress': {'asked': 2, 'max': 5},
+        });
     }
-    return _json({'error': {'code': 'not_found', 'message': 'no'}}, 404);
+    return _json({
+      'error': {'code': 'not_found', 'message': 'no'},
+    }, 404);
   }
 }
 
@@ -104,18 +143,26 @@ void main() {
     final state = await _state(server);
     await state.login('+919800000001');
     final player = _SilentPlayer();
-    await tester.pumpWidget(ProfileScope(
-      state: state,
-      child: MaterialApp(theme: kaabilTheme(), home: KnowMeScreen(player: player)),
-    ));
+    await tester.pumpWidget(
+      ProfileScope(
+        state: state,
+        child: MaterialApp(
+          theme: profileTheme(),
+          home: KnowMeScreen(player: player),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('What do you do on a normal day?'), findsOneWidget);
     expect(find.text('Question 1 / 5'), findsOneWidget);
     expect(player.played, ['http://srv/chat/audio/a1']);
 
+    await tester.tap(find.byKey(const Key('type')));
+    await tester.pump();
     await tester.enterText(find.byKey(const Key('answer')), 'I help on the farm and repair phones.');
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
+    expect(find.text('I help on the farm and repair phones.'), findsOneWidget, reason: 'the answer stays in the chat');
     expect(find.byKey(const Key('agree')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('agree')));
@@ -126,8 +173,29 @@ void main() {
     await tester.tap(find.byKey(const Key('see-card')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('badge-waiting')), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('share-link')), 200);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('share-link')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     final link = tester.widget<SelectableText>(find.byKey(const Key('share-link')));
     expect(link.data, 'http://srv/cards/K7Q2M9XA');
+  });
+
+  testWidgets('home shows the Kaabil Card and teacher status once the profile is saved', (tester) async {
+    final server = _FakeServer()..saved = true;
+    final state = await _state(server);
+    await state.login('+919800000001');
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.pumpAndSettle();
+    expect(find.text('Namaste, Rahul'), findsOneWidget);
+    expect(find.byKey(const Key('know-me')), findsNothing);
+    expect(find.byKey(const Key('my-profile')), findsOneWidget);
+    expect(find.byKey(const Key('badge-waiting')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('my-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kaabil ID K7Q2M9XA'), findsOneWidget);
+    expect(find.text('phone repair'), findsOneWidget);
   });
 }

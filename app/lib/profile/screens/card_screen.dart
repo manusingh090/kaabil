@@ -7,6 +7,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/theme.dart';
 import '../app.dart';
+import '../ui.dart';
+import 'profile_screen.dart';
 
 /// The Kaabil Card: shareable straight away, marked "verified" once the teacher checks it.
 class CardScreen extends StatelessWidget {
@@ -19,86 +21,211 @@ class CardScreen extends StatelessWidget {
     final app = context.profileState;
     final link = card.shareCode == null ? null : app.api.cardLink(card.shareCode!).toString();
     return Scaffold(
-      appBar: AppBar(title: Text(app.l('Kaabil Card', 'काबिल कार्ड', 'काबिल कार्ड'))),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Expanded(child: Text(card.firstName.isEmpty ? 'Kaabil' : card.firstName, style: K.display(30))),
-                      _Badge(verified: card.verified),
-                    ]),
-                    _Section(title: app.l('Strengths', 'खूबियाँ', 'ताकद'), items: card.strengths),
-                    _Section(title: app.l('Interests', 'रुचियाँ', 'आवडी'), items: card.interests),
-                    _Section(title: app.l('Goals', 'लक्ष्य', 'ध्येय'), items: card.goals),
-                    if (card.proudMoment != null) ...[
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                const ScreenHeader(en: 'Your Kaabil Card', hi: 'आपका काबिल कार्ड', mr: 'तुमचे काबिल कार्ड'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _BlueCard(card: card, link: link),
                       const SizedBox(height: 16),
-                      Text(app.l('Proud moment', 'गर्व का पल', 'अभिमानाचा क्षण'),
-                          style: const TextStyle(color: K.muted, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(card.proudMoment!, style: const TextStyle(fontSize: 16)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: K.surface,
+                          border: Border.all(color: K.line),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.info_outline, size: 20, color: K.blue),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                app.l(
+                                  'Show this card to your family and teachers. If something is wrong, you can change it.',
+                                  'यह कार्ड परिवार और टीचर को दिखाइए। कुछ गलत लगे तो आप बदल सकते हैं।',
+                                  'हे कार्ड कुटुंबाला आणि शिक्षकांना दाखवा. काही चुकीचे वाटले तर तुम्ही बदलू शकता.',
+                                ),
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (link != null) ...[
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          key: const Key('copy-link'),
+                          icon: const Icon(Icons.link),
+                          label: Text(
+                            app.l('Copy link to share', 'भेजने के लिए लिंक कॉपी करें', 'पाठवण्यासाठी लिंक कॉपी करा'),
+                          ),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: link));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(app.l('Link copied', 'लिंक कॉपी हुआ', 'लिंक कॉपी झाली'))),
+                              );
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          link,
+                          key: const Key('share-link'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, color: K.muted),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('edit-from-card'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(44, 52)),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(app.l('Change my profile', 'प्रोफ़ाइल बदलें', 'प्रोफाइल बदला')),
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            if (link != null) ...[
-              const SizedBox(height: 20),
-              Center(child: QrImageView(data: link, size: 180, backgroundColor: Colors.white)),
-              const SizedBox(height: 8),
-              SelectableText(link, key: const Key('share-link'), textAlign: TextAlign.center),
-              TextButton.icon(
-                key: const Key('copy-link'),
-                icon: const Icon(Icons.copy),
-                label: Text(app.l('Copy link', 'लिंक कॉपी करें', 'लिंक कॉपी करा')),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: link));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(app.l('Link copied', 'लिंक कॉपी हुआ', 'लिंक कॉपी झाली'))));
-                  }
-                },
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.verified});
+class _BlueCard extends StatelessWidget {
+  const _BlueCard({required this.card, required this.link});
 
-  final bool verified;
+  final KaabilCardData card;
+  final String? link;
 
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
-    // Status is always an icon plus a word, never colour alone.
+    final name = card.firstName.isEmpty ? 'Kaabil' : card.firstName;
     return Container(
-      key: Key(verified ? 'badge-verified' : 'badge-waiting'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-          color: verified ? K.greenTint : K.amberTint, borderRadius: BorderRadius.circular(20)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(verified ? Icons.verified : Icons.hourglass_top, size: 18, color: verified ? K.green : K.amber),
-        const SizedBox(width: 4),
-        Text(
-          verified
-              ? app.l('Verified by teacher', 'टीचर ने जाँचा', 'शिक्षकांनी तपासले')
-              : app.l('Waiting for teacher check', 'टीचर की जाँच बाकी', 'शिक्षकांची तपासणी बाकी'),
-          style: TextStyle(color: verified ? K.greenInk : K.amberInk, fontWeight: FontWeight.w600),
-        ),
-      ]),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: K.blue, borderRadius: BorderRadius.circular(24)),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            top: -40,
+            child: Container(
+              width: 160,
+              height: 160,
+              decoration: const BoxDecoration(color: K.blueSoft, shape: BoxShape.circle),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: K.saffron,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: K.surface, width: 3),
+                      ),
+                      child: Text(name.characters.first.toUpperCase(), style: K.display(30, height: 1)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: K.display(26, color: K.surface, height: 1.1)),
+                          const SizedBox(height: 6),
+                          StatusBadge(verified: card.verified),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                _Section(title: app.l('Strengths', 'खूबियाँ', 'ताकद'), items: card.strengths),
+                _Section(title: app.l('Interests', 'रुचियाँ', 'आवडी'), items: card.interests),
+                _Section(title: app.l('Goals', 'लक्ष्य', 'ध्येय'), items: card.goals),
+                if (card.proudMoment != null) ...[
+                  const SizedBox(height: 16),
+                  _Label(app.l('Proud moment', 'गर्व का पल', 'अभिमानाचा क्षण')),
+                  Text(card.proudMoment!, style: const TextStyle(fontSize: 15, color: K.surface, height: 1.4)),
+                ],
+                if (link != null) ...[
+                  const SizedBox(height: 16),
+                  const Divider(color: Color(0xFF3A64B5), height: 1),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Label(
+                              app.l(
+                                'Scan to check this card',
+                                'इस कार्ड को जाँचने के लिए स्कैन करें',
+                                'हे कार्ड तपासण्यासाठी स्कॅन करा',
+                              ),
+                            ),
+                            Text(
+                              'Kaabil ID ${card.shareCode}',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.surface),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(color: K.surface, borderRadius: BorderRadius.circular(10)),
+                        child: QrImageView(data: link!, size: 96, padding: EdgeInsets.zero),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      text.toUpperCase(),
+      style: const TextStyle(fontSize: 12, letterSpacing: .7, fontWeight: FontWeight.w600, color: K.nightLine),
+    ),
+  );
 }
 
 class _Section extends StatelessWidget {
@@ -112,11 +239,13 @@ class _Section extends StatelessWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(color: K.muted, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [for (final item in items) Chip(label: Text(item))]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Label(title),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final item in items) Tag(item, onCard: true)]),
+        ],
+      ),
     );
   }
 }

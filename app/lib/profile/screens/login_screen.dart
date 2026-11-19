@@ -32,8 +32,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final app = context.profileState;
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
-      setState(() => _error = app.l('Enter a 10-digit mobile number.', '10 अंकों का मोबाइल नंबर लिखें।',
-          '10 अंकी मोबाइल नंबर लिहा.'));
+      setState(
+        () => _error = app.l(
+          'Enter a 10-digit mobile number.',
+          '10 अंकों का मोबाइल नंबर लिखें।',
+          '10 अंकी मोबाइल नंबर लिहा.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -61,21 +66,43 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.all(24),
               shrinkWrap: true,
               children: [
-                Text('Kaabil', style: K.display(40, color: K.blue)),
-                const SizedBox(height: 8),
-                Text(app.l('Choose your language', 'अपनी भाषा चुनें', 'तुमची भाषा निवडा'),
-                    style: const TextStyle(color: K.muted)),
+                Center(
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: K.saffron,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: K.peach, width: 6),
+                    ),
+                    child: Text('K', style: K.display(40, height: 1)),
+                  ),
+                ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
+                Center(
+                  child: Text('Kaabil', style: K.display(40, color: K.blue, height: 1)),
+                ),
+                Center(
+                  child: Text(
+                    app.l('Your skills, your path', 'आपका हुनर, आपका रास्ता', 'तुमचे कौशल्य, तुमचा मार्ग'),
+                    style: const TextStyle(fontSize: 15, color: K.muted),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  app.l('Choose your language', 'अपनी भाषा चुनें', 'तुमची भाषा निवडा'),
+                  style: const TextStyle(color: K.muted),
+                ),
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    for (final entry in languages.entries)
-                      ChoiceChip(
-                        key: Key('lang-${entry.key}'),
-                        label: Text(entry.value),
-                        selected: app.lang == entry.key,
-                        onSelected: (_) => app.setLang(entry.key),
+                    for (final (i, entry) in languages.entries.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: _LangButton(code: entry.key, label: entry.value, app: app),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -100,7 +127,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_error!, key: const Key('login-error'), style: const TextStyle(color: K.red)),
+                  Text(
+                    _error!,
+                    key: const Key('login-error'),
+                    style: const TextStyle(color: K.red),
+                  ),
                 ],
                 const SizedBox(height: 24),
                 FilledButton(
@@ -109,6 +140,41 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(_busy ? '...' : app.l('Continue', 'आगे बढ़ें', 'पुढे जा')),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One big language choice; the chosen one is filled blue.
+class _LangButton extends StatelessWidget {
+  const _LangButton({required this.code, required this.label, required this.app});
+
+  final String code;
+  final String label;
+  final ProfileState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = app.lang == code;
+    return Material(
+      color: selected ? K.blue : K.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? K.blue : K.lineStrong),
+      ),
+      child: InkWell(
+        key: Key('lang-$code'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => app.setLang(code),
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: selected ? K.surface : K.ink),
             ),
           ),
         ),

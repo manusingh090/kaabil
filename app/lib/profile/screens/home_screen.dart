@@ -4,11 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../app.dart';
+import '../state.dart';
+import '../ui.dart';
 import 'card_screen.dart';
 import 'know_me_screen.dart';
 import 'profile_screen.dart';
 
-/// "Know me" when there is no profile yet; otherwise the profile and the Kaabil Card.
+/// Home: greeting, a big blue card with the main action, and the three student tiles.
+/// Before the profile exists the main action is "Know me"; after, it is the Kaabil Card.
+/// "Plan my path" and "Find money" are shown as coming soon until their agents exist.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -20,84 +24,223 @@ class HomeScreen extends StatelessWidget {
     final app = context.profileState;
     final profile = app.profile;
     final name = app.me?.name ?? '';
+    final hello = app.l('Namaste', 'नमस्ते', 'नमस्कार');
+    final soon = app.l('Soon', 'जल्द', 'लवकरच');
+    String? en(String text) => app.lang == 'en' ? null : text;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Kaabil'),
-        actions: [
-          IconButton(
-            key: const Key('sign-out'),
-            tooltip: app.l('Sign out', 'लॉग आउट', 'लॉग आउट'),
-            icon: const Icon(Icons.logout),
-            onPressed: app.signOut,
-          ),
-        ],
-      ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              name.isEmpty ? app.l('Namaste!', 'नमस्ते!', 'नमस्कार!') : '${app.l('Namaste', 'नमस्ते', 'नमस्कार')}, $name',
-              style: K.display(28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Kaabil', style: K.display(28, color: K.blue, height: 1)),
+                    ),
+                    _LanguageButton(app: app),
+                    const SizedBox(width: 8),
+                    RoundButton(
+                      key: const Key('sign-out'),
+                      icon: Icons.logout,
+                      tooltip: app.l('Sign out', 'लॉग आउट', 'लॉग आउट'),
+                      onPressed: app.signOut,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(name.isEmpty ? '$hello!' : '$hello, $name', style: K.display(30)),
+                Text(
+                  app.l('What shall we do today?', 'आज क्या करना है?', 'आज काय करायचे?') +
+                      (app.lang == 'en' ? '' : ' · What shall we do today?'),
+                  style: const TextStyle(fontSize: 15, color: K.muted),
+                ),
+                const SizedBox(height: 16),
+                if (profile == null)
+                  _Hero(
+                    key: const Key('hero-know-me'),
+                    title: app.l('Tell us about your day', 'अपने दिन के बारे में बताइए', 'तुमच्या दिवसाबद्दल सांगा'),
+                    body: app.l(
+                      'Speak or type. Up to 5 questions, 3 to 4 minutes.',
+                      'बोलिए या लिखिए। 5 सवाल तक, 3 से 4 मिनट।',
+                      'बोला किंवा लिहा. 5 प्रश्नांपर्यंत, 3 ते 4 मिनिटे.',
+                    ),
+                    icon: Icons.mic,
+                    label: app.l('Start', 'शुरू करें', 'सुरू करा'),
+                    onTap: () => _open(context, const KnowMeScreen()),
+                  )
+                else
+                  _Hero(
+                    key: const Key('my-card'),
+                    title: app.l(
+                      'Your Kaabil Card is ready',
+                      'आपका काबिल कार्ड तैयार है',
+                      'तुमचे काबिल कार्ड तयार आहे',
+                    ),
+                    body: profile.verified
+                        ? app.l(
+                            'Your teacher has checked it.',
+                            'आपके टीचर ने इसे जाँच लिया है।',
+                            'तुमच्या शिक्षकांनी ते तपासले आहे.',
+                          )
+                        : app.l(
+                            'You can share it now. It shows "verified" once your teacher checks it.',
+                            'आप इसे अभी भेज सकते हैं। टीचर के जाँचने पर इस पर "जाँचा गया" दिखेगा।',
+                            'तुम्ही ते आत्ताच पाठवू शकता. शिक्षकांनी तपासल्यावर त्यावर "तपासले" दिसेल.',
+                          ),
+                    icon: Icons.badge_outlined,
+                    label: app.l('Open', 'खोलें', 'उघडा'),
+                    badge: StatusBadge(verified: profile.verified),
+                    onTap: () => _open(context, CardScreen(card: profile.card!)),
+                  ),
+                const SizedBox(height: 16),
+                if (profile == null)
+                  HomeTile(
+                    key: const Key('know-me'),
+                    icon: Icons.person_outline,
+                    tint: K.peach,
+                    ink: K.peachInk,
+                    title: app.l('Know me', 'मुझे जानो', 'मला ओळखा'),
+                    subtitle: en('Know me · tell your story'),
+                    onTap: () => _open(context, const KnowMeScreen()),
+                  )
+                else
+                  HomeTile(
+                    key: const Key('my-profile'),
+                    icon: Icons.person_outline,
+                    tint: K.peach,
+                    ink: K.peachInk,
+                    title: app.l('My profile', 'मेरी प्रोफ़ाइल', 'माझी प्रोफाइल'),
+                    subtitle: app.lang == 'en' ? 'See, change or delete' : 'My profile · see, change or delete',
+                    onTap: () => _open(context, const ProfileScreen()),
+                  ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('plan-path'),
+                  icon: Icons.map_outlined,
+                  tint: K.blueTint,
+                  ink: K.blue,
+                  title: app.l('Plan my path', 'मेरा रास्ता', 'माझा मार्ग'),
+                  subtitle: en('Plan my path · careers'),
+                  tag: soon,
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('find-money'),
+                  icon: Icons.currency_rupee,
+                  tint: K.greenTint,
+                  ink: K.green,
+                  title: app.l('Find money', 'पैसा ढूँढो', 'पैसे शोधा'),
+                  subtitle: en('Find money · scholarships'),
+                  tag: soon,
+                ),
+                if (profile != null) ...[
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton.icon(
+                      key: const Key('redo'),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(app.l('Do "Know me" again', '"मुझे जानो" फिर से करें', '"मला ओळखा" पुन्हा करा')),
+                      onPressed: () => _open(context, const KnowMeScreen()),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              profile == null
-                  ? app.l('Tell Kaabil about your day. It takes 3 to 4 minutes.',
-                      'काबिल को अपने दिन के बारे में बताइए। 3 से 4 मिनट लगेंगे।',
-                      'काबिलला तुमच्या दिवसाबद्दल सांगा. 3 ते 4 मिनिटे लागतील.')
-                  : app.l('Your profile is saved.', 'आपकी प्रोफ़ाइल सेव है।', 'तुमची प्रोफाइल सेव्ह आहे.'),
-              style: const TextStyle(color: K.muted, fontSize: 16),
-            ),
-            const SizedBox(height: 24),
-            if (profile == null)
-              _BigButton(
-                key: const Key('know-me'),
-                icon: Icons.mic,
-                label: app.l('Know me', 'मुझे जानो', 'मला ओळखा'),
-                onTap: () => _open(context, const KnowMeScreen()),
-              )
-            else ...[
-              _BigButton(
-                key: const Key('my-card'),
-                icon: Icons.badge_outlined,
-                label: app.l('My Kaabil Card', 'मेरा काबिल कार्ड', 'माझे काबिल कार्ड'),
-                onTap: () => _open(context, CardScreen(card: profile.card!)),
-              ),
-              const SizedBox(height: 12),
-              _BigButton(
-                key: const Key('my-profile'),
-                icon: Icons.person_outline,
-                label: app.l('My profile', 'मेरी प्रोफ़ाइल', 'माझी प्रोफाइल'),
-                onTap: () => _open(context, const ProfileScreen()),
-              ),
-              const SizedBox(height: 12),
-              TextButton.icon(
-                key: const Key('redo'),
-                icon: const Icon(Icons.refresh),
-                label: Text(app.l('Do "Know me" again', '"मुझे जानो" फिर से करें', '"मला ओळखा" पुन्हा करा')),
-                onPressed: () => _open(context, const KnowMeScreen()),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _BigButton extends StatelessWidget {
-  const _BigButton({super.key, required this.icon, required this.label, required this.onTap});
+/// Switches between the three languages, showing the current one.
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton({required this.app});
 
+  final ProfileState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final codes = languages.keys.toList();
+    final next = codes[(codes.indexOf(app.lang) + 1) % codes.length];
+    return Tooltip(
+      message: '${languages[next]}',
+      child: OutlinedButton.icon(
+        key: const Key('language'),
+        onPressed: () => app.setLang(next),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        icon: const Icon(Icons.translate, size: 18, color: K.blue),
+        label: Text(languages[app.lang]!, style: const TextStyle(fontSize: 14)),
+      ),
+    );
+  }
+}
+
+/// The big blue card at the top of Home: one main action with a round saffron button.
+class _Hero extends StatelessWidget {
+  const _Hero({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge,
+  });
+
+  final String title;
+  final String body;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Widget? badge;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
-        icon: Icon(icon, size: 30),
-        label: Text(label, style: const TextStyle(fontSize: 20)),
-        onPressed: onTap,
-      );
+  Widget build(BuildContext context) => Material(
+    color: K.blue,
+    borderRadius: BorderRadius.circular(24),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: K.display(22, color: K.surface, height: 1.2)),
+                  const SizedBox(height: 4),
+                  Text(body, style: const TextStyle(fontSize: 14, color: K.nightLine)),
+                  if (badge != null) ...[const SizedBox(height: 10), badge!],
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Semantics(
+              button: true,
+              label: label,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: K.saffron,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: K.surface, width: 4),
+                ),
+                child: Icon(icon, size: 32, color: K.ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
