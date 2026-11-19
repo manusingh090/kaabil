@@ -1375,17 +1375,41 @@
           "profile"
         ],
         "summary": "Confirm Facts",
-        "description": "The student agreed at read-back; these facts become confirmed and rules may use them.",
+        "description": "The student agreed at read-back; these facts become confirmed and rules may use them.\n\nFor now Plan my path's facts: `school_stream`, `age` and `can_relocate`. Study facts go through\n`PUT /profile/me/studies`. Not on the Kaabil Card, so the teacher's check is kept.",
         "operationId": "confirm_facts_profile_me_facts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language for the Kaabil Card's words (hi or mr are translated once, then saved)"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/FactsConfirm"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -1472,11 +1496,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -1606,6 +1625,355 @@
         },
         "x-roles": [
           "public"
+        ]
+      }
+    },
+    "/careers/me": {
+      "get": {
+        "tags": [
+          "careers"
+        ],
+        "summary": "My Plan",
+        "description": "The latest Plan my path result: path cards, what the rules ruled out and why, rejected paths.\n\nPlans are made in the chat: `POST /chat/turn` with `button=career`.",
+        "operationId": "my_plan_careers_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerPlanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/careers/{career_id}": {
+      "get": {
+        "tags": [
+          "careers"
+        ],
+        "summary": "Career Path",
+        "description": "One path in full: every route with this student's status, what you study, what you can become,\npay (official or estimate) and sources. All from the checked catalogue.",
+        "operationId": "career_path_careers__career_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "career_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Career Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language of the title",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language of the title"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerPathOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/careers/me/feedback": {
+      "post": {
+        "tags": [
+          "careers"
+        ],
+        "summary": "Feedback",
+        "description": "Record \"this doesn't fit\" (left out of the next plan) or \"I'm interested\". The latest verdict wins.",
+        "operationId": "feedback_careers_me_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareerFeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerFeedbackOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "student"
         ]
       }
     },
@@ -2346,6 +2714,545 @@
         ],
         "title": "Body_chat_turn_chat_turn_post"
       },
+      "CareerCard": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Title",
+            "description": "In the student's language when the catalogue has it"
+          },
+          "sector": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Sector"
+          },
+          "stem": {
+            "type": "boolean",
+            "title": "Stem"
+          },
+          "work_type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Work Type"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Summary"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "good",
+              "possible"
+            ],
+            "title": "Fit"
+          },
+          "added_by": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "you_named_it",
+              "balance"
+            ],
+            "title": "Added By",
+            "default": "agent"
+          },
+          "route": {
+            "$ref": "#/components/schemas/CareerRouteCard"
+          },
+          "other_routes": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Other Routes"
+          },
+          "watch_outs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Watch Outs",
+            "description": "Rules' and agent's"
+          },
+          "why": {
+            "items": {
+              "$ref": "#/components/schemas/WhyPoint"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Why"
+          },
+          "first_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "First Steps"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "earn_after": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Earn After"
+          },
+          "pay_start": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Pay Start"
+          },
+          "pay_basis": {
+            "type": "string",
+            "enum": [
+              "official",
+              "estimate"
+            ],
+            "title": "Pay Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "sector",
+          "stem",
+          "work_type",
+          "summary",
+          "fit",
+          "route",
+          "earn_after",
+          "pay_start",
+          "pay_basis"
+        ],
+        "title": "CareerCard",
+        "description": "One suggested path. Facts come from the catalogue; `why`, `watch_out`, `first_steps` and\n`headline` are written by the LLM and have money and percentages removed by code."
+      },
+      "CareerCardOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "career",
+            "title": "Kind",
+            "default": "career"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CareerCard"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card"
+        ],
+        "title": "CareerCardOut",
+        "description": "One suggested path (stage career_results). `GET /careers/{career_id}` has the full path."
+      },
+      "CareerFeedbackIn": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "interested",
+              "not_fit"
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "In the student's words"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "verdict"
+        ],
+        "title": "CareerFeedbackIn"
+      },
+      "CareerFeedbackOut": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "interested",
+              "not_fit"
+            ],
+            "title": "Verdict"
+          },
+          "excluded": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Excluded",
+            "description": "Left out of the next plan. Send /chat/turn with button=career to re-rank now"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "verdict",
+          "excluded"
+        ],
+        "title": "CareerFeedbackOut"
+      },
+      "CareerPathOut": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "stem": {
+            "type": "boolean",
+            "title": "Stem"
+          },
+          "work_type": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Work Type"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteForMe"
+            },
+            "type": "array",
+            "title": "Routes"
+          },
+          "learn": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Learn",
+            "description": "What you study (typical syllabus)"
+          },
+          "official_modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Official Modules",
+            "description": "From the government curriculum, approved by a person"
+          },
+          "official_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Source"
+          },
+          "ladder": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ladder",
+            "description": "What you can become, step by step"
+          },
+          "pay": {
+            "$ref": "#/components/schemas/Pay"
+          },
+          "earn_after": {
+            "type": "string",
+            "title": "Earn After"
+          },
+          "skills_now": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills Now"
+          },
+          "free_learning": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "type": "array",
+            "title": "Free Learning"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "state_link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recruitment board for the student's state"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "sector",
+          "stem",
+          "work_type",
+          "summary",
+          "routes",
+          "learn",
+          "ladder",
+          "pay",
+          "earn_after",
+          "skills_now",
+          "free_learning",
+          "sources"
+        ],
+        "title": "CareerPathOut",
+        "description": "One path in full. Every fact is from the checked catalogue; pay says official or estimate."
+      },
+      "CareerPlanOut": {
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "English; the chat reply carried the translated, spoken version"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CareerCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "ruled_out": {
+            "items": {
+              "$ref": "#/components/schemas/RuledOut"
+            },
+            "type": "array",
+            "title": "Ruled Out",
+            "description": "Paths the entry rules ruled out, and why"
+          },
+          "excluded": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Excluded",
+            "description": "Paths the student said do not fit"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lang",
+          "summary",
+          "cards",
+          "ruled_out",
+          "excluded",
+          "updated_at"
+        ],
+        "title": "CareerPlanOut"
+      },
+      "CareerRouteCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Label"
+          },
+          "where": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Where"
+          },
+          "duration": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Duration"
+          },
+          "cost_min": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Min",
+            "description": "Whole rupees, from the catalogue"
+          },
+          "cost_max": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Max",
+            "description": "Whole rupees, from the catalogue"
+          },
+          "cost_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Note"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Steps"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "now",
+              "after_current",
+              "with_step"
+            ],
+            "title": "Status"
+          },
+          "status_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Status Reasons"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "where",
+          "duration",
+          "cost_min",
+          "cost_max",
+          "steps",
+          "status"
+        ],
+        "title": "CareerRouteCard"
+      },
       "ChatTurnOut": {
         "properties": {
           "message_id": {
@@ -2393,9 +3300,16 @@
               {
                 "type": "string",
                 "enum": [
+                  "career_questions",
+                  "career_readback",
+                  "career_results"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
                   "choose",
                   "alert",
-                  "career_results",
                   "eligibility_results"
                 ]
               }
@@ -2457,11 +3371,25 @@
           },
           "cards": {
             "items": {
-              "$ref": "#/components/schemas/ProfileCardOut"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ProfileCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/CareerCardOut"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "career": "#/components/schemas/CareerCardOut",
+                  "profile": "#/components/schemas/ProfileCardOut"
+                }
+              }
             },
             "type": "array",
             "title": "Cards",
-            "description": "Each card has a `kind`; only `profile` for now"
+            "description": "Each card has a `kind`: `profile` (the Kaabil Card) or `career` (one suggested path)"
           },
           "replayed": {
             "type": "boolean",
@@ -2625,7 +3553,9 @@
               "holds_other_scholarship",
               "gender",
               "social_category",
-              "disability"
+              "disability",
+              "school_stream",
+              "can_relocate"
             ],
             "title": "Key"
           },
@@ -2709,7 +3639,9 @@
               "holds_other_scholarship",
               "gender",
               "social_category",
-              "disability"
+              "disability",
+              "school_stream",
+              "can_relocate"
             ],
             "title": "Key"
           },
@@ -2931,6 +3863,29 @@
         "title": "KaabilCard",
         "description": "The shareable card, made as soon as the student agrees to their profile.\n\nAnyone with the share code can see it. `verified` turns true once the student's teacher checks it,\nso the card shows \"verified\" or \"waiting for teacher check\"."
       },
+      "Link": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "Link"
+      },
       "OtpRequest": {
         "properties": {
           "phone": {
@@ -2969,6 +3924,42 @@
           "resend_after_s"
         ],
         "title": "OtpSent"
+      },
+      "Pay": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Start"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "official",
+              "estimate"
+            ],
+            "title": "Basis"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "basis"
+        ],
+        "title": "Pay"
       },
       "Place": {
         "properties": {
@@ -3295,6 +4286,162 @@
         ],
         "title": "PublicCardOut",
         "description": "What anyone with the share link sees: first name only, and whether a teacher verified it."
+      },
+      "RouteForMe": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "where": {
+            "type": "string",
+            "title": "Where"
+          },
+          "duration": {
+            "type": "string",
+            "title": "Duration"
+          },
+          "cost_min": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Min",
+            "description": "Whole rupees"
+          },
+          "cost_max": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Max",
+            "description": "Whole rupees"
+          },
+          "cost_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Note"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "now",
+              "after_current",
+              "with_step",
+              "blocked"
+            ],
+            "title": "Status",
+            "description": "For this student, from their confirmed facts"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "watch_outs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Watch Outs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "where",
+          "duration",
+          "cost_min",
+          "cost_max",
+          "steps",
+          "status",
+          "reasons",
+          "watch_outs"
+        ],
+        "title": "RouteForMe"
+      },
+      "RuledOut": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "reason"
+        ],
+        "title": "RuledOut"
+      },
+      "Source": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          },
+          "checked": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Checked",
+            "description": "How this fact was checked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "checked"
+        ],
+        "title": "Source"
       },
       "Studies": {
         "properties": {
@@ -3642,6 +4789,36 @@
         ],
         "title": "VerifyRequest",
         "description": "Log in. While prototyping the code is fixed (DEV_OTP, \"1234\" by default).\n\nA phone with an account logs in with that account's role; a new phone becomes a student."
+      },
+      "WhyPoint": {
+        "properties": {
+          "point": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Point",
+            "description": "To the student, as 'you'"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote",
+            "description": "The student's own words it rests on"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "point"
+        ],
+        "title": "WhyPoint"
       }
     },
     "securitySchemes": {

@@ -9,6 +9,7 @@ from fastapi import Depends, Request
 
 from kaabil.core.http import ApiError, Bearer
 from kaabil.services.auth_service import AuthService, Principal, make_auth_service, unauthorized
+from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.user_service import UserService, make_user_service
@@ -28,6 +29,10 @@ def get_chat_service(request: Request) -> ChatService:
     if service is None:
         raise ApiError(503, "ai_unavailable", "Set OPENROUTER_API_KEY to enable the Guide and Profile Agent")
     return service
+
+
+def get_career_service(request: Request) -> CareerService:
+    return make_career_service(request.app.state.db)
 
 
 def get_profile_service(request: Request) -> ProfileService:
@@ -58,4 +63,5 @@ Auth = Annotated[AuthService, Depends(get_auth_service)]
 Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
+Careers = Annotated[CareerService, Depends(get_career_service)]
 Profiles = Annotated[ProfileService, Depends(get_profile_service)]

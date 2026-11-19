@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import jwt
 from langchain_core.runnables import RunnableConfig
@@ -20,13 +20,14 @@ from pymongo.errors import PyMongoError
 
 from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
-from kaabil.dto.chat import ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress
+from kaabil.dto.chat import CareerCardOut, ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress
 from kaabil.integrations.graph.runtime import ProfileGraph, build_graph
-from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, TurnInput
+from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, KnownStudent, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
 from kaabil.integrations.privacy import redact
 from kaabil.integrations.sarvam import SarvamError
-from kaabil.models import Alert, Message, Profile, Thread, User
+from kaabil.models import Alert, CareerPlan, Message, Profile, Thread, User
+from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.checkpoints import checkpoint_backend
 from kaabil.repositories.mongo import Db
@@ -37,7 +38,7 @@ from kaabil.services.card_text import CardTranslator
 from kaabil.services.profile_service import card_from
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
-from kaabil.shared.domain import AlertKind, KaabilCard, Studies
+from kaabil.shared.domain import AlertKind, Fact, FactKey, KaabilCard, Studies, merge_study_facts
 
 logger = logging.getLogger(__name__)
 AUDIO_LINK_SECONDS = 300
@@ -84,8 +85,10 @@ class ChatService:
         api: AgentApi,
         settings: Settings,
         voice: VoiceService | None = None,
+        careers: CareerRepository | None = None,
     ) -> None:
         self._chats = chats
+        self._careers = careers
         self._profiles = profiles
         self._users = users
         self._graph = graph
@@ -160,7 +163,13 @@ class ChatService:
         return redact(translated.text, user.name)
 
     async def _localize(self, state: GuideState) -> tuple[LocalizedOut, bytes | None]:
-        summary = state.profile.readback if state.stage == "readback" else None
+        summary = (
+            state.profile.readback
+            if state.stage == "readback"
+            else state.career.readback
+            if state.stage == "career_readback"
+            else None
+        )
         if self._voice is not None:
             try:
                 spoken = await self._voice.say(state.reply, state.lang)
@@ -298,7 +307,9 @@ class ChatService:
                 raise ApiError(
                     409, "pending_message", "Retry the previous message before sending a new answer"
                 )
-            if form.action in {"agree", "change"} and (previous is None or previous.stage != "readback"):
+            if form.action in {"agree", "change"} and (
+                previous is None or previous.stage not in {"readback", "career_readback"}
+            ):
                 raise ApiError(
                     422, "invalid_message", "Finish the interview before confirming or changing the read-back"
                 )
@@ -312,13 +323,34 @@ class ChatService:
                 "button": form.button,
                 "message": text_en,
                 "request_hash": fingerprint,
+                "known": (await self._known(user.id)).model_dump(mode="json"),
             }
             # Reject invalid translated input before LangGraph writes a pending checkpoint.
             GuideState.model_validate(inputs)
             result = await self._graph.ainvoke(inputs, config)
         state = GuideState.model_validate(result)
         localized, audio_wav = await self._localize(state)
-        cards: list[ProfileCardOut] = []
+        cards: list[ProfileCardOut | CareerCardOut] = []
+        if state.save_career_facts:
+            await self._save_career_facts(user, state)
+        if state.stage == "career_results":
+            if state.save_career_plan and self._careers is not None:
+                await self._careers.save_plan(
+                    CareerPlan(
+                        id=stable_id("plan", user.id),
+                        student_id=user.id,
+                        thread_id=thread_id,
+                        message_id=state.message_id,
+                        lang=state.lang,
+                        cards=state.career.cards,
+                        ruled_out=state.career.ruled_out,
+                        summary=state.career.summary,
+                        profile_read=state.career.profile_read,
+                        excluded=sorted(set(state.known.excluded) | set(state.career.excluded)),
+                        catalogue_version=max(1, await self._careers.catalogue_version()),
+                    )
+                )
+            cards.extend(CareerCardOut(card=card) for card in state.career.cards)
         if state.stage == "saved":
             if state.save_profile:
                 studies = state.profile.studies
@@ -345,7 +377,11 @@ class ChatService:
         out = ChatTurnOut(
             message_id=form.message_id,
             thread_id=thread_id,
-            workflow="profile" if state.stage in {"interview", "readback", "saved"} else None,
+            workflow="profile"
+            if state.stage in {"interview", "readback", "saved"}
+            else "career"
+            if state.stage in {"career_questions", "career_readback", "career_results"}
+            else None,
             stage=state.stage,
             reply_text=localized.reply_text,
             readback=localized.readback,
@@ -372,7 +408,7 @@ class ChatService:
             input_kind=kind,
             input_text=redact(form.text, user.name) if form.text else None,
             input_text_en=state.message,
-            agent="alert" if state.stage == "alert" else "profile" if out.workflow else "guide",
+            agent="alert" if state.stage == "alert" else out.workflow or "guide",
             stage=state.stage,
             reply_text=out.reply_text,
             reply_text_en=state.reply,
@@ -387,6 +423,32 @@ class ChatService:
         if not await self._chats.finish(thread_id, token, state.active_agent, closed=state.stage == "alert"):
             raise ApiError(409, "chat_busy", "Retry this message to retrieve its saved reply")
         return TurnResult(out, self._audio_token(stored))
+
+    async def _known(self, student_id: str) -> KnownStudent:
+        """The saved profile, confirmed facts and rejected paths, for agents that build on Know me."""
+        profile = await self._profiles.get(student_id)
+        excluded = await self._careers.excluded(student_id) if self._careers is not None else []
+        if profile is None:
+            return KnownStudent(excluded=excluded)
+        return KnownStudent(
+            profile_saved=profile.status != "draft",
+            fields=profile.fields,
+            studies=Studies.from_facts(profile.facts),
+            facts={f.key: f.value for f in profile.facts if f.confirmed},
+            excluded=excluded,
+        )
+
+    async def _save_career_facts(self, user: User, state: GuideState) -> None:
+        """Plan my path's answers, agreed at read-back, become confirmed facts on the profile."""
+        facts = [
+            Fact(key=cast(FactKey, key), value=value, confirmed=True)
+            for key, value in state.career.facts.model_dump().items()
+            if value is not None
+        ]
+        if not state.career.studies.is_empty() and state.known.studies.is_empty():
+            facts = merge_study_facts(facts, state.career.studies)
+        if facts:
+            await self._profiles.merge_facts(user.id, facts)
 
     async def audio(self, token: str) -> bytes:
         try:
@@ -417,6 +479,7 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
         decider_model=s.decider_model,
         profile_model=s.profile_model,
         fallback_model=s.fallback_model,
+        career_model=s.career_model,
         base_url=s.base_url,
         timeout_s=s.timeout_s,
         max_retries=s.max_retries,
@@ -427,14 +490,19 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
         async with checkpoint_backend(
             settings.mongo_url, settings.mongo_db, settings.graph_checkpointer
         ) as saver:
+            careers = CareerRepository(db)
+            catalogue = await careers.catalogue()
+            if not catalogue:
+                logger.warning("Career catalogue is empty; run `python -m scripts.seed_careers`")
             yield ChatService(
                 ChatRepository(db),
                 ProfileRepository(db),
                 UserRepository(db),
-                build_graph(api, saver),
+                build_graph(api, saver, catalogue, s.career_max_tokens),
                 api,
                 settings,
                 voice,
+                careers,
             )
     finally:
         await api.aclose()

@@ -22,9 +22,9 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/controllers/          HTTP only; login/account, chat, saved profile and audio work; others answer 501
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
-  kaabil/models/               6 application collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/models/               9 application collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
-  kaabil/integrations/         openrouter.py + sarvam.py; running Guide/Profile graph; other agent contracts draft
+  kaabil/integrations/         openrouter.py + sarvam.py; running Guide/Profile/Career graph; other agent contracts draft
   kaabil/core/                 settings, errors, login token, roles
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
@@ -60,6 +60,7 @@ docker compose up -d                             # local MongoDB, needed by the 
 uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API at http://localhost:8000/docs
 uv run pytest -q                                 # warnings are errors
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # give test phones their roles
+uv run --env-file .env python -m scripts.seed_careers   # load the career catalogue before starting the API
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
 uv run --env-file .env python -m scripts.try_profile   # Guide/Profile console (needs OPENROUTER_API_KEY)
@@ -103,6 +104,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-19: Plan my path / Career Agent (Nikunj): a Career node in the LangGraph graph (`integrations/agents/career_runtime.py`, `career_rules.py`, `career.py`), ported from the prototype: rules decide which routes a student can take, the LLM explains with the student's words, and code strips money and keeps rule-approved routes, a named goal and 2+ non-STEM paths. It asks only missing facts (class or course if unknown, Class 11-12 `school_stream`, `age`, `can_relocate`; new FactKeys), reads them back and saves them as confirmed facts. New collections `careers` (34 paths seeded by `scripts/seed_careers.py` from `scripts/data/careers.json`), `career_plans`, `career_feedback`; endpoints `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, and `POST /profile/me/facts` (was 501). Chat cards can be `kind=career`; new stages `career_questions` and `career_readback`. `AgentApi.structured` takes `role` and `max_tokens`; settings `OPENROUTER_CAREER_MODEL` and `OPENROUTER_CAREER_MAX_TOKENS`. No new dependencies. See `server/LANGGRAPH.md`.
 - 2026-11-19: Kaabil Card in the reader's language (Jagdeep Singh): the card stays saved in English; `GET /profile/me`, `PATCH /profile/me`, `PUT /profile/me/studies` and `GET /cards/{code}` take `?lang=` and return the card translated with Sarvam (`card.lang`), saved per language in `profiles.card_text` and redone only when the card changes; English if Sarvam fails. Chat replies show the saved card in the chat language. The Profile Agent now writes daily life and proud moment as phrases without I/my, so Hindi and Marathi need no gender.
 - 2026-11-19: Know me asks for class or course and place first (Jagdeep Singh), outside the five questions: a small checked model call (exact quote, allowed values, no guesses), part of the read-back, saved as confirmed facts (`course_level`, `class_level`, `course_name`, `year_of_study`, `district`, `state`) and shown on the Kaabil Card (`studies`, `place`). `GET /profile/me` returns `studies`; new `PUT /profile/me/studies` edits them. Tests about the five questions turn the studies question off; tests marked `studies` cover it.
 - 2026-11-19: Profile app restyled to the team's "Kaabil UI Concepts" design (Jagdeep Singh): Home with a main-action card and tiles (Plan my path and Find money marked "Soon"), Know me as a chat with the answer shown while Kaabil thinks, the blue Kaabil Card with QR and Kaabil ID, a new login screen. Names stay as in `docs/KAABIL.md`. Shared widgets in `app/lib/profile/ui.dart`; no new dependencies.

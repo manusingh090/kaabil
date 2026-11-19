@@ -1,4 +1,4 @@
-# Guide and Profile through OpenRouter
+# Guide, Profile and Career through OpenRouter
 
 The first student workflow is implemented. The Guide uses OpenRouter's **Decisions API** with Perplexity Decider Flash. The Profile Agent uses **structured chat completions** with an open LLM. Both clients use the same `OPENROUTER_API_KEY`.
 
@@ -56,8 +56,10 @@ flowchart TD
     Guide -->|distress above threshold| Alert[Stop and queue class teacher alert]
     Guide -->|active Profile / Profile button / confident route| Profile[Profile Agent / structured LLM]
     Guide -->|unclear| Choose[Ask which workflow]
-    Guide -->|Career or Eligibility| Later[Explain workflow is being built]
+    Guide -->|active Career / Career button / confident route| Career[Career Agent / rules + structured LLM]
+    Guide -->|Eligibility| Later[Explain workflow is being built]
     Profile --> End[Return reply and checkpoint]
+    Career --> End
     Alert --> End
     Choose --> End
     Later --> End
@@ -86,11 +88,41 @@ Provider requests have bounded retries. The Profile model falls back on transpor
 
 Structured calls disable optional reasoning for the default Nemotron model so short extractions and corrections leave enough output budget for validated JSON. Other models, including the Qwen fallback, receive only their existing supported parameters.
 
+## Plan my path (Career Agent)
+
+Started by `POST /chat/turn` with `button=career` (or a confident `career` route, or Career already active). Ported from Nikunj's prototype (`voice_models&profiler_agent/career/`): **rules decide what a student can reach, the LLM explains, code guards**.
+
+```mermaid
+flowchart TD
+    S[Plan my path] --> P{Saved profile?}
+    P -->|no| K[Build your profile first: Know me button]
+    P -->|yes| M{Missing facts?}
+    M -->|yes| Q[One question: class or course if unknown, Class 11-12 stream, age, how far they can go]
+    Q --> R[Read-back: Yes or Change]
+    R -->|agreed| G
+    M -->|no| G[Rules: every route is now / after current class / with a step / blocked]
+    G --> L[Shortlist on the student's words, non-STEM and STEM kept]
+    L --> X[LLM picks 5-7 and explains with the student's words]
+    X --> D[Guard: money stripped, rule route kept, named goal and 2+ non-STEM added, max 8]
+    D --> C[stage career_results + career cards]
+```
+
+- **Inputs.** The service loads the saved profile, its confirmed facts and the paths the student rejected into `known` before the graph runs; the graph stays free of database calls. The catalogue (`careers` collection, seeded by `python -m scripts.seed_careers` from `scripts/data/careers.json`: 34 checked paths, 13 STEM and 21 non-STEM) is loaded once at start and handed to the graph. Seed before starting the API; an empty catalogue gets a polite "not loaded" reply.
+- **Facts.** Know me gives class or course and place. Plan my path asks, in one question, only what is still missing: class or course (if Know me has none), the Class 11-12 stream (`school_stream`), `age` and how far the student can go to study (`can_relocate`: home / district / state / anywhere). Values must be backed by an exact quote; unclear answers are re-asked once and then skipped (the rules then warn instead of ruling routes out). After the read-back is agreed (button, or a Decider `agrees` above 0.5; a failed Decider never confirms), the service saves them as confirmed facts. Income, caste and gender are never asked; the "costly" warning uses income only if Find money has already confirmed it.
+- **Rules** (`integrations/agents/career_rules.py`, no LLM): the situation comes from facts; each route is `now`, `after_current`, `with_step` ("choose Science with Biology in Class 11") or `blocked` (stream already chosen, or past the age limit by the time the student can apply). Watch-outs: city routes vs how far the student can go, age limits, marks, cost with a confirmed low income.
+- **LLM** (`CareerPickOut`, `role="career"`, `OPENROUTER_CAREER_MODEL`, `OPENROUTER_CAREER_MAX_TOKENS=4500`): picks and orders from the shortlist only; writes why (with the student's words), a watch-out, three next steps, a headline and a spoken summary in English (translated at the edge). Quotes not found in the profile are dropped, unknown ids are ignored, and a route the rules block is replaced by the rules' route.
+- **Cards** (`CareerCard`): every fact (route, steps, cost range, earn-after, pay marked `official` or `estimate`) comes from the catalogue. Titles use the catalogue's Hindi/Marathi titles; the LLM's why and next steps stay English for now.
+- **Feedback.** A message after the results ("coding is not for me") is checked with `CareerRejectOut` (exact quote, shown ids only); rejected paths are dropped and the plan is made again. `POST /careers/me/feedback` (`not_fit` / `interested`) is saved; `not_fit` paths are left out of every later plan.
+- **Endpoints.** `GET /careers/me` (latest plan, ruled-out paths and why), `GET /careers/{career_id}` (the full path with this student's status per route, what you study, what you can become, pay, sources, state recruitment link), `POST /careers/me/feedback`, `POST /profile/me/facts` (confirm `school_stream`, `age`, `can_relocate`). Deleting the profile deletes the plan and the feedback.
+
 ## Files and tests
 
 - `kaabil/integrations/openrouter.py`: Decisions and strict structured-completion HTTP clients.
 - `kaabil/integrations/graph/runtime.py`: compiled Guide/Profile graph.
 - `kaabil/integrations/agents/profile_runtime.py`: profile interview, evidence checks and correction logic.
+- `kaabil/integrations/agents/career_runtime.py`, `career_rules.py`, `career.py`: Plan my path (questions, rules, shortlist, guard) and its model contracts.
+- `kaabil/shared/careers.py`, `kaabil/models/catalog.py`, `kaabil/repositories/career_repository.py`, `scripts/seed_careers.py`: the career catalogue, plans and feedback.
+- `kaabil/services/career_service.py`, `kaabil/controllers/careers.py`: the `/careers` endpoints.
 - `kaabil/services/chat_service.py`: authenticated turn orchestration, localization and result commits.
 - `kaabil/repositories/`: checkpoints, leases, cached messages, profile writes and teacher alerts.
 - `kaabil/controllers/chat.py`: flat form parsing and signed audio playback.
@@ -106,4 +138,6 @@ uv run python -m scripts.export_openapi --check
 
 Tests use explicit fake model outputs and HTTP mock transports. Integration tests exercise the real graph, HTTP auth, MongoDB checkpoint restart, duplicate requests, leases, confirmation, redaction, localization and signed audio. They do not spend API credits or establish real-model extraction/routing accuracy. Run a live smoke test after adding your key.
 
-Career, Eligibility, Proof Checker, Connector, Teacher Helper and Data Updater remain draft contracts. Their future integrations can reuse the OpenRouter client and graph state.
+Career tests: `tests/test_career_rules.py` (entry rules on the real catalogue), `tests/test_career_graph.py` (the flow, guards and re-ranking with scripted answers) and `tests/test_career_api.py` (HTTP, MongoDB, facts, plans, feedback, deletion).
+
+Eligibility, Proof Checker, Connector, Teacher Helper and Data Updater remain draft contracts. Their future integrations can reuse the OpenRouter client and graph state.

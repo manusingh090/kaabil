@@ -108,8 +108,16 @@ FactKey = Literal[
     "gender",
     "social_category",  # general / sc / st / obc / ews
     "disability",  # true / false
+    "school_stream",  # Class 11-12 only: science_pcb / science_pcm / science / commerce / arts / vocational
+    "can_relocate",  # how far the student can go to study: home / district / state / anywhere
 ]
 """Every fact a hard rule may check. Add a key here before a rule can use it."""
+
+SchoolStream = Literal["science_pcb", "science_pcm", "science", "commerce", "arts", "vocational"]
+Reach = Literal["home", "district", "state", "anywhere"]
+CAREER_FACTS: tuple[FactKey, ...] = ("school_stream", "age", "can_relocate")
+"""What Plan my path asks for when Know me has not got it: the stream (Class 11-12 only), age (for
+age-limited routes) and how far the student can go to study (city-only routes)."""
 
 SENSITIVE_FACTS: frozenset[FactKey] = frozenset(
     {"family_income_inr_year", "gender", "social_category", "disability"}
@@ -253,11 +261,22 @@ class SchemeResult(Model):
 # ---------------------------------------------------------------- app screens
 
 ProfileStage = Literal["interview", "readback", "saved"]
-Stage = ProfileStage | Literal["choose", "alert", "career_results", "eligibility_results"]
+CareerStage = Literal["career_questions", "career_readback", "career_results"]
+Stage = (
+    ProfileStage
+    | CareerStage
+    | Literal[
+        "choose",
+        "alert",
+        "eligibility_results",
+    ]
+)
 """What the app shows next (the `stage` in every chat reply):
 - interview: question screen; readback: summary with Yes / Change; saved: waiting for teacher check
 - choose: the Guide was not sure, show the three buttons
 - alert: calm message, no more questions (teacher was alerted)
+- career_questions: Plan my path asks what it still needs (stream, age, how far the student can go)
+- career_readback: those answers read back with Yes / Change
 - career_results / eligibility_results: cards for that workflow
 """
 
@@ -272,6 +291,62 @@ class FitScores(Model):
     skill: Probability
     reach: Probability = Field(description="Can the student get there: cost, time, distance")
     demand: Probability
+
+
+# ---------------------------------------------------------------- Plan my path (Career Agent)
+
+RouteStatus = Literal["now", "after_current", "with_step"]
+"""now: the student meets the entry rule; after_current: once the current class or course is done;
+with_step: reachable after a choice first (e.g. Science with Biology in Class 11)."""
+
+Fit = Literal["strong", "good", "possible"]
+
+
+class WhyPoint(Model):
+    point: str = Field(min_length=1, max_length=300, description="To the student, as 'you'")
+    quote: str | None = Field(None, max_length=300, description="The student's own words it rests on")
+
+
+class CareerRouteCard(Model):
+    id: Slug
+    label: str = Field(max_length=300)
+    where: str = Field(max_length=20)
+    duration: str = Field(max_length=120)
+    cost_min: int = Field(ge=0, description="Whole rupees, from the catalogue")
+    cost_max: int = Field(ge=0, description="Whole rupees, from the catalogue")
+    cost_note: str | None = Field(None, max_length=300)
+    steps: list[str] = Field(max_length=10)
+    status: RouteStatus
+    status_reasons: list[str] = Field(default_factory=list, max_length=6)
+
+
+class CareerCard(Model):
+    """One suggested path. Facts come from the catalogue; `why`, `watch_out`, `first_steps` and
+    `headline` are written by the LLM and have money and percentages removed by code."""
+
+    career_id: Slug
+    title: str = Field(max_length=120, description="In the student's language when the catalogue has it")
+    sector: str = Field(max_length=60)
+    stem: bool
+    work_type: list[str] = Field(max_length=3)
+    summary: str = Field(max_length=300)
+    fit: Fit
+    added_by: Literal["agent", "you_named_it", "balance"] = "agent"
+    route: CareerRouteCard
+    other_routes: list[Slug] = Field(default_factory=list)
+    watch_outs: list[str] = Field(default_factory=list, max_length=6, description="Rules' and agent's")
+    why: list[WhyPoint] = Field(default_factory=list, max_length=4)
+    first_steps: list[str] = Field(default_factory=list, max_length=4)
+    headline: str | None = Field(None, max_length=200)
+    earn_after: str = Field(max_length=120)
+    pay_start: str = Field(max_length=200)
+    pay_basis: Literal["official", "estimate"]
+
+
+class RuledOut(Model):
+    career_id: Slug
+    title: str = Field(max_length=120)
+    reason: str = Field(max_length=300)
 
 
 # ---------------------------------------------------------------- teacher alerts

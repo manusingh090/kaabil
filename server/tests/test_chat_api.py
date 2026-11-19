@@ -453,10 +453,10 @@ class BlockingApi(FakeApi):
         self.started = threading.Event()
         self.release = threading.Event()
 
-    async def structured[T: Model](self, system: str, context: str, schema: type[T]) -> T:
+    async def structured[T: Model](self, system: str, context: str, schema: type[T], **kwargs: Any) -> T:
         self.started.set()
         await asyncio.to_thread(self.release.wait, 5)
-        return await super().structured(system, context, schema)
+        return await super().structured(system, context, schema, **kwargs)
 
 
 def test_concurrent_answers_are_serialized_by_mongodb_lease(
@@ -482,9 +482,9 @@ def test_concurrent_answers_are_serialized_by_mongodb_lease(
 class DelayedApi(FakeApi):
     delay: float = 3.0
 
-    async def structured[T: Model](self, system: str, context: str, schema: type[T]) -> T:
+    async def structured[T: Model](self, system: str, context: str, schema: type[T], **kwargs: Any) -> T:
         await asyncio.sleep(self.delay)
-        return await super().structured(system, context, schema)
+        return await super().structured(system, context, schema, **kwargs)
 
 
 def test_timeout_releases_lease_and_preserves_a_resumable_message(

@@ -330,6 +330,11 @@ def test_unimplemented_routes_provide_an_honest_choice(button: Workflow | None) 
         graph = build_graph(api, InMemorySaver())
         state = await turn(graph, "message-0001", action="start", button=button)
         assert state.stage == "choose" and not api.model_calls
-        assert state.buttons == (["profile"] if button else ["profile", "career", "eligibility"])
+        expected = {
+            None: ["profile", "career", "eligibility"],
+            "career": ["profile"],  # Plan my path needs a saved profile first
+            "eligibility": ["profile", "career"],
+        }
+        assert state.buttons == expected[button]
 
     asyncio.run(work())

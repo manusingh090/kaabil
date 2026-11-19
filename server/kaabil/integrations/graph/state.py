@@ -8,13 +8,26 @@ a dict with only the keys it changes.
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from pydantic import Field
 
 from kaabil.integrations.graph.decider import Decision
-from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Workflow
-from kaabil.shared.domain import Fact, ProfileField, ProfileFields, ProfileStage, SchemeResult, Stage, Studies
+from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Slug, Workflow
+from kaabil.shared.domain import (
+    CareerCard,
+    Fact,
+    FactValue,
+    ProfileField,
+    ProfileFields,
+    ProfileStage,
+    Reach,
+    RuledOut,
+    SchemeResult,
+    SchoolStream,
+    Stage,
+    Studies,
+)
 
 MAX_QUESTIONS = 5
 """Profile interview: at most five questions. A re-ask of an unclear answer does not count, nor does
@@ -32,6 +45,8 @@ class TurnInput(TypedDict, total=False):
     button: Workflow | None
     action: Literal["start", "answer", "agree", "change"]
     request_hash: str
+    known: dict[str, Any]
+    """Set by the service from MongoDB (the saved profile and facts), never from the chat form."""
 
 
 class ProfileWork(Model):
@@ -51,10 +66,44 @@ class ProfileWork(Model):
     asking_studies: bool = Field(False, description="The last question was the studies question")
 
 
-class CareerWork(Model):
-    """Career Agent state. Filled when the Career Agent is built."""
+class KnownStudent(Model):
+    """What the service loaded from MongoDB before this turn. Agents read it; nobody writes it back."""
 
+    profile_saved: bool = False
+    fields: ProfileFields = Field(default_factory=ProfileFields)
+    studies: Studies = Field(default_factory=Studies)
+    facts: dict[str, FactValue] = Field(default_factory=dict, description="Confirmed facts by key")
+    excluded: list[Slug] = Field(default_factory=list, description="Paths the student said do not fit")
+
+
+class CareerFacts(Model):
+    """Answers Plan my path asked for in this conversation (confirmed at read-back)."""
+
+    school_stream: SchoolStream | None = None
+    age: int | None = Field(None, ge=10, le=40)
+    can_relocate: Reach | None = None
+
+
+CareerAsk = Literal["studies", "school_stream", "age", "can_relocate"]
+
+
+class CareerWork(Model):
+    """The Career Agent's own part of the state (docs: server/LANGGRAPH.md, Plan my path)."""
+
+    stage: Literal["idle", "questions", "readback", "results"] = "idle"
+    asking: list[CareerAsk] = Field(default_factory=list, description="What the last question asked")
+    asked: list[CareerAsk] = Field(default_factory=list, description="Asked once already; not asked again")
+    retried: bool = False
+    last_question: str | None = None
+    readback: str | None = None
+    studies: Studies = Field(default_factory=Studies, description="Only if Know me had none")
+    facts: CareerFacts = Field(default_factory=CareerFacts)
+    cards: list[CareerCard] = Field(default_factory=list)
     career_ids: list[str] = Field(default_factory=list, description="Fits shown in the last answer")
+    ruled_out: list[RuledOut] = Field(default_factory=list)
+    excluded: list[Slug] = Field(default_factory=list, description="Rejected in this conversation")
+    summary: str = Field("", max_length=1000)
+    profile_read: str = Field("", max_length=400)
 
 
 class EligibilityWork(Model):
@@ -90,9 +139,12 @@ class GuideState(Model):
     profile: ProfileWork = Field(default_factory=ProfileWork)
     career: CareerWork = Field(default_factory=CareerWork)
     eligibility: EligibilityWork = Field(default_factory=EligibilityWork)
+    known: KnownStudent = Field(default_factory=KnownStudent)
 
     # this turn's output
     reply: str = Field("", max_length=4000, description="English; the backend translates it")
     alert_teacher: bool = False
     save_profile: bool = False
+    save_career_facts: bool = False
+    save_career_plan: bool = False
     buttons: list[Workflow] = Field(default_factory=list)

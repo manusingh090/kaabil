@@ -9,7 +9,7 @@ from fastapi.routing import APIRoute
 
 from kaabil.controllers import ALL_ROUTERS
 from kaabil.core.http import ApiError, api_error_handler
-from kaabil.dto.chat import ChatTurnOut
+from kaabil.dto.chat import ChatTurnOut, ProfileCardOut
 from kaabil.main import create_app
 from scripts.export_openapi import OUT, render
 from tests.examples import OID, RAHUL_FIELDS
@@ -91,6 +91,7 @@ def test_saved_profile_reply_carries_rahuls_card() -> None:
             ],
         }
     )
+    assert isinstance(turn.cards[0], ProfileCardOut)
     assert turn.cards[0].card.verified is False
 
 

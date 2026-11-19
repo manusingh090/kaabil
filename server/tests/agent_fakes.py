@@ -5,7 +5,7 @@ from collections import deque
 from collections.abc import Sequence
 from typing import Any
 
-from kaabil.integrations.openrouter import OpenRouterError
+from kaabil.integrations.openrouter import DEFAULT_MAX_TOKENS, AgentRole, OpenRouterError
 from kaabil.shared.common import Model
 from kaabil.shared.domain import ProfileField
 
@@ -77,8 +77,24 @@ class FakeApi:
             }
         }
 
-    async def structured[T: Model](self, system: str, context: str, schema: type[T]) -> T:
-        self.model_calls.append({"schema": schema.__name__, "context": json.loads(context), "system": system})
+    async def structured[T: Model](
+        self,
+        system: str,
+        context: str,
+        schema: type[T],
+        *,
+        role: AgentRole = "profile",
+        max_tokens: int = DEFAULT_MAX_TOKENS,
+    ) -> T:
+        self.model_calls.append(
+            {
+                "schema": schema.__name__,
+                "context": json.loads(context),
+                "system": system,
+                "role": role,
+                "max_tokens": max_tokens,
+            }
+        )
         if not self.outputs:
             raise AssertionError(f"Unexpected {schema.__name__} model call")
         response = self.outputs.popleft()
