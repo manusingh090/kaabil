@@ -25,7 +25,7 @@ class FakeSarvam:
         self.calls.append(("stt", lang))
         return Transcript(text=self.transcript, language_code=None, request_id=None)
 
-    async def translate(self, text: str, source: Lang, target: Lang) -> str:
+    async def translate(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str:
         self.calls.append(("translate", text, source, target))
         return self.translations[text]
 

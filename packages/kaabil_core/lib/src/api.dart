@@ -379,9 +379,10 @@ class KaabilApi {
   }
 
   /// The saved profile, or null when the student has not finished "Know me" yet.
-  Future<ProfileData?> getProfile() async {
+  /// [lang] is the language for the Kaabil Card's words (the server translates once, then keeps it).
+  Future<ProfileData?> getProfile({String? lang}) async {
     try {
-      return ProfileData.fromJson(await _getObj('/profile/me'));
+      return ProfileData.fromJson(await _getObj('/profile/me', _lang(lang)));
     } on ApiException catch (e) {
       if (e.status == 404) return null;
       rethrow;
@@ -389,19 +390,21 @@ class KaabilApi {
   }
 
   /// Replace the five fields. The card is rebuilt and waits for the teacher's check again.
-  Future<ProfileData> editProfile(ProfileFields fields) async =>
-      ProfileData.fromJson((await _send('PATCH', '/profile/me', body: {'fields': fields.toJson()})) as Json);
+  Future<ProfileData> editProfile(ProfileFields fields, {String? lang}) async => ProfileData.fromJson(
+      (await _send('PATCH', '/profile/me', body: {'fields': fields.toJson()}, query: _lang(lang))) as Json);
 
   /// Replace class or course and place (every value; null clears one). The card waits for the teacher again.
-  Future<ProfileData> editStudies(Studies studies) async =>
-      ProfileData.fromJson((await _send('PUT', '/profile/me/studies', body: studies.toJson())) as Json);
+  Future<ProfileData> editStudies(Studies studies, {String? lang}) async => ProfileData.fromJson(
+      (await _send('PUT', '/profile/me/studies', body: studies.toJson(), query: _lang(lang))) as Json);
 
   /// Delete the profile, the card and the conversations behind them. The account stays.
   Future<void> deleteProfile() async => _send('DELETE', '/profile/me');
 
   /// The public card behind a share code (no login needed).
-  Future<KaabilCardData> getCard(String shareCode) async =>
-      KaabilCardData.fromJson((await _getObj('/cards/$shareCode'))['card'] as Json);
+  Future<KaabilCardData> getCard(String shareCode, {String? lang}) async =>
+      KaabilCardData.fromJson((await _getObj('/cards/$shareCode', _lang(lang)))['card'] as Json);
+
+  static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 
   /// The link to share for a card.
   Uri cardLink(String shareCode) => _uri('/cards/$shareCode');

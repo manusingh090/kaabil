@@ -403,7 +403,7 @@ class FakeSpeech:
     async def speech_to_text(self, audio: bytes, filename: str, lang: Lang) -> Transcript:
         return Transcript(STORY, "en-IN", None)
 
-    async def translate(self, text: str, source: Lang, target: Lang) -> str:
+    async def translate(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str:
         return text
 
     async def text_to_speech(self, text: str, lang: Lang, pace: float = 1.0) -> bytes:

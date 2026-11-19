@@ -26,7 +26,7 @@ class SpeechApi(Protocol):
 
     async def speech_to_text(self, audio: bytes, filename: str, lang: Lang) -> Transcript: ...
 
-    async def translate(self, text: str, source: Lang, target: Lang) -> str: ...
+    async def translate(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str: ...
 
     async def text_to_speech(self, text: str, lang: Lang, pace: float = 1.0) -> bytes: ...
 
@@ -75,6 +75,10 @@ class VoiceService:
 
     async def translate_text(self, text: str, source: Lang, target: Lang) -> str:
         return text if source == target else await self._speech.translate(text, source, target)
+
+    async def translate_words(self, text: str, source: Lang, target: Lang) -> str:
+        """Short labels, one per line (the Kaabil Card): the general model, which keeps the lines."""
+        return text if source == target else await self._speech.translate(text, source, target, words=True)
 
     async def hear(self, audio: bytes, filename: str, lang: Lang) -> Heard:
         seconds = wav_seconds(audio)

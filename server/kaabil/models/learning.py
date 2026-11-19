@@ -13,7 +13,7 @@ from pydantic import Field, field_validator
 
 from kaabil.models.base import Document, Embedding, Index, UserDoc
 from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Workflow
-from kaabil.shared.domain import Fact, KaabilCard, ProfileFields, ProfileStatus
+from kaabil.shared.domain import CardText, Fact, KaabilCard, ProfileFields, ProfileStatus
 
 
 class Profile(UserDoc):
@@ -36,6 +36,9 @@ class Profile(UserDoc):
     facts: list[Fact] = Field(default_factory=list, description="At most one entry per key")
     status: ProfileStatus = "draft"
     card: KaabilCard | None = None
+    card_text: dict[Lang, CardText] = Field(
+        default_factory=dict, description="The card translated into Hindi or Marathi, saved when first shown"
+    )
     verified_by: ObjectIdStr | None = None
     verified_at: datetime | None = None
     teacher_note: str | None = Field(None, max_length=300, description="Why the teacher asked for changes")

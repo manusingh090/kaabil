@@ -31,7 +31,7 @@ def get_chat_service(request: Request) -> ChatService:
 
 
 def get_profile_service(request: Request) -> ProfileService:
-    return make_profile_service(request.app.state.db)
+    return make_profile_service(request.app.state.db, getattr(request.app.state, "voice", None))
 
 
 async def current_user(

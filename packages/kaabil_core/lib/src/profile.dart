@@ -144,6 +144,7 @@ class Studies {
 class KaabilCardData {
   KaabilCardData({
     required this.firstName,
+    this.lang = 'en',
     this.studies,
     this.place,
     required this.strengths,
@@ -157,6 +158,7 @@ class KaabilCardData {
 
   factory KaabilCardData.fromJson(Json j) => KaabilCardData(
         firstName: (j['first_name'] as String?) ?? '',
+        lang: (j['lang'] as String?) ?? 'en',
         studies: j['studies'] as String?,
         place: j['place'] as String?,
         strengths: _strings(j['strengths']),
@@ -169,6 +171,10 @@ class KaabilCardData {
       );
 
   final String firstName;
+
+  /// Language of the card's words: the server translates it into the asked language, or keeps English
+  /// when translation is unavailable.
+  final String lang;
 
   /// "B.Com, year 2" or "Class 10", in English.
   final String? studies;

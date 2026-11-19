@@ -7,6 +7,9 @@ from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
+from kaabil.services.card_text import CardTranslator
+from kaabil.services.voice_service import VoiceService
+from kaabil.shared.common import Lang
 from kaabil.shared.domain import KaabilCard, ProfileFields, Studies, merge_study_facts
 
 
@@ -24,14 +27,15 @@ def card_from(name: str, fields: ProfileFields, studies: Studies | None = None) 
     )
 
 
-def to_out(profile: Profile) -> ProfileOut:
+def to_out(profile: Profile, card: KaabilCard | None = None) -> ProfileOut:
+    """[card] is the card in the reader's language; the saved English card when not given."""
     return ProfileOut(
         student_id=profile.student_id,
         fields=profile.fields,
         facts=profile.facts,
         studies=Studies.from_facts(profile.facts),
         status=profile.status,
-        card=profile.card,
+        card=card or profile.card,
         teacher_note=profile.teacher_note,
         verified_at=profile.verified_at,
         updated_at=profile.updated_at,
@@ -43,18 +47,28 @@ def not_found() -> ApiError:
 
 
 class ProfileService:
-    def __init__(self, profiles: ProfileRepository, users: UserRepository, chats: ChatRepository) -> None:
+    def __init__(
+        self,
+        profiles: ProfileRepository,
+        users: UserRepository,
+        chats: ChatRepository,
+        voice: VoiceService | None = None,
+    ) -> None:
         self._profiles = profiles
         self._users = users
         self._chats = chats
+        self._cards = CardTranslator(voice, profiles)
 
-    async def get(self, student_id: str) -> ProfileOut:
+    async def _out(self, profile: Profile, lang: Lang) -> ProfileOut:
+        return to_out(profile, await self._cards.card(profile, lang))
+
+    async def get(self, student_id: str, lang: Lang = "en") -> ProfileOut:
         profile = await self._profiles.get(student_id)
         if profile is None:
             raise not_found()
-        return to_out(profile)
+        return await self._out(profile, lang)
 
-    async def edit(self, student_id: str, body: ProfileUpdate) -> ProfileOut:
+    async def edit(self, student_id: str, body: ProfileUpdate, lang: Lang = "en") -> ProfileOut:
         """Replace the five fields. The card is rebuilt and goes back to the teacher for a check."""
         current = await self._profiles.get(student_id)
         if current is None:
@@ -64,9 +78,9 @@ class ProfileService:
         profile = await self._profiles.edit(student_id, body.fields, card)
         if profile is None:
             raise not_found()
-        return to_out(profile)
+        return await self._out(profile, lang)
 
-    async def edit_studies(self, student_id: str, studies: Studies) -> ProfileOut:
+    async def edit_studies(self, student_id: str, studies: Studies, lang: Lang = "en") -> ProfileOut:
         """Replace class or course and place. On the card, so it goes back to the teacher for a check."""
         current = await self._profiles.get(student_id)
         if current is None:
@@ -77,7 +91,7 @@ class ProfileService:
         profile = await self._profiles.edit(student_id, current.fields, card, facts)
         if profile is None:
             raise not_found()
-        return to_out(profile)
+        return await self._out(profile, lang)
 
     async def delete(self, student_id: str) -> None:
         """Delete the profile, its card and every conversation it came from. Safe to repeat."""
@@ -88,12 +102,14 @@ class ProfileService:
         await self._chats.forget_student(student_id)
         await self._profiles.delete(student_id)
 
-    async def public_card(self, share_code: str) -> PublicCardOut:
+    async def public_card(self, share_code: str, lang: Lang = "en") -> PublicCardOut:
         profile = await self._profiles.by_share_code(share_code)
         if profile is None or profile.card is None:
             raise ApiError(404, "card_not_found", "No Kaabil Card with this code")
-        return PublicCardOut(card=profile.card)
+        card = await self._cards.card(profile, lang)
+        assert card is not None
+        return PublicCardOut(card=card)
 
 
-def make_profile_service(db: Db) -> ProfileService:
-    return ProfileService(ProfileRepository(db), UserRepository(db), ChatRepository(db))
+def make_profile_service(db: Db, voice: VoiceService | None = None) -> ProfileService:
+    return ProfileService(ProfileRepository(db), UserRepository(db), ChatRepository(db), voice)
