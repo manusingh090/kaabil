@@ -39,7 +39,7 @@ class OpenRouterSettings:
     career_model: str | None = None
     """Plan my path's model; None uses profile_model. The fallback model is shared."""
     career_max_tokens: int = 4500
-    """Eight explained career cards need about 4,000 output tokens; less cuts the JSON off."""
+    """Upper limit for each Plan my path call (the choice, and each card's explanation)."""
     timeout_s: float = 30.0
     max_retries: int = 1
 

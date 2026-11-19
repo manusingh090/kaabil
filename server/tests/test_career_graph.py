@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import time
 from typing import Any, Literal
 
 from langchain_core.runnables import RunnableConfig
@@ -143,7 +145,7 @@ def test_asks_only_what_is_missing_then_reads_it_back_and_suggests() -> None:
             "can_relocate": "state",
         }
         call = api.model_calls[-1]
-        assert (call["schema"], call["role"], call["max_tokens"]) == ("CareerPickOut", "career", 4500)
+        assert (call["schema"], call["role"], call["max_tokens"]) == ("CareerChooseOut", "career", 4500)
         assert "stream pcm" in call["context"]["situation"]
 
         cards = {c.career_id: c for c in done.career.cards}
@@ -286,3 +288,66 @@ def test_saved_feedback_and_an_empty_catalogue() -> None:
 def test_money_is_removed_but_plain_numbers_stay() -> None:
     assert strip_money("Costs ₹40,000 and pays 15000 per month; 60% pass.") == "Costs and pays; pass."
     assert strip_money("After Class 12, in 6 months, at age 18") == "After Class 12, in 6 months, at age 18"
+
+
+class SlowExplain(FakeApi):
+    """Each card's explanation takes 0.2 s; one fails. Shows the calls really run at the same time."""
+
+    def __init__(self, *args: Any, fail: str | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fail = fail
+        self.running = 0
+        self.most_at_once = 0
+
+    async def structured(self, system: str, context: str, schema: Any, **kwargs: Any) -> Any:
+        if schema.__name__ != "CareerExplainOut":
+            return await super().structured(system, context, schema, **kwargs)
+        self.running += 1
+        self.most_at_once = max(self.most_at_once, self.running)
+        try:
+            await asyncio.sleep(0.2)
+            if json.loads(context)["path"]["id"] == self.fail:
+                raise OpenRouterError("timed out")
+            return await super().structured(system, context, schema, **kwargs)
+        finally:
+            self.running -= 1
+
+
+def test_cards_are_explained_at_the_same_time_and_one_failure_keeps_the_card() -> None:
+    async def work() -> None:
+        known = KNOWN | {
+            "fields": FIELDS | {"goals": ["become a nurse"]},
+            "facts": dict(STUDIES) | {"school_stream": "science_pcb", "age": 17, "can_relocate": "district"},
+        }
+        picks = {
+            "picks": [
+                pick("lab_technician", "dmlt"),  # not on this shortlist: ignored
+                pick("gda", "nsqf"),
+                pick("iti_electrician", "iti", headline="Wiring work in your district"),
+            ],
+            "summary": "Lab work fits you.",
+        }
+        api = SlowExplain([picks], fail="gda")
+        api.explanations["nurse"] = {"why": [{"point": "You want to care for people.", "quote": None}]}
+        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        start = time.perf_counter()
+        state = await turn(graph, "message-0001", action="start", button="career", known=known)
+        seconds = time.perf_counter() - start
+
+        cards = {c.career_id: c for c in state.career.cards}
+        assert len(api.explain_calls) == len(cards) - 1  # every card asked once; the failed one not recorded
+        assert api.most_at_once == len(cards), "all explanations run together"
+        assert seconds < 0.2 * len(cards) / 2, f"{seconds:.2f} s: explanations ran one after another"
+        assert [c["schema"] for c in api.model_calls] == ["CareerChooseOut"]  # one choose call
+
+        assert "lab_technician" not in cards
+        assert cards["iti_electrician"].headline == "Wiring work in your district"
+        assert cards["nurse"].added_by == "you_named_it"
+        assert [w.point for w in cards["nurse"].why] == ["You want to care for people."], (
+            "code-added cards are explained too"
+        )
+        assert cards["gda"].why == [] and cards["gda"].route.id, "a failed explanation keeps the checked card"
+        for call in api.explain_calls:
+            assert call["context"]["chosen_route"] and "shortlist" not in call["context"]
+
+    asyncio.run(work())
