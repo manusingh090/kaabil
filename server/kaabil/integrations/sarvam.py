@@ -121,15 +121,20 @@ class SarvamClient:
             request_id=body.get("request_id"),
         )
 
-    def model_for(self, text: str, source: Lang, target: Lang) -> str:
+    def model_for(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str:
         """Kaabil's replies (English into Hindi or Marathi) use the reply model when one is set.
+
+        [words] (short labels such as the Kaabil Card's "cricket", "fixing phone screens") always use
+        the general model: in live tests mayura:v1 merged the lines, left English words in Marathi and
+        turned "cricket" into "चढ़ाई"; labels carry no "you", so its gender-neutral form adds nothing.
 
         sarvam-translate:v1 picks a gender for "you" ("करती हैं" / "करते हैं") and mixes in the informal
         "तुम" / "तू"; mayura:v1 keeps the respectful, gender-neutral "आप" / "तुम्ही" form that suits any
         student. mayura:v1 takes at most 1,000 characters, so longer text uses the general model.
         """
         if (
-            self.reply_translate_model
+            not words
+            and self.reply_translate_model
             and source == "en"
             and target != "en"
             and len(text) <= MAX_REPLY_TRANSLATE_CHARS
@@ -137,12 +142,12 @@ class SarvamClient:
             return self.reply_translate_model
         return self.translate_model
 
-    async def translate(self, text: str, source: Lang, target: Lang) -> str:
+    async def translate(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str:
         if not text.strip():
             raise ValueError("text is empty")
         if len(text) > MAX_TRANSLATE_CHARS:
             raise ValueError(f"text is longer than {MAX_TRANSLATE_CHARS} characters")
-        model = self.model_for(text, source, target)
+        model = self.model_for(text, source, target, words=words)
         body = await self._post(
             "/translate",
             json={

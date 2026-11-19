@@ -171,3 +171,18 @@ def test_replies_use_the_respectful_reply_model(text: str, source: Lang, target:
 def test_reply_model_can_be_turned_off() -> None:
     assert load_settings({}).sarvam.reply_translate_model == "mayura:v1"
     assert load_settings({"SARVAM_REPLY_TRANSLATE_MODEL": ""}).sarvam.reply_translate_model is None
+
+
+def test_card_words_use_the_general_model() -> None:
+    sent: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.update(json.loads(request.content))
+        return httpx.Response(200, json={"translated_text": "ok"})
+
+    async def run() -> str:
+        async with client(handler) as c:
+            return await c.translate("electronics\ncricket", "en", "hi", words=True)
+
+    asyncio.run(run())
+    assert sent["model"] == "sarvam-translate:v1" and "mode" not in sent

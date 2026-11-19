@@ -47,7 +47,7 @@ class FakeTranslate:
     async def speech_to_text(self, audio: bytes, filename: str, lang: Lang) -> Transcript:
         raise AssertionError("not used")
 
-    async def translate(self, text: str, source: Lang, target: Lang) -> str:
+    async def translate(self, text: str, source: Lang, target: Lang, *, words: bool = False) -> str:
         self.calls.append(text)
         if self.fail:
             raise SarvamError("Sarvam /translate answered 429", status=429)

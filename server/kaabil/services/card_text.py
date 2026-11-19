@@ -21,6 +21,10 @@ from kaabil.shared.domain import CardText, KaabilCard
 
 logger = logging.getLogger(__name__)
 
+TRANSLATION_VERSION = 2
+"""Raise when the way cards are translated changes, so saved translations are made again.
+2: card words use sarvam-translate:v1 instead of mayura:v1."""
+
 MAX_BATCH_CHARS = 900
 """One translation call for the whole card when it fits (the reply model takes 1,000 characters)."""
 
@@ -38,7 +42,9 @@ def card_words(card: KaabilCard) -> list[str]:
 
 
 def fingerprint(card: KaabilCard) -> str:
-    return hashlib.sha256(json.dumps(card_words(card), ensure_ascii=False).encode()).hexdigest()
+    """Changes when the card's English words change, or when TRANSLATION_VERSION is raised."""
+    data = json.dumps([TRANSLATION_VERSION, card_words(card)], ensure_ascii=False)
+    return hashlib.sha256(data.encode()).hexdigest()
 
 
 def with_text(card: KaabilCard, text: CardText, lang: Lang) -> KaabilCard:
@@ -80,13 +86,13 @@ class CardTranslator:
         if len(joined) <= MAX_BATCH_CHARS and all("\n" not in w for w in words):
             lines = [
                 line.strip()
-                for line in (await self._voice.translate_text(joined, "en", lang)).split("\n")
+                for line in (await self._voice.translate_words(joined, "en", lang)).split("\n")
                 if line.strip()
             ]
             if len(lines) == len(words):
                 return lines
         # The translator merged or split lines: one call per piece instead.
-        return [(await self._voice.translate_text(w, "en", lang)).strip() or w for w in words]
+        return [(await self._voice.translate_words(w, "en", lang)).strip() or w for w in words]
 
     async def card(self, profile: Profile, lang: Lang) -> KaabilCard | None:
         """[profile]'s card in [lang]; English when lang is English, voice is off or translation fails."""
