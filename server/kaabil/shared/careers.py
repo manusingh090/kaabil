@@ -1,8 +1,8 @@
 """The career catalogue (Plan my path): every fact a career card shows comes from here, never from an LLM.
 
 Seeded into MongoDB's `careers` collection by `scripts/seed_careers.py` from `scripts/data/careers.json`
-(34 checked paths, 13 STEM and 21 non-STEM). Money is whole rupees; `pay.basis` says whether a figure is
-from an official notification or an estimate, and every career lists its sources.
+(59 paths, 13 STEM and 46 non-STEM). Money is whole rupees; `pay.basis` says whether a figure is from
+an official notification or an estimate, and each path's `sources` says what was checked.
 """
 
 from __future__ import annotations

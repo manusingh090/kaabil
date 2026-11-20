@@ -17,8 +17,29 @@ def career(cid: str) -> CareerEntry:
 
 
 def test_catalogue_is_balanced() -> None:
-    assert len(CAREERS) == 34
-    assert sum(1 for c in CAREERS.values() if not c.stem) == 21
+    assert len(CAREERS) == 59
+    assert sum(1 for c in CAREERS.values() if c.stem) == 13
+    with_degree = [c for c in CAREERS.values() if any(r.from_ == "graduate" for r in c.routes)]
+    assert len(with_degree) >= 25, "graduates (the demo's students) need their own routes"
+    assert all(c.sources for c in CAREERS.values()), "every path says where its facts come from"
+
+
+def test_a_commerce_graduate_sees_degree_routes_and_age_limits() -> None:
+    rahul = situation(
+        Studies(
+            course_level="ug", course_name="B.Com", year_of_study=2, district="Satara", state="Maharashtra"
+        ),
+        {"age": 19, "can_relocate": "district"},
+    )
+    for cid in ("bank_po", "ssc_cgl", "upsc_civil_services", "graduate_apprentice", "company_secretary"):
+        ev = evaluate(career(cid), rahul)
+        assert ev.eligible and ev.check is not None and ev.check.status == "after_current", cid
+    # Officer entry for unmarried graduates ends at 24: a 26-year-old graduate is told why.
+    older = situation(Studies(course_level="pg"), {"age": 26})
+    cds = check(career("defence_officer").route("cds_ima"), older)  # type: ignore[arg-type]
+    assert cds.status == "blocked" and "age limit is 24" in cds.reasons[0]
+    afcat = check(career("defence_officer").route("afcat_ground"), older)  # type: ignore[arg-type]
+    assert afcat.status == "now", "the Air Force ground duty entry still allows 26"
 
 
 def test_school_class_and_years() -> None:
@@ -96,3 +117,23 @@ def test_no_studies_known_means_a_step_first() -> None:
     assert not s.known_studies
     assert check(career("iti_electrician").routes[0], s).status == "with_step"
     assert check(career("small_business").routes[0], s).status == "now"
+
+
+def test_a_degree_student_is_shown_degree_routes_first() -> None:
+    from kaabil.integrations.agents.career_runtime import CareerAgent
+    from kaabil.shared.domain import ProfileFields
+
+    rahul = situation(
+        Studies(course_level="ug", course_name="B.Com", year_of_study=2, district="Satara"),
+        {"age": 19, "can_relocate": "district"},
+    )
+    fields = ProfileFields(
+        skills=["keeping shop accounts", "fixing phone screens"], goals=["a secure government job"]
+    )
+    short = CareerAgent(None, list(CAREERS.values()))._shortlist(rahul, fields, set())  # type: ignore[arg-type]
+    top = [c.id for _, c, _ in short[:6]]
+    assert all(c.route(r.id) for _, c, ev in short for r in ([ev.route] if ev.route else []))
+    assert sum(1 for _, c, ev in short[:6] if ev.route is not None and ev.route.from_ == "graduate") >= 4, top
+    assert "ssc_gd" not in top and "railway_group_d" not in top, "Class 10 entry jobs no longer lead"
+    # Quick-earning paths stay on the shortlist.
+    assert {"mobile_repair", "accountant"} & {c.id for _, c, _ in short}

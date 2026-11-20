@@ -1,7 +1,7 @@
 {
   "_comment": "Kaabil career knowledge base. Every fact the Career tab shows comes from here, never from the LLM. Fields: routes[].from = minimum completed qualification (class_8, class_10, class_12, class_12_science, class_12_pcb, class_12_pcm_or_pcb, class_12_commerce, graduate, any); where = local | district | city | online | distance. pay.basis: official (from a recruitment notification / pay matrix) or estimate. sources[].checked says how a fact was checked; 'secondary' = several secondary sources agree, confirm in the current official notification before relying on it. learn_source='official' marks modules extracted from a government curriculum PDF by career/ingest.py.",
-  "version": 1,
-  "updated": "2026-11-18",
+  "version": 2,
+  "updated": "2026-11-20",
   "careers": [
     {
       "id": "iti_electrician", "title": {"en": "Electrician (ITI)", "hi": "इलेक्ट्रीशियन (आईटीआई)", "mr": "इलेक्ट्रिशियन (आयटीआय)"},
@@ -623,6 +623,2283 @@
       "skills_now": ["Keep daily accounts of the family shop", "Talk to 10 customers about what they need"],
       "free_learning": [{"name": "Udyam registration (free)", "url": "https://udyamregistration.gov.in"}],
       "sources": [{"name": "PM MUDRA Yojana", "url": "https://www.mudra.org.in", "checked": "official site"}, {"name": "RSETI", "url": "https://www.nirdpr.org.in/rseti", "checked": "official site"}]
+    },
+    {
+      "id": "upsc_civil_services",
+      "title": {
+        "en": "Civil services officer (IAS / IPS)",
+        "hi": "सिविल सेवा अधिकारी (आईएएस / आईपीएस)",
+        "mr": "नागरी सेवा अधिकारी (आयएएस / आयपीएस)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Run a district, police force or department for the country. Very competitive; any degree, three exam stages.",
+      "tags": [
+        "ias",
+        "ips",
+        "upsc",
+        "collector",
+        "civil services",
+        "officer",
+        "administration",
+        "public service",
+        "government job",
+        "आईएएस",
+        "कलेक्टर",
+        "अधिकारी",
+        "सरकारी"
+      ],
+      "routes": [
+        {
+          "id": "degree_cse",
+          "from": "graduate",
+          "label": "Any degree, then the UPSC Civil Services exam",
+          "where": "distance",
+          "duration": "degree + 1–3 years of preparation",
+          "cost": {
+            "min": 0,
+            "max": 150000,
+            "note": "self-study with free material is possible; coaching is optional and costly"
+          },
+          "steps": [
+            "Finish any degree (distance or open university also counts)",
+            "Read NCERT books (Class 6–12) and a newspaper daily",
+            "Apply for the Preliminary exam (notification usually in February)",
+            "Clear Prelims, then Mains (written), then the interview",
+            "Train at the academy and join your service"
+          ],
+          "min_age": 21,
+          "max_age": 32
+        }
+      ],
+      "learn": [
+        "Indian polity and constitution",
+        "History and geography",
+        "Economy",
+        "Environment",
+        "Ethics",
+        "Essay writing",
+        "Current affairs"
+      ],
+      "ladder": [
+        "Probationer",
+        "Sub-divisional officer / ASP",
+        "District collector / SP",
+        "Secretary or senior officer"
+      ],
+      "pay": {
+        "start": "basic ₹56,100 a month (Level 10)",
+        "basis": "official",
+        "note": "7th CPC pay matrix level; allowances add to this; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "after clearing the exam, often 2–4 years of preparation",
+      "skills_now": [
+        "Read one newspaper editorial daily",
+        "Write a short answer every day"
+      ],
+      "free_learning": [
+        {
+          "name": "UPSC (notifications, old papers)",
+          "url": "https://upsc.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "UPSC Civil Services Examination",
+          "url": "https://upsc.gov.in",
+          "checked": "secondary (Wikipedia, 2026): any degree incl. distance; age 21–32 for general (OBC up to 35, SC/ST up to 37); 6 attempts for general; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "mpsc_state_services",
+      "title": {
+        "en": "State services officer (MPSC Rajyaseva)",
+        "hi": "राज्य सेवा अधिकारी (एमपीएससी राज्यसेवा)",
+        "mr": "राज्यसेवा अधिकारी (एमपीएससी राज्यसेवा)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Work as deputy collector, DySP, tehsildar or block officer in your own state. Any degree; state exam in Marathi or English.",
+      "tags": [
+        "mpsc",
+        "rajyaseva",
+        "deputy collector",
+        "tehsildar",
+        "dysp",
+        "bdo",
+        "officer",
+        "state government",
+        "government job",
+        "एमपीएससी",
+        "राज्यसेवा",
+        "तहसीलदार",
+        "अधिकारी",
+        "सरकारी"
+      ],
+      "routes": [
+        {
+          "id": "degree_rajyaseva",
+          "from": "graduate",
+          "label": "Any degree, then the MPSC Rajyaseva exam",
+          "where": "district",
+          "duration": "degree + 1–3 years of preparation",
+          "cost": {
+            "min": 0,
+            "max": 100000,
+            "note": "self-study works; many free Marathi resources"
+          },
+          "steps": [
+            "Finish any degree",
+            "Check the age limit and attempts in the current MPSC notification",
+            "Prepare for Prelims, Mains and interview (Maharashtra history, polity, economy)",
+            "Apply when MPSC publishes the Rajyaseva notification",
+            "Join as a Group A or B officer after training"
+          ]
+        }
+      ],
+      "learn": [
+        "Maharashtra and Indian history",
+        "Polity",
+        "Economy",
+        "Geography",
+        "Marathi and English",
+        "Current affairs"
+      ],
+      "ladder": [
+        "Tehsildar / BDO / DySP",
+        "Deputy collector",
+        "Additional collector",
+        "IAS by promotion"
+      ],
+      "pay": {
+        "start": "about ₹56,000 basic a month for Group A posts",
+        "basis": "estimate",
+        "note": "Maharashtra pay scales differ by post; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "after clearing the exam, often 2–3 years of preparation",
+      "skills_now": [
+        "Read Loksatta or another newspaper daily",
+        "Learn the Maharashtra district map"
+      ],
+      "free_learning": [
+        {
+          "name": "MPSC (notifications, syllabus)",
+          "url": "https://mpsc.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Maharashtra Public Service Commission",
+          "url": "https://mpsc.gov.in",
+          "checked": "not checked online in this pass (site gave no text); age limit, attempts and pay must be confirmed in the current notification"
+        }
+      ],
+      "state_links": {
+        "Maharashtra": {
+          "name": "MPSC",
+          "url": "https://mpsc.gov.in"
+        }
+      }
+    },
+    {
+      "id": "ssc_cgl",
+      "title": {
+        "en": "Central government officer (SSC CGL)",
+        "hi": "केंद्र सरकार अधिकारी (एसएससी सीजीएल)",
+        "mr": "केंद्र सरकार अधिकारी (एसएससी सीजीएल)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Income tax inspector, GST inspector, auditor or assistant in a central ministry. Any degree and one national exam.",
+      "tags": [
+        "ssc",
+        "cgl",
+        "income tax",
+        "inspector",
+        "gst",
+        "auditor",
+        "assistant",
+        "central government",
+        "government job",
+        "maths",
+        "एसएससी",
+        "इंस्पेक्टर",
+        "सरकारी"
+      ],
+      "routes": [
+        {
+          "id": "degree_cgl",
+          "from": "graduate",
+          "label": "Any degree, then the SSC CGL exam",
+          "where": "district",
+          "duration": "degree + 6–18 months of preparation",
+          "cost": {
+            "min": 0,
+            "max": 60000,
+            "note": "free mock tests and old papers exist"
+          },
+          "steps": [
+            "Finish any degree",
+            "Practise maths, reasoning, English and general awareness daily",
+            "Apply when SSC publishes the CGL notification",
+            "Clear Tier 1 and Tier 2 (computer-based)",
+            "Choose your post by rank and join after document check"
+          ],
+          "min_age": 18,
+          "max_age": 32
+        }
+      ],
+      "learn": [
+        "Quantitative aptitude",
+        "Reasoning",
+        "English",
+        "General awareness",
+        "Computer knowledge"
+      ],
+      "ladder": [
+        "Assistant / inspector",
+        "Senior inspector / superintendent",
+        "Assistant commissioner (promotion)"
+      ],
+      "pay": {
+        "start": "basic ₹25,500 to ₹47,600 a month (Levels 4–8, by post)",
+        "basis": "official",
+        "note": "7th CPC pay matrix level; allowances add to this; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 1 year after the degree",
+      "skills_now": [
+        "Mental maths and percentages",
+        "One English reading every day"
+      ],
+      "free_learning": [
+        {
+          "name": "SSC (notifications, old papers)",
+          "url": "https://ssc.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Staff Selection Commission",
+          "url": "https://ssc.gov.in",
+          "checked": "secondary (Wikipedia): any degree; age about 20–30, varies by post (18–32 kept so no one is wrongly ruled out); Tier 1 and Tier 2; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "bank_po",
+      "title": {
+        "en": "Bank officer (IBPS / SBI PO)",
+        "hi": "बैंक अधिकारी (आईबीपीएस / एसबीआई पीओ)",
+        "mr": "बँक अधिकारी (आयबीपीएस / एसबीआय पीओ)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Probationary officer in a public-sector bank: loans, accounts, a branch team. Any degree and a competitive exam.",
+      "tags": [
+        "bank",
+        "po",
+        "officer",
+        "ibps",
+        "sbi",
+        "banking",
+        "manager",
+        "commerce",
+        "accounts",
+        "government job",
+        "बैंक",
+        "अधिकारी",
+        "सरकारी"
+      ],
+      "routes": [
+        {
+          "id": "degree_po",
+          "from": "graduate",
+          "label": "Any degree, then IBPS PO or SBI PO exam",
+          "where": "district",
+          "duration": "degree + 6–12 months of preparation",
+          "cost": {
+            "min": 0,
+            "max": 60000,
+            "note": "free mock tests exist"
+          },
+          "steps": [
+            "Finish any degree",
+            "Practise aptitude, reasoning and English daily",
+            "Apply when IBPS or SBI publishes the PO notification",
+            "Clear prelims, mains and interview",
+            "Join as Assistant Manager after training"
+          ],
+          "min_age": 20,
+          "max_age": 30
+        }
+      ],
+      "learn": [
+        "Quantitative aptitude",
+        "Reasoning",
+        "English",
+        "Banking awareness",
+        "Computer knowledge",
+        "Descriptive writing"
+      ],
+      "ladder": [
+        "Probationary officer",
+        "Branch manager",
+        "Senior manager",
+        "Chief manager"
+      ],
+      "pay": {
+        "start": "basic about ₹48,000 a month (JMGS-I)",
+        "basis": "estimate",
+        "note": "bank officer scale; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 1 year after the degree",
+      "skills_now": [
+        "Mental maths",
+        "Read banking news"
+      ],
+      "free_learning": [
+        {
+          "name": "IBPS (notifications)",
+          "url": "https://www.ibps.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "IBPS",
+          "url": "https://www.ibps.in",
+          "checked": "age 20–30 and pay not checked online in this pass; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "talathi",
+      "title": {
+        "en": "Village revenue officer (Talathi)",
+        "hi": "ग्राम राजस्व अधिकारी (तलाठी)",
+        "mr": "तलाठी (गाव महसूल अधिकारी)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Keep land and crop records for a group of villages and help farmers with 7/12 extracts. Graduate state job close to home.",
+      "tags": [
+        "talathi",
+        "revenue",
+        "land records",
+        "village",
+        "7/12",
+        "satbara",
+        "farmers",
+        "state government",
+        "government job",
+        "तलाठी",
+        "महसूल",
+        "सातबारा",
+        "सरकारी",
+        "गाव"
+      ],
+      "routes": [
+        {
+          "id": "degree_exam",
+          "from": "graduate",
+          "label": "Any degree, then the state Talathi recruitment exam",
+          "where": "district",
+          "duration": "degree + exam preparation",
+          "cost": {
+            "min": 0,
+            "max": 30000,
+            "note": "exam fee and self-study"
+          },
+          "steps": [
+            "Finish any degree",
+            "Learn basic computer use (an MS-CIT style course helps)",
+            "Check the age limit in the current recruitment advertisement",
+            "Apply when the Maharashtra revenue department advertises Talathi posts",
+            "Clear the written exam and join after training"
+          ]
+        }
+      ],
+      "learn": [
+        "Land revenue rules",
+        "Marathi and English",
+        "General knowledge",
+        "Basic computer use",
+        "Arithmetic"
+      ],
+      "ladder": [
+        "Talathi",
+        "Circle officer (Mandal adhikari)",
+        "Naib tehsildar (promotion)"
+      ],
+      "pay": {
+        "start": "about ₹25,500 basic a month",
+        "basis": "estimate",
+        "note": "state pay scale; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 1 year after the degree",
+      "skills_now": [
+        "Learn to read a 7/12 extract",
+        "Practise Marathi typing"
+      ],
+      "free_learning": [
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Maharashtra revenue department (Mahabhumi)",
+          "url": "https://mahabhumi.gov.in",
+          "checked": "duties from secondary sources (village land and crop records); eligibility, age and pay not checked online in this pass; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "police_sub_inspector",
+      "title": {
+        "en": "Police sub-inspector (PSI)",
+        "hi": "पुलिस सब-इंस्पेक्टर (पीएसआई)",
+        "mr": "पोलीस उपनिरीक्षक (पीएसआय)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Lead investigations and a police station team. Any degree, a state exam and a physical test.",
+      "tags": [
+        "police",
+        "psi",
+        "sub inspector",
+        "officer",
+        "uniform",
+        "law",
+        "fitness",
+        "government job",
+        "पुलिस",
+        "पोलीस",
+        "उपनिरीक्षक",
+        "सरकारी",
+        "वर्दी"
+      ],
+      "routes": [
+        {
+          "id": "degree_psi",
+          "from": "graduate",
+          "label": "Any degree, then the state PSI exam and physical test",
+          "where": "district",
+          "duration": "degree + 1 year of preparation",
+          "cost": {
+            "min": 0,
+            "max": 40000,
+            "note": "self-study and daily running"
+          },
+          "steps": [
+            "Finish any degree",
+            "Check the age, height and physical standards in the current notification",
+            "Run and train daily for the physical test",
+            "Clear prelims, mains, physical test and interview",
+            "Train at the police academy"
+          ]
+        }
+      ],
+      "learn": [
+        "Law basics (IPC / BNS, CrPC / BNSS)",
+        "General knowledge",
+        "Reasoning",
+        "Marathi and English",
+        "Physical fitness"
+      ],
+      "ladder": [
+        "PSI",
+        "Police inspector",
+        "Assistant commissioner / DySP"
+      ],
+      "pay": {
+        "start": "about ₹38,600 basic a month",
+        "basis": "estimate",
+        "note": "state pay scale; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 1–2 years after the degree",
+      "skills_now": [
+        "Run 3 km every morning",
+        "Read about one law each week"
+      ],
+      "free_learning": [
+        {
+          "name": "MPSC (notifications)",
+          "url": "https://mpsc.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Maharashtra Public Service Commission",
+          "url": "https://mpsc.gov.in",
+          "checked": "not checked online in this pass (site gave no text); age, physical standards and pay must be confirmed in the current notification"
+        }
+      ],
+      "state_links": {
+        "Maharashtra": {
+          "name": "MPSC",
+          "url": "https://mpsc.gov.in"
+        }
+      }
+    },
+    {
+      "id": "defence_officer",
+      "title": {
+        "en": "Army / Air Force officer (CDS / AFCAT)",
+        "hi": "सेना / वायुसेना अधिकारी (सीडीएस / एएफसीएटी)",
+        "mr": "लष्कर / हवाई दल अधिकारी (सीडीएस / एएफसीएटी)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Join the forces as an officer, not only as a soldier. For unmarried graduates; written exam, then SSB interview.",
+      "tags": [
+        "army",
+        "officer",
+        "air force",
+        "defence",
+        "cds",
+        "afcat",
+        "ssb",
+        "lieutenant",
+        "uniform",
+        "fauj",
+        "military",
+        "सेना",
+        "फौज",
+        "अधिकारी",
+        "लष्कर"
+      ],
+      "routes": [
+        {
+          "id": "cds_ima",
+          "from": "graduate",
+          "label": "Any degree, then CDS exam for the Indian Military Academy",
+          "where": "city",
+          "duration": "degree + exam + about 18 months of training",
+          "cost": {
+            "min": 0,
+            "max": 20000,
+            "note": "training is paid; exam fee is small"
+          },
+          "steps": [
+            "Stay unmarried (a rule for this entry)",
+            "Finish any degree",
+            "Prepare English, general knowledge and elementary maths",
+            "Clear the CDS written exam, then the 5-day SSB interview",
+            "Train at IMA Dehradun and become a Lieutenant"
+          ],
+          "min_age": 19,
+          "max_age": 24
+        },
+        {
+          "id": "afcat_ground",
+          "from": "graduate",
+          "label": "Degree with 60%, then AFCAT for Air Force ground duty",
+          "where": "city",
+          "duration": "degree + exam + training",
+          "cost": {
+            "min": 0,
+            "max": 20000,
+            "note": "training is paid"
+          },
+          "steps": [
+            "Stay unmarried (a rule for this entry)",
+            "Finish a degree with 60%",
+            "Clear AFCAT (held February and August)",
+            "Clear the Air Force Selection Board and medical",
+            "Train and join as Flying Officer"
+          ],
+          "min_age": 20,
+          "max_age": 26
+        }
+      ],
+      "learn": [
+        "English",
+        "General knowledge",
+        "Elementary maths",
+        "Leadership",
+        "Physical fitness"
+      ],
+      "ladder": [
+        "Lieutenant / Flying Officer",
+        "Captain / Flight Lieutenant",
+        "Major / Squadron Leader",
+        "Colonel / Wing Commander"
+      ],
+      "pay": {
+        "start": "basic ₹56,100 a month (Level 10) plus military service pay",
+        "basis": "official",
+        "note": "7th CPC pay matrix level; allowances add to this; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "paid from the start of officer training",
+      "skills_now": [
+        "Run, push-ups and group games daily",
+        "Speak in English for 10 minutes a day"
+      ],
+      "free_learning": [
+        {
+          "name": "Join Indian Army",
+          "url": "https://joinindianarmy.nic.in"
+        },
+        {
+          "name": "AFCAT",
+          "url": "https://afcat.cdac.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Combined Defence Services exam (UPSC)",
+          "url": "https://upsc.gov.in",
+          "checked": "secondary (Wikipedia): only unmarried graduates; IMA age 19–24; unlimited attempts; written + SSB; confirm in the current official notification before relying on it"
+        },
+        {
+          "name": "AFCAT",
+          "url": "https://afcat.cdac.in",
+          "checked": "secondary (Wikipedia): ground duty needs a degree with 60%, age 20–26; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "railway_ntpc",
+      "title": {
+        "en": "Railway station master / clerk (RRB NTPC)",
+        "hi": "रेलवे स्टेशन मास्टर / क्लर्क (आरआरबी एनटीपीसी)",
+        "mr": "रेल्वे स्टेशन मास्टर / लिपिक (आरआरबी एनटीपीसी)"
+      },
+      "sector": "Government jobs",
+      "stem": false,
+      "work_type": [
+        "government"
+      ],
+      "summary": "Run a station, manage goods trains or work in railway offices. Any degree and the national railway exam.",
+      "tags": [
+        "railway",
+        "rrb",
+        "ntpc",
+        "station master",
+        "goods guard",
+        "train",
+        "clerk",
+        "government job",
+        "रेलवे",
+        "स्टेशन मास्टर",
+        "सरकारी"
+      ],
+      "routes": [
+        {
+          "id": "degree_ntpc",
+          "from": "graduate",
+          "label": "Any degree, then the RRB NTPC graduate-level exam",
+          "where": "district",
+          "duration": "degree + 6–12 months of preparation",
+          "cost": {
+            "min": 0,
+            "max": 30000,
+            "note": "free mock tests exist"
+          },
+          "steps": [
+            "Finish any degree",
+            "Check the age limit in the current RRB notification",
+            "Practise maths, reasoning and general awareness",
+            "Clear the computer tests and the typing or aptitude test for your post",
+            "Join after medical and document check"
+          ]
+        }
+      ],
+      "learn": [
+        "Maths",
+        "Reasoning",
+        "General awareness",
+        "Typing (for clerk posts)"
+      ],
+      "ladder": [
+        "Station master / goods train manager",
+        "Senior station master",
+        "Traffic inspector"
+      ],
+      "pay": {
+        "start": "basic ₹29,200 to ₹35,400 a month (Levels 5–6)",
+        "basis": "official",
+        "note": "7th CPC pay matrix level; allowances add to this; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 1 year after the degree",
+      "skills_now": [
+        "Practise typing 30 minutes a day",
+        "Learn your state's railway zones"
+      ],
+      "free_learning": [
+        {
+          "name": "Indian Railways recruitment",
+          "url": "https://indianrailways.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Railway Recruitment Boards",
+          "url": "https://indianrailways.gov.in",
+          "checked": "posts listed from secondary sources; age limit and pay levels not checked online in this pass; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "secondary_teacher",
+      "title": {
+        "en": "School teacher, Classes 6–10 (B.Ed)",
+        "hi": "स्कूल शिक्षक, कक्षा 6–10 (बी.एड)",
+        "mr": "शाळा शिक्षक, इयत्ता 6–10 (बी.एड)"
+      },
+      "sector": "Education",
+      "stem": false,
+      "work_type": [
+        "government",
+        "private"
+      ],
+      "summary": "Teach your subject in a village or town school. Degree, then B.Ed, then a teacher eligibility test.",
+      "tags": [
+        "teacher",
+        "teaching",
+        "school",
+        "bed",
+        "b.ed",
+        "tet",
+        "ctet",
+        "education",
+        "children",
+        "subject",
+        "शिक्षक",
+        "अध्यापक",
+        "शाळा",
+        "स्कूल"
+      ],
+      "routes": [
+        {
+          "id": "degree_bed",
+          "from": "graduate",
+          "label": "Degree, then B.Ed (2 years), then CTET / state TET",
+          "where": "district",
+          "duration": "2 years after the degree",
+          "cost": {
+            "min": 20000,
+            "max": 200000,
+            "note": "government B.Ed colleges cost far less than private ones"
+          },
+          "steps": [
+            "Finish a degree in the subject you want to teach",
+            "Join a 2-year B.Ed (state CET for admission)",
+            "Clear CTET Paper 2 or your state TET (60% to pass)",
+            "Apply to government (state recruitment) and private schools"
+          ]
+        }
+      ],
+      "learn": [
+        "Your teaching subject",
+        "Child development",
+        "Teaching methods",
+        "Classroom management",
+        "Assessment"
+      ],
+      "ladder": [
+        "Assistant teacher",
+        "Senior teacher",
+        "Headmaster"
+      ],
+      "pay": {
+        "start": "₹15,000–25,000 a month in private schools; higher on a government scale",
+        "basis": "estimate",
+        "note": "varies by state and school; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 2 years after the degree",
+      "skills_now": [
+        "Tutor younger children in your village",
+        "Explain one topic aloud every day"
+      ],
+      "free_learning": [
+        {
+          "name": "CTET",
+          "url": "https://ctet.nic.in"
+        },
+        {
+          "name": "DIKSHA (teacher training)",
+          "url": "https://diksha.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Teacher eligibility (CTET)",
+          "url": "https://ctet.nic.in",
+          "checked": "secondary (Wikipedia): B.Ed after graduation is 2 years; CTET Paper 2 is for Classes 6–8 and needs B.Ed or equivalent; 60% to pass; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "assistant_professor",
+      "title": {
+        "en": "College lecturer (assistant professor)",
+        "hi": "कॉलेज प्राध्यापक (असिस्टेंट प्रोफेसर)",
+        "mr": "महाविद्यालय प्राध्यापक (सहाय्यक प्राध्यापक)"
+      },
+      "sector": "Education",
+      "stem": false,
+      "work_type": [
+        "government",
+        "private"
+      ],
+      "summary": "Teach and research at a college. Master's degree, then UGC NET or the state SET.",
+      "tags": [
+        "professor",
+        "lecturer",
+        "college",
+        "net",
+        "set",
+        "research",
+        "teaching",
+        "masters",
+        "phd",
+        "प्राध्यापक",
+        "प्रोफेसर",
+        "कॉलेज"
+      ],
+      "routes": [
+        {
+          "id": "masters_net",
+          "from": "graduate",
+          "label": "Master's degree (2 years), then UGC NET or state SET",
+          "where": "city",
+          "duration": "2–3 years after the degree",
+          "cost": {
+            "min": 20000,
+            "max": 150000,
+            "note": "government universities cost less"
+          },
+          "steps": [
+            "Finish your degree with good marks",
+            "Do a master's in your subject",
+            "Clear UGC NET or the state SET (check the master's marks needed in the notification)",
+            "Apply to colleges; a PhD helps for permanent posts"
+          ]
+        }
+      ],
+      "learn": [
+        "Your subject in depth",
+        "Research methods",
+        "Teaching aptitude",
+        "Academic writing"
+      ],
+      "ladder": [
+        "Assistant professor",
+        "Associate professor",
+        "Professor"
+      ],
+      "pay": {
+        "start": "basic ₹57,700 a month (Academic Level 10) in aided colleges",
+        "basis": "estimate",
+        "note": "UGC scale; private colleges often pay less; confirm in the current official notification before relying on it"
+      },
+      "earn_after": "about 3 years after the degree",
+      "skills_now": [
+        "Read one article in your subject each week",
+        "Teach a topic to classmates"
+      ],
+      "free_learning": [
+        {
+          "name": "UGC NET (NTA)",
+          "url": "https://ugcnet.nta.ac.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        },
+        {
+          "name": "NPTEL",
+          "url": "https://nptel.ac.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "UGC NET",
+          "url": "https://ugcnet.nta.ac.in",
+          "checked": "secondary (Wikipedia): NET qualifies for assistant professor; marks needed and pay not checked online in this pass; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "mba_manager",
+      "title": {
+        "en": "Business manager (MBA)",
+        "hi": "बिज़नेस मैनेजर (एमबीए)",
+        "mr": "व्यवसाय व्यवस्थापक (एमबीए)"
+      },
+      "sector": "Business and management",
+      "stem": false,
+      "work_type": [
+        "private"
+      ],
+      "summary": "Manage sales, finance, people or operations in a company. Degree, entrance exam, then a 2-year MBA.",
+      "tags": [
+        "mba",
+        "manager",
+        "management",
+        "business",
+        "marketing",
+        "finance",
+        "hr",
+        "cat",
+        "cet",
+        "company",
+        "मैनेजर",
+        "व्यवस्थापक",
+        "व्यवसाय"
+      ],
+      "routes": [
+        {
+          "id": "degree_mba",
+          "from": "graduate",
+          "label": "Degree with 50%, then CAT or MAH-MBA-CET, then MBA",
+          "where": "city",
+          "duration": "2 years after the degree",
+          "cost": {
+            "min": 50000,
+            "max": 2000000,
+            "note": "government and university colleges cost far less than private institutes"
+          },
+          "steps": [
+            "Finish any degree with at least 50%",
+            "Prepare for CAT (November) or the state MBA CET",
+            "Get admission through your score",
+            "Do internships in the summer between the two years"
+          ]
+        }
+      ],
+      "learn": [
+        "Accounting and finance",
+        "Marketing",
+        "People management",
+        "Operations",
+        "Business communication"
+      ],
+      "ladder": [
+        "Management trainee",
+        "Manager",
+        "Senior manager",
+        "Head of department"
+      ],
+      "pay": {
+        "start": "₹20,000–60,000 a month, depending on the college",
+        "basis": "estimate",
+        "note": "varies a lot by institute"
+      },
+      "earn_after": "about 2 years after the degree",
+      "skills_now": [
+        "Read business news",
+        "Practise speaking in front of a group"
+      ],
+      "free_learning": [
+        {
+          "name": "CAT (IIMs)",
+          "url": "https://iimcat.ac.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Common Admission Test",
+          "url": "https://iimcat.ac.in",
+          "checked": "secondary (Wikipedia): degree with 50% (45% for SC/ST/PwD); held late November; fee ₹2,600 general; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "company_secretary",
+      "title": {
+        "en": "Company secretary (CS)",
+        "hi": "कंपनी सचिव (सीएस)",
+        "mr": "कंपनी सचिव (सीएस)"
+      },
+      "sector": "Commerce and finance",
+      "stem": false,
+      "work_type": [
+        "private",
+        "self-employment"
+      ],
+      "summary": "Keep a company within the law: board meetings, filings, compliance. Three ICSI levels and practical training.",
+      "tags": [
+        "cs",
+        "company secretary",
+        "law",
+        "compliance",
+        "commerce",
+        "corporate",
+        "icsi",
+        "accounts",
+        "कंपनी सचिव",
+        "वाणिज्य"
+      ],
+      "routes": [
+        {
+          "id": "degree_cs",
+          "from": "graduate",
+          "label": "Degree, then CSEET, Executive and Professional levels of ICSI",
+          "where": "online",
+          "duration": "about 2–3 years",
+          "cost": {
+            "min": 30000,
+            "max": 120000,
+            "note": "ICSI fees in parts; classes can be online"
+          },
+          "steps": [
+            "Register for CSEET (graduates check if they can skip it in ICSI's current rules)",
+            "Clear the Executive level",
+            "Clear the Professional level",
+            "Finish the practical training",
+            "Become an ICSI member"
+          ]
+        }
+      ],
+      "learn": [
+        "Company law",
+        "Business law",
+        "Accounting",
+        "Tax laws",
+        "Corporate governance"
+      ],
+      "ladder": [
+        "CS trainee",
+        "Company secretary",
+        "Compliance head",
+        "Own practice"
+      ],
+      "pay": {
+        "start": "₹25,000–50,000 a month",
+        "basis": "estimate",
+        "note": "varies by company and city"
+      },
+      "earn_after": "about 2–3 years",
+      "skills_now": [
+        "Read company news",
+        "Learn basic Excel"
+      ],
+      "free_learning": [
+        {
+          "name": "ICSI",
+          "url": "https://www.icsi.edu"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Institute of Company Secretaries of India",
+          "url": "https://www.icsi.edu",
+          "checked": "secondary (Wikipedia): three levels (CSEET, Executive, Professional) plus practical training; graduate exemptions, duration and fees not checked; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "cost_accountant",
+      "title": {
+        "en": "Cost and management accountant (CMA)",
+        "hi": "कॉस्ट एंड मैनेजमेंट अकाउंटेंट (सीएमए)",
+        "mr": "कॉस्ट अँड मॅनेजमेंट अकाउंटंट (सीएमए)"
+      },
+      "sector": "Commerce and finance",
+      "stem": false,
+      "work_type": [
+        "private",
+        "government",
+        "self-employment"
+      ],
+      "summary": "Work out what things cost and help factories and firms save money. Graduates enter at the Intermediate level.",
+      "tags": [
+        "cma",
+        "cost accountant",
+        "accounts",
+        "costing",
+        "commerce",
+        "finance",
+        "audit",
+        "icmai",
+        "लेखा",
+        "अकाउंटेंट",
+        "वाणिज्य"
+      ],
+      "routes": [
+        {
+          "id": "degree_cma",
+          "from": "graduate",
+          "label": "Degree, then CMA Intermediate and Final (ICMAI)",
+          "where": "online",
+          "duration": "about 2–3 years",
+          "cost": {
+            "min": 40000,
+            "max": 120000,
+            "note": "ICMAI fees in parts; classes can be online"
+          },
+          "steps": [
+            "Register directly for CMA Intermediate after your degree",
+            "Clear Intermediate (exams in June and December)",
+            "Clear the Final level",
+            "Finish the practical training",
+            "Join industry or start practice"
+          ]
+        }
+      ],
+      "learn": [
+        "Cost accounting",
+        "Financial accounting",
+        "Taxation",
+        "Management accounting",
+        "Business law"
+      ],
+      "ladder": [
+        "Cost accountant",
+        "Finance manager",
+        "CFO",
+        "Own practice"
+      ],
+      "pay": {
+        "start": "₹25,000–45,000 a month",
+        "basis": "estimate",
+        "note": "varies by company"
+      },
+      "earn_after": "about 2–3 years",
+      "skills_now": [
+        "Keep accounts for a local shop",
+        "Learn Excel formulas"
+      ],
+      "free_learning": [
+        {
+          "name": "ICMAI",
+          "url": "https://icmai.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Institute of Cost Accountants of India",
+          "url": "https://icmai.in",
+          "checked": "secondary (Wikipedia): graduates may join directly at Intermediate; exams June and December; fees not checked; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "graduate_apprentice",
+      "title": {
+        "en": "Graduate apprentice (NATS)",
+        "hi": "ग्रेजुएट अप्रेंटिस (एनएटीएस)",
+        "mr": "पदवीधर अप्रेंटिस (एनएटीएस)"
+      },
+      "sector": "Commerce and finance",
+      "stem": false,
+      "work_type": [
+        "private",
+        "government"
+      ],
+      "summary": "Paid on-the-job training in a company, bank or PSU right after your degree. A quick first step to a job.",
+      "tags": [
+        "apprentice",
+        "apprenticeship",
+        "nats",
+        "training",
+        "stipend",
+        "first job",
+        "earn",
+        "fresher",
+        "internship",
+        "अप्रेंटिस",
+        "प्रशिक्षण",
+        "नौकरी"
+      ],
+      "routes": [
+        {
+          "id": "nats",
+          "from": "graduate",
+          "label": "Register on the NATS portal after your degree",
+          "where": "district",
+          "duration": "6 months to 1 year",
+          "cost": {
+            "min": 0,
+            "max": 0,
+            "note": "no fee; you are paid a stipend"
+          },
+          "steps": [
+            "Register on the NATS 2.0 portal with your degree certificate",
+            "Apply to openings in your district (companies, banks, PSUs)",
+            "Train for 6–12 months on a stipend",
+            "Get the apprenticeship certificate and apply for jobs"
+          ]
+        }
+      ],
+      "learn": [
+        "Office and workplace skills",
+        "Your company's work",
+        "Computer use",
+        "Communication"
+      ],
+      "ladder": [
+        "Apprentice",
+        "Trainee / executive",
+        "Permanent staff"
+      ],
+      "pay": {
+        "start": "a monthly stipend while you train",
+        "basis": "estimate",
+        "note": "amount set in each opening; check the NATS portal"
+      },
+      "earn_after": "right after the degree",
+      "skills_now": [
+        "Make a simple CV",
+        "Learn email and spreadsheets"
+      ],
+      "free_learning": [
+        {
+          "name": "NATS portal",
+          "url": "https://nats.education.gov.in"
+        },
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "National Apprenticeship Training Scheme",
+          "url": "https://nats.education.gov.in/students.php",
+          "checked": "official page (checked 2026-11-20): graduates and diploma holders can apply on NATS 2.0; training 6 months to 1 year; stipend paid, amount not stated"
+        }
+      ]
+    },
+    {
+      "id": "rural_development",
+      "title": {
+        "en": "Rural development professional",
+        "hi": "ग्रामीण विकास पेशेवर",
+        "mr": "ग्रामीण विकास व्यावसायिक"
+      },
+      "sector": "Rural development",
+      "stem": false,
+      "work_type": [
+        "private",
+        "government"
+      ],
+      "summary": "Run farm, livelihood and self-help-group programmes with NGOs, banks or government missions.",
+      "tags": [
+        "rural development",
+        "ngo",
+        "village",
+        "livelihood",
+        "self help group",
+        "shg",
+        "msw",
+        "social",
+        "agriculture",
+        "community",
+        "ग्रामीण",
+        "गाव",
+        "विकास",
+        "समाज"
+      ],
+      "routes": [
+        {
+          "id": "degree_msw",
+          "from": "graduate",
+          "label": "Degree, then MSW or MA Rural Development (2 years)",
+          "where": "district",
+          "duration": "2 years after the degree",
+          "cost": {
+            "min": 20000,
+            "max": 150000,
+            "note": "university departments cost less"
+          },
+          "steps": [
+            "Finish any degree",
+            "Volunteer with an NGO or self-help group",
+            "Join MSW or MA Rural Development",
+            "Do your field work in villages",
+            "Apply to NGOs, NRLM (Umed) and CSR foundations"
+          ]
+        },
+        {
+          "id": "degree_pgdm_rm",
+          "from": "graduate",
+          "label": "Degree, then a rural management programme (IRMA / TSU and others)",
+          "where": "city",
+          "duration": "2 years after the degree",
+          "cost": {
+            "min": 200000,
+            "max": 1500000,
+            "note": "scholarships and loans are common"
+          },
+          "steps": [
+            "Finish any degree",
+            "Prepare for the entrance (written ability test and interview)",
+            "Join the programme",
+            "Get placed with cooperatives, banks or NGOs"
+          ]
+        }
+      ],
+      "learn": [
+        "Rural economy",
+        "Community work",
+        "Project management",
+        "Microfinance",
+        "Report writing"
+      ],
+      "ladder": [
+        "Field coordinator",
+        "Project officer",
+        "Programme manager"
+      ],
+      "pay": {
+        "start": "₹15,000–35,000 a month",
+        "basis": "estimate",
+        "note": "higher after rural management programmes"
+      },
+      "earn_after": "about 2 years after the degree",
+      "skills_now": [
+        "Volunteer with a self-help group",
+        "Learn how Gram Sabha works"
+      ],
+      "free_learning": [
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Institute of Rural Management Anand (now Tribhuvan Sahkari University)",
+          "url": "https://www.irma.ac.in",
+          "checked": "secondary (Wikipedia): IRMA became part of Tribhuvan Sahkari University in 2025; admission by written ability test and interview; eligibility and fees not checked; confirm in the current official notification before relying on it"
+        }
+      ]
+    },
+    {
+      "id": "digital_marketing",
+      "title": {
+        "en": "Digital marketing executive",
+        "hi": "डिजिटल मार्केटिंग एग्ज़ीक्यूटिव",
+        "mr": "डिजिटल मार्केटिंग एक्झिक्युटिव्ह"
+      },
+      "sector": "IT and digital",
+      "stem": false,
+      "work_type": [
+        "private",
+        "self-employment"
+      ],
+      "summary": "Promote shops and brands on WhatsApp, Instagram, Google and YouTube. Learn online and start with local businesses.",
+      "tags": [
+        "digital marketing",
+        "social media",
+        "instagram",
+        "youtube",
+        "marketing",
+        "online",
+        "seo",
+        "ads",
+        "content",
+        "mobile",
+        "डिजिटल",
+        "मार्केटिंग",
+        "सोशल मीडिया"
+      ],
+      "routes": [
+        {
+          "id": "course_online",
+          "from": "class_12",
+          "label": "Free or short online course, then projects for local shops",
+          "where": "online",
+          "duration": "3–6 months",
+          "cost": {
+            "min": 0,
+            "max": 30000,
+            "note": "many free courses"
+          },
+          "steps": [
+            "Take a free digital marketing course",
+            "Make pages for 2–3 local shops for free to learn",
+            "Show the results in a simple portfolio",
+            "Apply to agencies or take paid local clients"
+          ]
+        }
+      ],
+      "learn": [
+        "Social media posts and ads",
+        "Google Business Profile",
+        "Basic design (Canva)",
+        "Search basics (SEO)",
+        "Measuring results"
+      ],
+      "ladder": [
+        "Executive",
+        "Specialist",
+        "Manager",
+        "Own agency"
+      ],
+      "pay": {
+        "start": "₹12,000–25,000 a month",
+        "basis": "estimate",
+        "note": "freelance income varies"
+      },
+      "earn_after": "about 3–6 months",
+      "skills_now": [
+        "Post for a local shop every day for a month",
+        "Learn Canva"
+      ],
+      "free_learning": [
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in",
+          "checked": "free courses listed; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "customer_support",
+      "title": {
+        "en": "Customer support executive (BPO)",
+        "hi": "कस्टमर सपोर्ट एग्ज़ीक्यूटिव (बीपीओ)",
+        "mr": "ग्राहक सेवा एक्झिक्युटिव्ह (बीपीओ)"
+      },
+      "sector": "Sales and services",
+      "stem": false,
+      "work_type": [
+        "private"
+      ],
+      "summary": "Help customers on phone or chat in Hindi, Marathi or English. Quick to start; many jobs allow work from a small town.",
+      "tags": [
+        "bpo",
+        "call centre",
+        "customer support",
+        "customer service",
+        "telecaller",
+        "chat support",
+        "languages",
+        "talking",
+        "quick job",
+        "कॉल सेंटर",
+        "ग्राहक सेवा"
+      ],
+      "routes": [
+        {
+          "id": "direct",
+          "from": "class_12",
+          "label": "Apply directly; a degree helps for better roles",
+          "where": "district",
+          "duration": "2–4 weeks of training on the job",
+          "cost": {
+            "min": 0,
+            "max": 5000,
+            "note": "free company training"
+          },
+          "steps": [
+            "Practise speaking clearly in two languages",
+            "Learn basic computer and typing",
+            "Apply on the National Career Service portal and job sites",
+            "Clear the voice and typing test"
+          ]
+        }
+      ],
+      "learn": [
+        "Communication",
+        "Typing",
+        "Basic computer",
+        "Handling complaints"
+      ],
+      "ladder": [
+        "Executive",
+        "Senior executive",
+        "Team leader",
+        "Manager"
+      ],
+      "pay": {
+        "start": "₹10,000–20,000 a month",
+        "basis": "estimate",
+        "note": "more for extra languages"
+      },
+      "earn_after": "within a month",
+      "skills_now": [
+        "Practise answering calls politely",
+        "Type 30 words a minute"
+      ],
+      "free_learning": [
+        {
+          "name": "National Career Service",
+          "url": "https://www.ncs.gov.in"
+        },
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "National Career Service",
+          "url": "https://www.ncs.gov.in",
+          "checked": "job portal; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "field_sales",
+      "title": {
+        "en": "Field sales executive (rural markets)",
+        "hi": "फील्ड सेल्स एग्ज़ीक्यूटिव (ग्रामीण बाज़ार)",
+        "mr": "फील्ड सेल्स एक्झिक्युटिव्ह (ग्रामीण बाजार)"
+      },
+      "sector": "Sales and services",
+      "stem": false,
+      "work_type": [
+        "private"
+      ],
+      "summary": "Sell seeds, fertiliser, two-wheelers, phones or FMCG goods to shops and farmers in your area. Earn from month one.",
+      "tags": [
+        "sales",
+        "marketing",
+        "fmcg",
+        "seeds",
+        "fertiliser",
+        "agri inputs",
+        "dealer",
+        "shops",
+        "two wheeler",
+        "bike",
+        "talking",
+        "travel",
+        "सेल्स",
+        "विक्री",
+        "बाज़ार"
+      ],
+      "routes": [
+        {
+          "id": "direct",
+          "from": "class_12",
+          "label": "Apply directly; a degree helps for officer roles",
+          "where": "local",
+          "duration": "on-the-job training",
+          "cost": {
+            "min": 0,
+            "max": 5000,
+            "note": "a two-wheeler and licence often needed"
+          },
+          "steps": [
+            "Get a two-wheeler licence",
+            "Learn the products sold in your area",
+            "Apply to agri-input, FMCG and vehicle dealers",
+            "Meet targets to earn incentives"
+          ]
+        }
+      ],
+      "learn": [
+        "Selling and negotiation",
+        "Product knowledge",
+        "Keeping sales records",
+        "Customer relations"
+      ],
+      "ladder": [
+        "Sales executive",
+        "Area sales officer",
+        "Area manager",
+        "Regional manager"
+      ],
+      "pay": {
+        "start": "₹12,000–20,000 a month plus incentives",
+        "basis": "estimate",
+        "note": "incentives vary"
+      },
+      "earn_after": "within a month",
+      "skills_now": [
+        "Talk to 5 shopkeepers about what sells",
+        "Keep a notebook of prices"
+      ],
+      "free_learning": [
+        {
+          "name": "National Career Service",
+          "url": "https://www.ncs.gov.in"
+        },
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "National Career Service",
+          "url": "https://www.ncs.gov.in",
+          "checked": "job portal; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "hr_executive",
+      "title": {
+        "en": "HR and office executive",
+        "hi": "एचआर और ऑफिस एग्ज़ीक्यूटिव",
+        "mr": "एचआर आणि ऑफिस एक्झिक्युटिव्ह"
+      },
+      "sector": "Business and management",
+      "stem": false,
+      "work_type": [
+        "private"
+      ],
+      "summary": "Handle hiring, attendance, salaries and office work in a factory, hospital or company.",
+      "tags": [
+        "hr",
+        "human resources",
+        "office",
+        "admin",
+        "payroll",
+        "attendance",
+        "hiring",
+        "people",
+        "management",
+        "ऑफिस",
+        "प्रशासन"
+      ],
+      "routes": [
+        {
+          "id": "degree_course",
+          "from": "graduate",
+          "label": "Any degree plus a short HR or office course",
+          "where": "district",
+          "duration": "3–6 months after the degree",
+          "cost": {
+            "min": 0,
+            "max": 30000,
+            "note": "short courses are cheap or free"
+          },
+          "steps": [
+            "Finish any degree",
+            "Learn Excel, email and basic labour law (PF, ESI)",
+            "Apply to factories, hospitals and companies near you",
+            "Grow into HR roles; an MBA in HR helps later"
+          ]
+        }
+      ],
+      "learn": [
+        "Excel and documents",
+        "Payroll basics",
+        "PF and ESI basics",
+        "Hiring process",
+        "Communication"
+      ],
+      "ladder": [
+        "Office / HR executive",
+        "HR officer",
+        "HR manager"
+      ],
+      "pay": {
+        "start": "₹12,000–25,000 a month",
+        "basis": "estimate",
+        "note": "varies by employer"
+      },
+      "earn_after": "about 3–6 months after the degree",
+      "skills_now": [
+        "Learn Excel formulas",
+        "Write a clear formal email"
+      ],
+      "free_learning": [
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in",
+          "checked": "courses listed; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "tuition_centre",
+      "title": {
+        "en": "Tuition teacher / own coaching class",
+        "hi": "ट्यूशन शिक्षक / अपनी कोचिंग क्लास",
+        "mr": "शिकवणी शिक्षक / स्वतःचा क्लास"
+      },
+      "sector": "Education",
+      "stem": false,
+      "work_type": [
+        "self-employment"
+      ],
+      "summary": "Teach school students in your village or town. Start small at home and grow into a coaching class.",
+      "tags": [
+        "tuition",
+        "coaching",
+        "teaching",
+        "tutor",
+        "class",
+        "students",
+        "maths",
+        "english",
+        "own business",
+        "village",
+        "ट्यूशन",
+        "शिकवणी",
+        "क्लास",
+        "पढ़ाना"
+      ],
+      "routes": [
+        {
+          "id": "start_home",
+          "from": "graduate",
+          "label": "Start teaching from home while you study or after your degree",
+          "where": "local",
+          "duration": "start in a month",
+          "cost": {
+            "min": 0,
+            "max": 15000,
+            "note": "a board, books and a room"
+          },
+          "steps": [
+            "Pick 1–2 subjects you are strong in",
+            "Start with 3–5 students from your area",
+            "Keep a monthly test and share results with parents",
+            "Grow into a small class; register as a business when it grows"
+          ]
+        }
+      ],
+      "learn": [
+        "Your subjects",
+        "Teaching methods",
+        "Planning lessons",
+        "Talking to parents",
+        "Simple accounts"
+      ],
+      "ladder": [
+        "Home tutor",
+        "Coaching class owner",
+        "Coaching centre with teachers"
+      ],
+      "pay": {
+        "start": "₹300–1,500 per student a month",
+        "basis": "estimate",
+        "note": "depends on class and place"
+      },
+      "earn_after": "within a month",
+      "skills_now": [
+        "Teach a younger sibling or neighbour",
+        "Solve old board papers"
+      ],
+      "free_learning": [
+        {
+          "name": "DIKSHA",
+          "url": "https://diksha.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "DIKSHA",
+          "url": "https://diksha.gov.in",
+          "checked": "free teaching material; income is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "librarian",
+      "title": {
+        "en": "Librarian",
+        "hi": "पुस्तकालयाध्यक्ष (लाइब्रेरियन)",
+        "mr": "ग्रंथपाल"
+      },
+      "sector": "Education",
+      "stem": false,
+      "work_type": [
+        "government",
+        "private"
+      ],
+      "summary": "Run a school, college or public library: books, records and helping readers. A one-year course after any degree.",
+      "tags": [
+        "library",
+        "librarian",
+        "books",
+        "reading",
+        "records",
+        "school",
+        "college",
+        "b.lib",
+        "पुस्तकालय",
+        "ग्रंथालय",
+        "किताबें"
+      ],
+      "routes": [
+        {
+          "id": "degree_blib",
+          "from": "graduate",
+          "label": "Any degree, then B.Lib (1 year)",
+          "where": "district",
+          "duration": "1 year after the degree",
+          "cost": {
+            "min": 10000,
+            "max": 60000,
+            "note": "university and distance options exist"
+          },
+          "steps": [
+            "Finish any degree",
+            "Join B.Lib (Bachelor of Library Science), 1 year",
+            "Learn library software",
+            "Apply to schools, colleges and public libraries"
+          ]
+        }
+      ],
+      "learn": [
+        "Cataloguing",
+        "Library software",
+        "Information services",
+        "Records management"
+      ],
+      "ladder": [
+        "Library assistant",
+        "Librarian",
+        "Senior librarian"
+      ],
+      "pay": {
+        "start": "₹15,000–30,000 a month",
+        "basis": "estimate",
+        "note": "government posts pay more"
+      },
+      "earn_after": "about 1 year after the degree",
+      "skills_now": [
+        "Help run your school or village library",
+        "Read one book a month"
+      ],
+      "free_learning": [
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Bachelor of Library Science",
+          "url": "https://swayam.gov.in",
+          "checked": "secondary (Wikipedia): open to any graduate; one year in two semesters; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "fpo_manager",
+      "title": {
+        "en": "Farmer producer company manager (FPO)",
+        "hi": "किसान उत्पादक संगठन (एफपीओ) प्रबंधक",
+        "mr": "शेतकरी उत्पादक कंपनी (एफपीओ) व्यवस्थापक"
+      },
+      "sector": "Agriculture",
+      "stem": false,
+      "work_type": [
+        "private",
+        "self-employment"
+      ],
+      "summary": "Run a farmers' company: buy inputs together, sell crops at better prices, keep accounts. Graduate job in your own area.",
+      "tags": [
+        "fpo",
+        "farmer producer",
+        "agriculture",
+        "farming",
+        "farmers",
+        "crops",
+        "cooperative",
+        "accounts",
+        "village",
+        "marketing",
+        "शेतकरी",
+        "किसान",
+        "खेती",
+        "शेती"
+      ],
+      "routes": [
+        {
+          "id": "degree_fpo",
+          "from": "graduate",
+          "label": "Any degree (agriculture or commerce helps), then FPO management training",
+          "where": "local",
+          "duration": "a few months after the degree",
+          "cost": {
+            "min": 0,
+            "max": 20000,
+            "note": "training is often free through support agencies"
+          },
+          "steps": [
+            "Learn how farmer producer organisations work",
+            "Volunteer with an FPO near you",
+            "Take a short FPO or agri-business course",
+            "Apply as CEO or accountant of an FPO"
+          ]
+        }
+      ],
+      "learn": [
+        "Agri marketing",
+        "Accounts and GST",
+        "Group management",
+        "Government schemes for farmers"
+      ],
+      "ladder": [
+        "FPO accountant",
+        "FPO CEO",
+        "Agri-business manager"
+      ],
+      "pay": {
+        "start": "₹12,000–25,000 a month",
+        "basis": "estimate",
+        "note": "depends on the FPO's size and support"
+      },
+      "earn_after": "a few months after the degree",
+      "skills_now": [
+        "Note crop prices at your local market",
+        "Learn Tally or Excel"
+      ],
+      "free_learning": [
+        {
+          "name": "NABARD",
+          "url": "https://www.nabard.org"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "NABARD",
+          "url": "https://www.nabard.org",
+          "checked": "not checked online in this pass; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "microfinance_officer",
+      "title": {
+        "en": "Microfinance / loan field officer",
+        "hi": "माइक्रोफाइनेंस / लोन फील्ड ऑफिसर",
+        "mr": "मायक्रोफायनान्स / कर्ज फील्ड ऑफिसर"
+      },
+      "sector": "Commerce and finance",
+      "stem": false,
+      "work_type": [
+        "private"
+      ],
+      "summary": "Help village families and women's groups get small loans and keep records. Field job close to home.",
+      "tags": [
+        "microfinance",
+        "loan",
+        "finance",
+        "bank",
+        "women",
+        "self help group",
+        "village",
+        "field",
+        "collection",
+        "accounts",
+        "कर्ज",
+        "लोन",
+        "बचत गट"
+      ],
+      "routes": [
+        {
+          "id": "direct",
+          "from": "class_12",
+          "label": "Apply directly; a degree helps for officer roles",
+          "where": "local",
+          "duration": "on-the-job training",
+          "cost": {
+            "min": 0,
+            "max": 5000,
+            "note": "a two-wheeler often needed"
+          },
+          "steps": [
+            "Learn how self-help groups and small loans work",
+            "Get a two-wheeler licence",
+            "Apply to microfinance companies and small finance banks",
+            "Train on the job"
+          ]
+        }
+      ],
+      "learn": [
+        "Loan process",
+        "Record keeping",
+        "Talking to groups",
+        "Basic finance"
+      ],
+      "ladder": [
+        "Field officer",
+        "Branch manager",
+        "Area manager"
+      ],
+      "pay": {
+        "start": "₹12,000–20,000 a month",
+        "basis": "estimate",
+        "note": "plus travel allowance in many firms"
+      },
+      "earn_after": "within a month",
+      "skills_now": [
+        "Learn how your village's self-help group keeps accounts",
+        "Practise simple interest"
+      ],
+      "free_learning": [
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Skill India Digital Hub",
+          "url": "https://www.skillindiadigital.gov.in",
+          "checked": "pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "translator_writer",
+      "title": {
+        "en": "Translator / content writer (Marathi, Hindi, English)",
+        "hi": "अनुवादक / कंटेंट राइटर (मराठी, हिंदी, अंग्रेज़ी)",
+        "mr": "अनुवादक / कंटेंट लेखक (मराठी, हिंदी, इंग्रजी)"
+      },
+      "sector": "Media and communication",
+      "stem": false,
+      "work_type": [
+        "private",
+        "self-employment"
+      ],
+      "summary": "Translate and write for apps, government, news and companies. Online work you can do from your village.",
+      "tags": [
+        "translator",
+        "translation",
+        "writer",
+        "writing",
+        "content",
+        "language",
+        "marathi",
+        "hindi",
+        "english",
+        "online",
+        "arts",
+        "अनुवाद",
+        "लेखन",
+        "भाषा"
+      ],
+      "routes": [
+        {
+          "id": "degree_portfolio",
+          "from": "graduate",
+          "label": "Degree (language or arts helps), then a portfolio and online work",
+          "where": "online",
+          "duration": "3–6 months",
+          "cost": {
+            "min": 0,
+            "max": 20000,
+            "note": "a phone or laptop and internet"
+          },
+          "steps": [
+            "Write or translate one piece every day",
+            "Make a portfolio of 5–10 samples",
+            "Take a free writing or translation course",
+            "Apply to agencies and online job platforms"
+          ]
+        }
+      ],
+      "learn": [
+        "Grammar in two languages",
+        "Typing in Marathi and Hindi",
+        "Writing for the web",
+        "Translation basics"
+      ],
+      "ladder": [
+        "Freelance writer",
+        "Content writer",
+        "Editor",
+        "Content head"
+      ],
+      "pay": {
+        "start": "₹10,000–25,000 a month",
+        "basis": "estimate",
+        "note": "freelance income varies"
+      },
+      "earn_after": "about 3–6 months",
+      "skills_now": [
+        "Type in Marathi or Hindi on your phone",
+        "Translate one news story a day"
+      ],
+      "free_learning": [
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "SWAYAM",
+          "url": "https://swayam.gov.in",
+          "checked": "free courses; pay is an estimate"
+        }
+      ]
+    },
+    {
+      "id": "gst_practitioner",
+      "title": {
+        "en": "Tax and GST consultant",
+        "hi": "टैक्स और जीएसटी सलाहकार",
+        "mr": "कर आणि जीएसटी सल्लागार"
+      },
+      "sector": "Commerce and finance",
+      "stem": false,
+      "work_type": [
+        "self-employment",
+        "private"
+      ],
+      "summary": "File GST and income tax returns for shops and small businesses in your town. Commerce degree helps.",
+      "tags": [
+        "gst",
+        "tax",
+        "income tax",
+        "returns",
+        "accounts",
+        "commerce",
+        "b.com",
+        "tally",
+        "shops",
+        "own business",
+        "जीएसटी",
+        "टैक्स",
+        "कर"
+      ],
+      "routes": [
+        {
+          "id": "degree_gst",
+          "from": "graduate",
+          "label": "Degree (commerce suits), learn GST and tax filing, then enrol as a GST practitioner",
+          "where": "local",
+          "duration": "3–6 months after the degree",
+          "cost": {
+            "min": 0,
+            "max": 30000,
+            "note": "short courses are cheap; enrolment rules on the GST portal"
+          },
+          "steps": [
+            "Finish your degree (B.Com suits)",
+            "Learn Tally, GST returns and income tax filing",
+            "Work 6 months with a local CA or tax consultant",
+            "Check the GST practitioner enrolment rules on the GST portal and enrol",
+            "Take clients from shops in your area"
+          ]
+        }
+      ],
+      "learn": [
+        "GST returns",
+        "Income tax filing",
+        "Tally",
+        "Bookkeeping"
+      ],
+      "ladder": [
+        "Assistant to a consultant",
+        "Own tax practice",
+        "Small firm with staff"
+      ],
+      "pay": {
+        "start": "₹10,000–30,000 a month to start",
+        "basis": "estimate",
+        "note": "grows with clients"
+      },
+      "earn_after": "about 6 months after the degree",
+      "skills_now": [
+        "Learn Tally",
+        "Keep accounts for a local shop"
+      ],
+      "free_learning": [
+        {
+          "name": "GST portal (tutorials)",
+          "url": "https://www.gst.gov.in"
+        },
+        {
+          "name": "SWAYAM (free courses)",
+          "url": "https://swayam.gov.in"
+        }
+      ],
+      "sources": [
+        {
+          "name": "GST portal",
+          "url": "https://www.gst.gov.in",
+          "checked": "practitioner eligibility not checked online in this pass; confirm in the current official notification before relying on it"
+        }
+      ]
     }
   ]
 }

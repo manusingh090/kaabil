@@ -107,7 +107,7 @@ uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://
 uv run --env-file .env python -m scripts.try_profile     # English console; no MongoDB needed
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
-uv run --env-file .env python -m scripts.seed_careers   # the 34-path career catalogue (before starting the API)
+uv run --env-file .env python -m scripts.seed_careers   # the 59-path career catalogue (before starting the API)
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
 uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is stale
 ```
