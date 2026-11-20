@@ -32,7 +32,7 @@ from kaabil.integrations.agents.career import (
     ChoiceOut,
     PickOut,
 )
-from kaabil.integrations.agents.career_rules import Evaluation, Situation, check, evaluate, situation
+from kaabil.integrations.agents.career_rules import LEVELS, Evaluation, Situation, check, evaluate, situation
 from kaabil.integrations.agents.profile_runtime import studies_from
 from kaabil.integrations.graph.decider import YES_THRESHOLD
 from kaabil.integrations.graph.state import CareerAsk, CareerFacts, CareerWork, GuideState
@@ -282,6 +282,7 @@ class CareerAgent:
         self, sit: Situation, fields: ProfileFields, excluded: set[str]
     ) -> list[tuple[float, CareerEntry, Evaluation]]:
         signals = _words(profile_text(fields))
+        degree_student = sit.completed >= 12 and sit.current in ("graduate", "pg", None)
         goals = _words(" ".join(fields.goals)) - GENERIC
         scored: list[tuple[float, CareerEntry, Evaluation]] = []
         for career in self._catalogue:
@@ -297,6 +298,14 @@ class CareerAgent:
                 hit += 4
             if ev.check.status == "now":
                 hit += 1
+            if degree_student:
+                # A degree student should mostly see routes that use the degree; routes meant for
+                # Class 10 or below stay possible but rank lower (they ranked first only for being "now").
+                base = "class_12" if ev.route.from_.startswith("class_12") else ev.route.from_
+                if base == "graduate":
+                    hit += 2
+                elif LEVELS[base] <= 10:
+                    hit -= 1
             if sit.local_only and ev.route.where in ("local", "district", "online", "distance"):
                 hit += 1
             hit -= 0.5 * len(ev.check.watch)
