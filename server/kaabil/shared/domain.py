@@ -247,6 +247,8 @@ class Deadline(Model):
 class SchemeResult(Model):
     scheme_id: Slug
     scheme_name: str = Field(description="The official name, never translated (glossary lock)")
+    short_name: str = Field("", max_length=60, description="Also never translated")
+    benefit: str = Field("", max_length=300, description="What it pays, from the catalogue")
     status: EligibilityStatus
     needs_teacher_check: bool = False
     criteria: list[CriterionResult]
