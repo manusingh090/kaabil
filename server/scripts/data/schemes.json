@@ -1,0 +1,147 @@
+{
+  "_comment": "Kaabil scheme catalogue (Find money). Clauses are copied word for word from the official text; criteria cite them; `rule` is a hard limit the code checks and can veto with. Amounts, dates and links come only from here. `checked` says where and when the text was read. Add a scheme only from official text a person has read.",
+  "version": 1,
+  "updated": "2026-11-20",
+  "schemes": [
+    {
+      "id": "pm_usp_csss",
+      "name": "PM-USP Central Sector Scheme of Scholarship for College and University Students",
+      "short_name": "Central Sector Scholarship",
+      "level": "central",
+      "summary": "For students in the top 20% of their Class 12 board, in a regular degree course, with family income up to 4.5 lakh rupees a year.",
+      "benefit": "₹12,000 a year for the first three years of a degree; ₹20,000 a year in post-graduation.",
+      "amounts": [
+        {"label": "Graduation, first three years", "rupees": 12000, "period": "year"},
+        {"label": "Post-graduation", "rupees": 20000, "period": "year"}
+      ],
+      "clauses": [
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.i", "text": "Students who are above 80th percentile of successful candidates in the relevant stream from the respective Board of Examination in Class XII of 10+2 pattern or equivalent;", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.ii", "text": "Pursuing regular degree courses and not correspondence or distance mode or pursuing Diploma courses;", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.iii", "text": "Pursuing courses at colleges/institutions recognized by All India Council for Technical Education and respective Regulatory Bodies concerned;", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.iv", "text": "Not availing benefit of any other merit scholarship schemes, State run scholarship schemes, fee waiver, reimbursement scheme.", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.v", "text": "Students with gross parental/family income upto ₹ 4.5 lakh per annum are eligible for scholarship under the scheme. Income certificate will be required only for the fresh applicants;", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "4.viii", "text": "For renewal of scholarship in each year of study, besides getting at least 50% marks in the Annual Examination, maintenance of adequate attendance of at least 75%, will also be the criteria.", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"},
+        {"scheme_id": "pm_usp_csss", "clause_id": "7", "text": "The rate of scholarship is ₹12,000/-per annum at Graduation level for first three years of College and University courses and ₹20,000/-per annum at Post-Graduation level.", "source_url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"}
+      ],
+      "criteria": [
+        {"id": "class12_top_20", "text": "Above the 80th percentile in your Class 12 board, in your stream", "clause_id": "4.i", "rule": {"key": "class12_percentile", "op": ">", "value": 80}},
+        {"id": "degree_course", "text": "Studying a degree (not a diploma)", "clause_id": "4.ii", "rule": {"key": "course_level", "op": "in", "value": ["ug", "pg"]}},
+        {"id": "regular_course", "text": "Regular course only, not correspondence or distance learning", "clause_id": "4.ii", "rule": {"key": "study_mode", "op": "==", "value": "regular"}},
+        {"id": "recognised_college", "text": "Your college is recognised by AICTE or the regulator for your course", "clause_id": "4.iii", "rule": null},
+        {"id": "no_other_scholarship", "text": "Not getting any other merit or state scholarship, fee waiver or fee reimbursement", "clause_id": "4.iv", "rule": {"key": "holds_other_scholarship", "op": "==", "value": false}},
+        {"id": "income_limit", "text": "Family income up to ₹4,50,000 a year", "clause_id": "4.v", "rule": {"key": "family_income_inr_year", "op": "<=", "value": 450000}}
+      ],
+      "documents": [
+        {"id": "income_certificate", "name": "Income certificate", "note": "only for a fresh application"},
+        {"id": "class12_marksheet", "name": "Class 12 marksheet"},
+        {"id": "bonafide_certificate", "name": "College bonafide or admission certificate"},
+        {"id": "bank_account", "name": "Bank account in your name, linked to Aadhaar"},
+        {"id": "aadhaar", "name": "Aadhaar"}
+      ],
+      "deadline": {"opens_on": "2026-06-02", "closes_on": "2026-11-30", "next_round_note": "The portal usually opens again in June for the next academic year."},
+      "apply_url": "https://scholarships.gov.in",
+      "checked": "Guidelines PDF (applicable from 2022-23) on scholarships.gov.in read on 2026-11-20; dates from the NSP scheme list on 2026-11-20. Renewal needs 50% marks and 75% attendance."
+    },
+    {
+      "id": "mh_rajarshi_shahu_fee",
+      "name": "Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Scheme",
+      "short_name": "Rajarshi Shahu Maharaj fee scheme",
+      "level": "state",
+      "state": "Maharashtra",
+      "summary": "Maharashtra pays part or all of the tuition and exam fees of general and SEBC category students in government or aided colleges, with family income up to 8 lakh rupees a year.",
+      "benefit": "Tuition and exam fees: 100% for girls; for boys 100% in non-professional courses and 100% or 50% in professional courses, by family income and college type.",
+      "amounts": [],
+      "clauses": [
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e1", "text": "Applicant should be Domicile of Maharashtra", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e2", "text": "Family annual income limit is upto Rs. 8.00 lakh.", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e3", "text": "Candidates are eligible those who have taken an admission under general category and SEBC Category.", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e4", "text": "Students are not eligible who has taken an admission in Distance Education, virtual learning and part time courses.", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e5", "text": "Applicant should not avail any other scholarship or stipend.", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e6", "text": "Directorate of Higher Education Government / Non-government aided colleges (Excluding Private Universities / Self-financed Private Universities)", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"},
+        {"scheme_id": "mh_rajarshi_shahu_fee", "clause_id": "e7", "text": "As per Government Resolution first two children are eligible for scheme.", "source_url": "https://mahadbt.maharashtra.gov.in/SchemeData/SchemeData?str=E9DDFA703C38E51AA86467549C6E0CFFDFD61E992C8610ED352EC9DEF886C9CD"}
+      ],
+      "criteria": [
+        {"id": "maharashtra_domicile", "text": "Domicile of Maharashtra", "clause_id": "e1", "rule": null},
+        {"id": "income_limit", "text": "Family income up to ₹8,00,000 a year", "clause_id": "e2", "rule": {"key": "family_income_inr_year", "op": "<=", "value": 800000}},
+        {"id": "general_or_sebc", "text": "Admission in the general or SEBC category", "clause_id": "e3", "rule": null},
+        {"id": "regular_course", "text": "Regular course only, not distance, virtual or part-time", "clause_id": "e4", "rule": {"key": "study_mode", "op": "==", "value": "regular"}},
+        {"id": "no_other_scholarship", "text": "Not getting any other scholarship or stipend", "clause_id": "e5", "rule": {"key": "holds_other_scholarship", "op": "==", "value": false}},
+        {"id": "government_or_aided_college", "text": "A government or government-aided college (not a private university)", "clause_id": "e6", "rule": {"key": "institution_type", "op": "in", "value": ["government", "aided"]}}
+      ],
+      "documents": [
+        {"id": "domicile_certificate", "name": "Maharashtra domicile certificate"},
+        {"id": "income_certificate", "name": "Income certificate for last year"},
+        {"id": "family_declaration", "name": "Family declaration (first two children only)"},
+        {"id": "attendance_certificate", "name": "Attendance certificate"},
+        {"id": "previous_marksheet", "name": "Previous year's marksheet"},
+        {"id": "gap_document", "name": "Gap certificate", "note": "only if you had a gap in studies"}
+      ],
+      "deadline": {"opens_on": null, "closes_on": null, "next_round_note": "Applications for 2026-27 are taken only on the MahaDBT 2.0 portal; check the dates there."},
+      "apply_url": "https://mahadbt2.maharashtra.gov.in",
+      "checked": "MahaDBT scheme page (Directorate of Higher Education) read on 2026-11-20. The page gives fee shares, not rupee amounts; the share depends on income, gender, course and college type. The general / SEBC rule is judged from the clause, not a hard rule: SEBC is a Maharashtra category not in Kaabil's category list."
+    },
+    {
+      "id": "aicte_pragati_degree",
+      "name": "AICTE - Pragati Scholarship Scheme For Girl Students (Technical Degree)",
+      "short_name": "AICTE Pragati (degree)",
+      "level": "central",
+      "summary": "For girls in the first year of an AICTE-approved technical degree (or second year by lateral entry), with family income up to 8 lakh rupees a year.",
+      "benefit": "₹50,000 a year for every year of study, up to 3 years (2 years for lateral entry).",
+      "amounts": [{"label": "Every year of study, up to 3 years (2 years for lateral entry)", "rupees": 50000, "period": "year"}],
+      "clauses": [
+        {"scheme_id": "aicte_pragati_degree", "clause_id": "2.1", "text": "The girl candidate should be admitted to First year of Degree level course OR Second year of Degree level course through lateral entry in any of the AICTE approved Institution of respective year.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_degree", "clause_id": "2.2", "text": "Maximum two girls child per family are eligible.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_degree", "clause_id": "2.3", "text": "Family income from all sources should not be more than Rs. 8 lakh per annum during the current financial year. A valid income certificate issued by State / UT Government need to be enclosed.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_degree", "clause_id": "4.1", "text": "Rs. 50,000/- per annum for every year of study i.e. maximum 3 years for first year admitted students and maximum 2 years for second year admitted students through lateral entry", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_degree", "clause_id": "11.6", "text": "The grant of scholarship is subject to the condition that the student does not receive any financial assistance in shape of scholarship/any emoluments, salary, stipend etc. from any other source during her course of study in the Institute.", "source_url": "https://scholarships.gov.in/All-Scholarships"}
+      ],
+      "criteria": [
+        {"id": "girl_student", "text": "Girl students only", "clause_id": "2.1", "rule": {"key": "gender", "op": "==", "value": "female"}},
+        {"id": "technical_degree_year1", "text": "First year of an AICTE-approved technical degree (second year if by lateral entry)", "clause_id": "2.1", "rule": {"key": "course_level", "op": "==", "value": "ug"}},
+        {"id": "income_limit", "text": "Family income up to ₹8,00,000 a year", "clause_id": "2.3", "rule": {"key": "family_income_inr_year", "op": "<=", "value": 800000}},
+        {"id": "no_other_scholarship", "text": "No other scholarship, stipend or salary during the course", "clause_id": "11.6", "rule": {"key": "holds_other_scholarship", "op": "==", "value": false}}
+      ],
+      "documents": [
+        {"id": "income_certificate", "name": "Income certificate from the State or UT government"},
+        {"id": "admission_letter", "name": "Admission letter from an AICTE-approved institute"},
+        {"id": "class12_marksheet", "name": "Class 12 marksheet"},
+        {"id": "bank_account", "name": "Bank account in your name, linked to Aadhaar"},
+        {"id": "aadhaar", "name": "Aadhaar"}
+      ],
+      "deadline": {"opens_on": "2026-06-01", "closes_on": "2026-11-30", "next_round_note": "Applications open once a year on the National Scholarship Portal, usually from June."},
+      "apply_url": "https://scholarships.gov.in",
+      "checked": "AICTE Pragati (Degree) guidelines 2020-21, from the Specifications PDF linked on the NSP scheme list, read on 2026-11-20; dates from the NSP scheme list. Merit is by Class 12 marks; at most two girls per family."
+    },
+    {
+      "id": "aicte_pragati_diploma",
+      "name": "AICTE - Pragati Scholarship Scheme For Girl Students (Technical Diploma)",
+      "short_name": "AICTE Pragati (diploma)",
+      "level": "central",
+      "summary": "For girls in the first year of an AICTE-approved technical diploma (or second year by lateral entry), with family income up to 8 lakh rupees a year.",
+      "benefit": "₹50,000 a year for every year of study, up to 3 years (2 years for lateral entry).",
+      "amounts": [{"label": "Every year of study, up to 3 years (2 years for lateral entry)", "rupees": 50000, "period": "year"}],
+      "clauses": [
+        {"scheme_id": "aicte_pragati_diploma", "clause_id": "2.1", "text": "The girl candidate should be admitted to First year of Diploma level course OR Second year of Diploma level course through lateral entry in any of the AICTE approved Institution of respective year.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_diploma", "clause_id": "2.2", "text": "Maximum two girls child per family are eligible.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_diploma", "clause_id": "2.3", "text": "Family income from all sources should not be more than Rs. 8 lakh per annum during the current financial year. A valid income certificate issued by State / UT Government need to be enclosed.", "source_url": "https://scholarships.gov.in/All-Scholarships"},
+        {"scheme_id": "aicte_pragati_diploma", "clause_id": "11.6", "text": "The grant of scholarship is subject to the condition that the student does not receive any financial assistance in shape of scholarship/any emoluments, salary, stipend etc. from any other source during her course of study in the Institute.", "source_url": "https://scholarships.gov.in/All-Scholarships"}
+      ],
+      "criteria": [
+        {"id": "girl_student", "text": "Girl students only", "clause_id": "2.1", "rule": {"key": "gender", "op": "==", "value": "female"}},
+        {"id": "technical_diploma_year1", "text": "First year of an AICTE-approved diploma (second year if by lateral entry)", "clause_id": "2.1", "rule": {"key": "course_level", "op": "==", "value": "diploma"}},
+        {"id": "income_limit", "text": "Family income up to ₹8,00,000 a year", "clause_id": "2.3", "rule": {"key": "family_income_inr_year", "op": "<=", "value": 800000}},
+        {"id": "no_other_scholarship", "text": "No other scholarship, stipend or salary during the course", "clause_id": "11.6", "rule": {"key": "holds_other_scholarship", "op": "==", "value": false}}
+      ],
+      "documents": [
+        {"id": "income_certificate", "name": "Income certificate from the State or UT government"},
+        {"id": "admission_letter", "name": "Admission letter from an AICTE-approved institute"},
+        {"id": "class10_marksheet", "name": "Class 10 marksheet"},
+        {"id": "bank_account", "name": "Bank account in your name, linked to Aadhaar"},
+        {"id": "aadhaar", "name": "Aadhaar"}
+      ],
+      "deadline": {"opens_on": "2026-06-01", "closes_on": "2026-11-30", "next_round_note": "Applications open once a year on the National Scholarship Portal, usually from June."},
+      "apply_url": "https://scholarships.gov.in",
+      "checked": "AICTE Pragati (Diploma) guidelines 2020-21, from the Specifications PDF linked on the NSP scheme list, read on 2026-11-20; dates from the NSP scheme list. Merit is by Class 10 marks; at most two girls per family."
+    }
+  ]
+}

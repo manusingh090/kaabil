@@ -13,6 +13,7 @@ import '../state.dart';
 import '../ui.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
+import 'money_screens.dart';
 
 /// Records an answer and returns the audio. Swappable in tests.
 typedef Recorder = ({Future<bool> Function() start, Future<RecordedAudio?> Function() stop});
@@ -109,7 +110,13 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
       setState(() {
         final said = p.text ?? (p.audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
         if (said != null) _lines.add((kaabil: false, text: said, audioUrl: null));
-        if (p.action == 'agree') {
+        if (_turn?.stage == 'eligibility_consent' && p.text == null) {
+          _lines.add((
+            kaabil: false,
+            text: p.action == 'agree' ? app.l('Yes, ask me', 'हाँ, पूछिए', 'हो, विचारा') : app.l('No', 'नहीं', 'नाही'),
+            audioUrl: null,
+          ));
+        } else if (p.action == 'agree') {
           _lines.add((
             kaabil: false,
             text: app.l('Yes, that is right', 'हाँ, सही है', 'हो, बरोबर आहे'),
@@ -125,6 +132,10 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
       _scrollDown();
       if (turn.replyAudioUrl != null) unawaited(_playReply(turn.replyAudioUrl!));
       if (turn.stage == 'saved') await app.refreshProfile();
+      if (turn.stage == 'eligibility_results') {
+        await app.refreshProfile(); // agreed facts were saved on the profile
+        await app.refreshEligibility();
+      }
       if (turn.stage == 'career_results') {
         await app.refreshProfile(); // Plan my path may have saved class or place on the card
         await app.refreshCareerPlan();
@@ -155,8 +166,18 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   }
 
   /// Plan my path is choosing and explaining paths (the longest wait in the app), not just listening.
-  bool get _makingPlan =>
-      widget.workflow == 'career' && (_pending?.action == 'agree' || _turn?.stage == 'career_results');
+  /// Plan my path and Find money's longer waits: say what is happening and about how long it takes.
+  _Wait get _wait {
+    if (widget.workflow == 'career' && (_pending?.action == 'agree' || _turn?.stage == 'career_results')) {
+      return _Wait.plan;
+    }
+    if (widget.workflow == 'eligibility' &&
+        ((_pending?.action == 'agree' && _turn?.stage == 'eligibility_readback') ||
+            _turn?.stage == 'eligibility_results')) {
+      return _Wait.money;
+    }
+    return _Wait.listening;
+  }
 
   /// What the student said in the message still being sent (or waiting for "Try again"), shown faded.
   String? _waitingAnswer(ProfileState app) {
@@ -223,9 +244,21 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             child: Column(
               children: [
                 ScreenHeader(
-                  en: widget.workflow == 'career' ? 'Plan my path' : 'Know me',
-                  hi: widget.workflow == 'career' ? 'मेरा रास्ता' : 'मुझे जानो',
-                  mr: widget.workflow == 'career' ? 'माझा मार्ग' : 'मला ओळखा',
+                  en: switch (widget.workflow) {
+                    'career' => 'Plan my path',
+                    'eligibility' => 'Find money',
+                    _ => 'Know me',
+                  },
+                  hi: switch (widget.workflow) {
+                    'career' => 'मेरा रास्ता',
+                    'eligibility' => 'पैसा ढूँढो',
+                    _ => 'मुझे जानो',
+                  },
+                  mr: switch (widget.workflow) {
+                    'career' => 'माझा मार्ग',
+                    'eligibility' => 'पैसे शोधा',
+                    _ => 'मला ओळखा',
+                  },
                   trailing: asked != null && max != null && asked > 0
                       ? Text(
                           '${app.l('Question', 'सवाल', 'प्रश्न')} $asked / $max',
@@ -269,7 +302,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
                         Opacity(opacity: .6, child: _StudentBubble(text: said)),
                         const SizedBox(height: 14),
                       ],
-                      if (_busy) _Thinking(makingPlan: _makingPlan),
+                      if (_busy) _Thinking(wait: _wait),
                     ],
                   ),
                 ),
@@ -316,6 +349,52 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
               ).pushReplacement(MaterialPageRoute<void>(builder: (_) => CardScreen(card: turn.cards.first))),
             ),
         ];
+      case 'eligibility_results':
+        return [
+          FilledButton.icon(
+            key: const Key('see-schemes'),
+            icon: const Icon(Icons.currency_rupee),
+            label: Text(l('See my scholarships', 'मेरी छात्रवृत्तियाँ देखें', 'माझ्या शिष्यवृत्ती पहा')),
+            onPressed: () => Navigator.of(
+              context,
+            ).pushReplacement(MaterialPageRoute<void>(builder: (_) => const MoneyResultsScreen())),
+          ),
+        ];
+      case 'eligibility_consent':
+        return [
+          Text(
+            l(
+              'Private details stay private and you can skip any of them.',
+              'निजी जानकारी निजी रहती है, और आप कोई भी छोड़ सकते हैं।',
+              'खाजगी माहिती खाजगी राहते, आणि तुम्ही कोणतीही वगळू शकता.',
+            ),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: K.muted),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('consent-no'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 52)),
+                  onPressed: _busy ? null : () => _send(action: 'change'),
+                  child: Text(l('No', 'नहीं', 'नाही')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  key: const Key('consent-yes'),
+                  icon: const Icon(Icons.check),
+                  onPressed: _busy ? null : () => _send(action: 'agree'),
+                  label: Text(l('Yes, ask me', 'हाँ, पूछिए', 'हो, विचारा')),
+                ),
+              ),
+            ],
+          ),
+        ];
       case 'career_results':
         return [
           FilledButton.icon(
@@ -338,7 +417,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             // Plan my path needs a saved profile: open Know me in its own screen.
             onPressed: _busy
                 ? null
-                : widget.workflow == 'career'
+                : widget.workflow != 'profile'
                 ? () => Navigator.of(
                     context,
                   ).pushReplacement(MaterialPageRoute<void>(builder: (_) => KnowMeScreen(player: widget.player)))
@@ -346,7 +425,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             child: Text(l('Know me', 'मुझे जानो', 'मला ओळखा')),
           ),
         ];
-      case 'readback' || 'career_readback' when !_correcting:
+      case 'readback' || 'career_readback' || 'eligibility_readback' when !_correcting:
         return [
           Row(
             children: [
@@ -569,24 +648,36 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _Thinking extends StatelessWidget {
-  const _Thinking({this.makingPlan = false});
+enum _Wait { listening, plan, money }
 
-  /// Plan my path's longer wait: say what is happening and about how long it takes.
-  final bool makingPlan;
+class _Thinking extends StatelessWidget {
+  const _Thinking({this.wait = _Wait.listening});
+
+  final _Wait wait;
 
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
-    final text = makingPlan
-        ? app.l(
-            'Choosing paths for you and explaining each one. This takes about 20 seconds.',
-            'आपके लिए रास्ते चुने जा रहे हैं और हर एक समझाया जा रहा है। लगभग 20 सेकंड लगेंगे।',
-            'तुमच्यासाठी मार्ग निवडले जात आहेत आणि प्रत्येक समजावला जात आहे. सुमारे 20 सेकंद लागतील.',
-          )
-        : app.l('Kaabil is listening...', 'काबिल सुन रहा है...', 'काबिल ऐकत आहे...');
+    final makingPlan = wait != _Wait.listening;
+    final text = switch (wait) {
+      _Wait.plan => app.l(
+        'Choosing paths for you and explaining each one. This takes about 20 seconds.',
+        'आपके लिए रास्ते चुने जा रहे हैं और हर एक समझाया जा रहा है। लगभग 20 सेकंड लगेंगे।',
+        'तुमच्यासाठी मार्ग निवडले जात आहेत आणि प्रत्येक समजावला जात आहे. सुमारे 20 सेकंद लागतील.',
+      ),
+      _Wait.money => app.l(
+        'Checking every scholarship against its official rules. This takes about 30 seconds.',
+        'हर छात्रवृत्ति को उसके सरकारी नियमों से जाँचा जा रहा है। लगभग 30 सेकंड लगेंगे।',
+        'प्रत्येक शिष्यवृत्ती तिच्या अधिकृत नियमांनुसार तपासली जात आहे. सुमारे 30 सेकंद लागतील.',
+      ),
+      _Wait.listening => app.l('Kaabil is listening...', 'काबिल सुन रहा है...', 'काबिल ऐकत आहे...'),
+    };
     return Row(
-      key: Key(makingPlan ? 'making-plan' : 'thinking'),
+      key: Key(switch (wait) {
+        _Wait.plan => 'making-plan',
+        _Wait.money => 'checking-schemes',
+        _Wait.listening => 'thinking',
+      }),
       children: [
         const SizedBox(width: 50),
         const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),

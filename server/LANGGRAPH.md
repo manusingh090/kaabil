@@ -118,6 +118,34 @@ flowchart TD
 - **Feedback.** A message after the results ("coding is not for me") is checked with `CareerRejectOut` (exact quote, shown ids only); rejected paths are dropped and the plan is made again. `POST /careers/me/feedback` (`not_fit` / `interested`) is saved; `not_fit` paths are left out of every later plan.
 - **Endpoints.** `GET /careers/me` (latest plan, ruled-out paths and why), `GET /careers/{career_id}` (the full path with this student's status per route, what you study, what you can become, pay, sources, state recruitment link), `POST /careers/me/feedback`, `POST /profile/me/facts` (confirm `school_stream`, `age`, `can_relocate`). Deleting the profile deletes the plan and the feedback.
 
+## Find money (Eligibility Agent)
+
+Started by `POST /chat/turn` with `button=eligibility` (or a confident `eligibility` route, or Find money already active). Design from `docs/KAABIL.md`: **the AI judges each criterion from the official clause, the rules engine checks hard limits and can veto.**
+
+```mermaid
+flowchart TD
+    S[Find money] --> P{Saved profile?}
+    P -->|no| K[Build your profile first: Know me button]
+    P -->|yes| C{Private facts would help and no consent yet?}
+    C -->|yes| CQ[Consent question: income, girl or boy; Yes / No]
+    CQ --> M
+    C -->|no| M{Facts still missing for schemes not yet ruled out?}
+    M -->|yes| Q[One question: regular or distance, college type, percentile, other scholarship, income, gender]
+    Q --> R[Read-back, income as ₹3,00,000: Yes or Change]
+    R -->|agreed| J
+    M -->|no| J[Per scheme, all at once: rules first; if no rule says no, one AI call judging every criterion with a quote from its clause]
+    J --> F[Combine: rule no vetoes, missing fact is not sure, rule yes vs AI no goes to the teacher]
+    F --> T[stage eligibility_results + scheme cards, code-written summary]
+```
+
+- **Catalogue.** `schemes` collection, seeded by `python -m scripts.seed_schemes` from `scripts/data/schemes.json` (types in `shared/schemes.py`). Each scheme keeps its official clauses word for word; each criterion cites one clause and may carry a hard rule on a confirmed fact. Loading refuses a criterion citing an unknown clause and any non-official link. Seed before starting the API.
+- **Consent.** Income and gender are private (`SENSITIVE_FACTS`): asked only after the student says yes (saved as `users.sensitive_consent_at`, also settable with `POST /me/consent`). Anything but a clear yes is a no; then nothing private is asked or kept, and those criteria stay "not sure".
+- **Facts.** Only facts that can still change a result are asked: a scheme a known fact already rules out is not asked about. Values must be backed by an exact quote and in range; "three lakh" becomes 300000 and is read back as ₹3,00,000. A percentage is not taken as a percentile. Agreed facts are saved as confirmed facts on the profile.
+- **Judging** (`SchemeJudgementOut`, one call per scheme, up to 6 at once): only for schemes no rule has ruled out. A verdict counts only if it quotes the clause its criterion cites; a reason with a rupee amount is dropped. A failed call leaves the hard rules deciding and the rest "not sure".
+- **Rules** (`integrations/agents/eligibility_rules.py`, no LLM): rule "not met" vetoes; rule "met" with AI "not met" becomes "not sure" and a teacher check (an `eligibility_check` alert to a linked class); an unknown fact is "not sure", never "no". Status is only eligible / not eligible / not sure.
+- **Results.** Amounts, benefit, deadline (passed or not, with the next round), documents and the official apply link come from the catalogue. The summary is written by code; scheme names are locked so translation never changes them.
+- **Endpoints.** `GET /eligibility/me` (latest results), `GET /schemes` and `GET /schemes/{scheme_id}` (public). Deleting the profile deletes the results.
+
 ## Files and tests
 
 - `kaabil/integrations/openrouter.py`: Decisions and strict structured-completion HTTP clients.
@@ -143,4 +171,6 @@ Tests use explicit fake model outputs and HTTP mock transports. Integration test
 
 Career tests: `tests/test_career_rules.py` (entry rules on the real catalogue), `tests/test_career_graph.py` (the flow, guards and re-ranking with scripted answers) and `tests/test_career_api.py` (HTTP, MongoDB, facts, plans, feedback, deletion).
 
-Eligibility, Proof Checker, Connector, Teacher Helper and Data Updater remain draft contracts. Their future integrations can reuse the OpenRouter client and graph state.
+Find money tests: `tests/test_eligibility_rules.py` (rules and catalogue, including the KAABIL.md demo veto), `tests/test_eligibility_graph.py` (consent, questions, read-back, judging, quote checks, teacher check, outage) and `tests/test_eligibility_api.py` (HTTP, MongoDB, consent and facts saved, deletion).
+
+Proof Checker, Connector, Teacher Helper and Data Updater remain draft contracts. Their future integrations can reuse the OpenRouter client and graph state.

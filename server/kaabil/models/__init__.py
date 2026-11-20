@@ -6,6 +6,7 @@
 from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.learning import Message, Profile, Thread
+from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
 
@@ -19,6 +20,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Career,
     CareerPlan,
     CareerFeedback,
+    Scheme,
+    EligibilityCheck,
 )
 
 __all__ = [
@@ -29,10 +32,12 @@ __all__ = [
     "CareerFeedback",
     "CareerPlan",
     "Document",
+    "EligibilityCheck",
     "Embedding",
     "Index",
     "Message",
     "Profile",
+    "Scheme",
     "SchoolClass",
     "Thread",
     "User",

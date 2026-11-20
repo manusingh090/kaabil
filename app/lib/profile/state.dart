@@ -36,6 +36,9 @@ class ProfileState extends ChangeNotifier {
   /// The latest Plan my path result; null before the first plan.
   CareerPlanData? careerPlan;
 
+  /// The latest Find money check; null before the first one.
+  EligibilityData? eligibility;
+
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
@@ -65,6 +68,7 @@ class ProfileState extends ChangeNotifier {
         me = await api.getMe();
         await refreshProfile();
         await _loadCareerPlan();
+        await _loadEligibility();
       } on ApiException catch (e) {
         if (e.status == 401) await signOut();
       }
@@ -85,6 +89,21 @@ class ProfileState extends ChangeNotifier {
     }
     await refreshProfile();
     await _loadCareerPlan();
+    await _loadEligibility();
+    notifyListeners();
+  }
+
+  Future<void> _loadEligibility() async {
+    if (profile == null) return;
+    try {
+      eligibility = await api.getEligibility();
+    } on ApiException {
+      eligibility = null;
+    }
+  }
+
+  Future<void> refreshEligibility() async {
+    eligibility = await api.getEligibility();
     notifyListeners();
   }
 
@@ -103,6 +122,7 @@ class ProfileState extends ChangeNotifier {
     me = null;
     profile = null;
     careerPlan = null;
+    eligibility = null;
     await _prefs.remove(_kToken);
     notifyListeners();
   }
@@ -154,7 +174,8 @@ class ProfileState extends ChangeNotifier {
   Future<void> deleteProfile() async {
     await api.deleteProfile();
     profile = null;
-    careerPlan = null; // deleting the profile deletes the plan too
+    careerPlan = null; // deleting the profile deletes the plan and the scholarship check too
+    eligibility = null;
     notifyListeners();
   }
 }

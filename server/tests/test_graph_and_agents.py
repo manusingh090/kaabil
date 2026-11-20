@@ -3,7 +3,7 @@ import typing
 import pytest
 from pydantic import ValidationError
 
-from kaabil.integrations.agents.eligibility import FactReadOut, SchemeJudgementOut
+from kaabil.integrations.agents.eligibility import MoneyFactsOut, SchemeJudgementOut
 from kaabil.integrations.agents.profile import ProfileTurnOut
 from kaabil.integrations.graph.decider import QUESTIONS, Decision, DecisionKey
 from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState
@@ -73,16 +73,13 @@ def test_profile_output_rejects_unknown_fields() -> None:
 
 def test_eligibility_output_has_no_room_for_amounts() -> None:
     judgement = {
-        "scheme_id": "central_sector_scholarship",
         "criteria": [
             {
-                "criterion_id": "marks",
-                "criterion": "Above the 80th percentile in the Class 12 board",
+                "criterion_id": "class12_top_20",
                 "verdict": "met",
-                "clause_id": "2.1",
+                "clause_id": "4.i",
                 "quote": "above 80th percentile of successful candidates",
-                "reason": "Rahul is at the 85th percentile",
-                "facts_used": ["class12_percentile"],
+                "reason": "You are at the 85th percentile",
             }
         ],
     }
@@ -92,7 +89,5 @@ def test_eligibility_output_has_no_room_for_amounts() -> None:
 
 
 def test_spoken_numbers_become_numbers() -> None:
-    fact = FactReadOut.model_validate(
-        {"key": "family_income_inr_year", "value": 300000, "said_as": "teen lakh"}
-    )
-    assert fact.value == 300000
+    fact = MoneyFactsOut.model_validate({"family_income_inr_year": 300000, "quote": "teen lakh"})
+    assert fact.family_income_inr_year == 300000

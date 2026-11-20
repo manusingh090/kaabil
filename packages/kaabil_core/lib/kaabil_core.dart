@@ -7,5 +7,6 @@ export 'src/api.dart';
 export 'src/career.dart';
 export 'src/format.dart';
 export 'src/models.dart';
+export 'src/money.dart';
 export 'src/profile.dart';
 export 'src/student.dart';

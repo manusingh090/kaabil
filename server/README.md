@@ -47,7 +47,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
 
 ## Student profile and Kaabil Card
 
@@ -80,7 +80,7 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 
 - **Who may call an endpoint:** `x-roles` on each operation (`public` = no token). Others need `Authorization: Bearer <token>` from `POST /auth/verify`.
 - **Errors:** always `{"error": {"code": "...", "message": "..."}}`; request validation errors use FastAPI's 422 shape.
-- **One chat endpoint:** `POST /chat/turn` (flat multipart fields plus optional `audio`). Profile and Career (Plan my path) are functional; Eligibility returns an explicit coming-soon choice. An identical `message_id` retry returns the cached reply with `replayed=true`; changing its payload returns 409. The `stage` tells the app which screen to show.
+- **One chat endpoint:** `POST /chat/turn` (flat multipart fields plus optional `audio`). Profile, Career (Plan my path) and Eligibility (Find money) are functional. An identical `message_id` retry returns the cached reply with `replayed=true`; changing its payload returns 409. The `stage` tells the app which screen to show.
 - Ownership is checked before loading a checkpoint. MongoDB leases serialize concurrent messages. An unfinished message must be retried before a new answer. A failed model node resumes from saved progress; a completed graph is reused if reply delivery failed.
 - Confirmation saves a profile and unverified Kaabil Card with `waiting_teacher` status. A linked class receives an idempotent teacher alert. Distress stops the conversation and queues a class-scoped alert; replies do not claim a teacher was contacted when no class is linked.
 - **Uploads:** chat audio and mission photos are multipart. Mission photo details go in the `meta` form field as JSON.

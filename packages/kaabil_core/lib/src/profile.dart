@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'career.dart';
 import 'models.dart' show Json;
+import 'money.dart';
 
 final _random = Random.secure();
 
@@ -242,6 +243,7 @@ class ChatTurn {
     this.buttons = const [],
     this.cards = const [],
     this.careerCards = const [],
+    this.schemeResults = const [],
     this.replayed = false,
   });
 
@@ -266,6 +268,10 @@ class ChatTurn {
         for (final c in (j['cards'] as List? ?? const []))
           if (c is Json && c['kind'] == 'career' && c['card'] is Json) CareerCardData.fromJson(c['card'] as Json),
       ],
+      schemeResults: [
+        for (final c in (j['cards'] as List? ?? const []))
+          if (c is Json && c['kind'] == 'scheme' && c['result'] is Json) SchemeResultData.fromJson(c['result'] as Json),
+      ],
       replayed: (j['replayed'] as bool?) ?? false,
     );
   }
@@ -284,7 +290,11 @@ class ChatTurn {
 
   /// Plan my path results (stage career_results).
   final List<CareerCardData> careerCards;
+
+  /// Find money results (stage eligibility_results).
+  final List<SchemeResultData> schemeResults;
   final bool replayed;
 
-  bool get isDone => stage == 'saved' || stage == 'alert' || stage == 'career_results';
+  bool get isDone =>
+      stage == 'saved' || stage == 'alert' || stage == 'career_results' || stage == 'eligibility_results';
 }

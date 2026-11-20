@@ -8,6 +8,7 @@ import '../state.dart';
 import '../ui.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
+import 'money_screens.dart';
 import 'know_me_screen.dart';
 import 'profile_screen.dart';
 
@@ -23,6 +24,20 @@ class HomeScreen extends StatelessWidget {
   /// Know me comes first; a saved plan opens straight away; otherwise the Plan my path chat starts.
   void _planMyPath(BuildContext context) {
     final app = context.profileState;
+    if (_needsKnowMe(context)) return;
+    _open(context, app.careerPlan != null ? const CareerResultsScreen() : const KnowMeScreen(workflow: 'career'));
+  }
+
+  /// Find money: a saved check opens straight away; otherwise the chat starts.
+  void _findMoney(BuildContext context) {
+    final app = context.profileState;
+    if (_needsKnowMe(context)) return;
+    _open(context, app.eligibility != null ? const MoneyResultsScreen() : const KnowMeScreen(workflow: 'eligibility'));
+  }
+
+  /// Plan my path and Find money build on the profile: Know me comes first.
+  bool _needsKnowMe(BuildContext context) {
+    final app = context.profileState;
     if (app.profile == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -36,9 +51,9 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       );
-      return;
+      return true;
     }
-    _open(context, app.careerPlan != null ? const CareerResultsScreen() : const KnowMeScreen(workflow: 'career'));
+    return false;
   }
 
   @override
@@ -47,7 +62,6 @@ class HomeScreen extends StatelessWidget {
     final profile = app.profile;
     final name = app.me?.name ?? '';
     final hello = app.l('Namaste', 'नमस्ते', 'नमस्कार');
-    final soon = app.l('Soon', 'जल्द', 'लवकरच');
     String? en(String text) => app.lang == 'en' ? null : text;
     return Scaffold(
       body: SafeArea(
@@ -158,8 +172,15 @@ class HomeScreen extends StatelessWidget {
                   tint: K.greenTint,
                   ink: K.green,
                   title: app.l('Find money', 'पैसा ढूँढो', 'पैसे शोधा'),
-                  subtitle: en('Find money · scholarships'),
-                  tag: soon,
+                  subtitle: app.eligibility != null
+                      ? app.l(
+                              'Your scholarships are checked',
+                              'आपकी छात्रवृत्तियाँ जाँची गईं',
+                              'तुमच्या शिष्यवृत्ती तपासल्या',
+                            ) +
+                            (app.lang == 'en' ? '' : ' · Your scholarships')
+                      : en('Find money · scholarships'),
+                  onTap: () => _findMoney(context),
                 ),
                 if (profile != null) ...[
                   const SizedBox(height: 16),
