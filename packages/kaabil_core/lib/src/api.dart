@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'career.dart';
 import 'models.dart';
+import 'money.dart';
 import 'profile.dart';
 import 'student.dart';
 
@@ -427,6 +428,16 @@ class KaabilApi {
       body: {'career_id': careerId, 'verdict': interested ? 'interested' : 'not_fit', 'reason': reason},
     );
     return ((body as Json)['excluded'] as List? ?? const []).map((e) => '$e').toList();
+  }
+
+  /// The latest Find money check, or null before the first check.
+  Future<EligibilityData?> getEligibility() async {
+    try {
+      return EligibilityData.fromJson(await _getObj('/eligibility/me'));
+    } on ApiException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
   }
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
