@@ -58,6 +58,8 @@ class SchemeRepository:
     async def save_check(self, check: EligibilityCheck) -> EligibilityCheck:
         """Replace the student's check. Saving the same message again changes nothing (retry-safe)."""
         doc = to_mongo(check)
+        # Links and plain dates are not BSON types: results are stored in their JSON form.
+        doc["results"] = [r.model_dump(mode="json") for r in check.results]
         doc.pop("_id", None)
         doc.pop("created_at", None)
         raw = await self._checks.find_one_and_update(

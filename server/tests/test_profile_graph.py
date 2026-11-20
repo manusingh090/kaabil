@@ -333,7 +333,7 @@ def test_unimplemented_routes_provide_an_honest_choice(button: Workflow | None) 
         expected = {
             None: ["profile", "career", "eligibility"],
             "career": ["profile"],  # Plan my path needs a saved profile first
-            "eligibility": ["profile", "career"],
+            "eligibility": ["profile"],  # Find money needs a saved profile first
         }
         assert state.buttons == expected[button]
 

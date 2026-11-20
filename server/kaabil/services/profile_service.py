@@ -9,6 +9,7 @@ from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
+from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.voice_service import VoiceService
@@ -88,9 +89,11 @@ class ProfileService:
         chats: ChatRepository,
         voice: VoiceService | None = None,
         careers: CareerRepository | None = None,
+        schemes: SchemeRepository | None = None,
     ) -> None:
         self._profiles = profiles
         self._careers = careers
+        self._schemes = schemes
         self._users = users
         self._chats = chats
         self._cards = CardTranslator(voice, profiles)
@@ -138,6 +141,8 @@ class ProfileService:
         await self._chats.forget_student(student_id)
         if self._careers is not None:
             await self._careers.delete_student(student_id)
+        if self._schemes is not None:
+            await self._schemes.delete_student(student_id)
         await self._profiles.delete(student_id)
 
     async def confirm_facts(self, student_id: str, body: FactsConfirm, lang: Lang = "en") -> ProfileOut:
@@ -179,5 +184,10 @@ def _valid(key: str, value: object) -> bool:
 
 def make_profile_service(db: Db, voice: VoiceService | None = None) -> ProfileService:
     return ProfileService(
-        ProfileRepository(db), UserRepository(db), ChatRepository(db), voice, CareerRepository(db)
+        ProfileRepository(db),
+        UserRepository(db),
+        ChatRepository(db),
+        voice,
+        CareerRepository(db),
+        SchemeRepository(db),
     )

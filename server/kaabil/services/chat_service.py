@@ -20,18 +20,19 @@ from pymongo.errors import PyMongoError
 
 from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
-from kaabil.dto.chat import CareerCardOut, ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress
+from kaabil.dto.chat import CareerCardOut, ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress, SchemeCardOut
 from kaabil.integrations.graph.runtime import ProfileGraph, build_graph
 from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, KnownStudent, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
 from kaabil.integrations.privacy import redact
 from kaabil.integrations.sarvam import SarvamError
-from kaabil.models import Alert, CareerPlan, Message, Profile, Thread, User
+from kaabil.models import Alert, CareerPlan, EligibilityCheck, Message, Profile, Thread, User
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.checkpoints import checkpoint_backend
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
+from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
 from kaabil.services.card_text import CardTranslator
@@ -86,9 +87,11 @@ class ChatService:
         settings: Settings,
         voice: VoiceService | None = None,
         careers: CareerRepository | None = None,
+        schemes: SchemeRepository | None = None,
     ) -> None:
         self._chats = chats
         self._careers = careers
+        self._schemes = schemes
         self._profiles = profiles
         self._users = users
         self._graph = graph
@@ -163,16 +166,18 @@ class ChatService:
         return redact(translated.text, user.name)
 
     async def _localize(self, state: GuideState) -> tuple[LocalizedOut, bytes | None]:
-        summary = (
-            state.profile.readback
-            if state.stage == "readback"
-            else state.career.readback
-            if state.stage == "career_readback"
-            else None
-        )
+        summary = {
+            "readback": state.profile.readback,
+            "career_readback": state.career.readback,
+            "eligibility_readback": state.eligibility.readback,
+        }.get(state.stage)
+        # Scheme names are never translated (students must find them on the portal as written).
+        names = {r.short_name: r.short_name for r in state.eligibility.results if r.short_name}
         if self._voice is not None:
             try:
-                spoken = await self._voice.say(state.reply, state.lang)
+                spoken = await self._voice.say(
+                    state.reply, state.lang, names if state.stage == "eligibility_results" else None
+                )
                 localized_summary = None
                 if summary:
                     localized_summary = (
@@ -207,9 +212,11 @@ class ChatService:
                 teacher_id=teacher_id,
                 student_id=user.id,
                 kind=kind,
-                detail="Please check on this student."
-                if kind == "distress"
-                else "A profile is ready to verify.",
+                detail={
+                    "distress": "Please check on this student.",
+                    "profile_to_verify": "A profile is ready to verify.",
+                    "eligibility_check": "A scholarship check needs you: the rules and the AI differ.",
+                }[kind],
                 ref_id=ref_id,
             )
         )
@@ -308,7 +315,9 @@ class ChatService:
                     409, "pending_message", "Retry the previous message before sending a new answer"
                 )
             if form.action in {"agree", "change"} and (
-                previous is None or previous.stage not in {"readback", "career_readback"}
+                previous is None
+                or previous.stage
+                not in {"readback", "career_readback", "eligibility_readback", "eligibility_consent"}
             ):
                 raise ApiError(
                     422, "invalid_message", "Finish the interview before confirming or changing the read-back"
@@ -330,9 +339,33 @@ class ChatService:
             result = await self._graph.ainvoke(inputs, config)
         state = GuideState.model_validate(result)
         localized, audio_wav = await self._localize(state)
-        cards: list[ProfileCardOut | CareerCardOut] = []
+        cards: list[ProfileCardOut | CareerCardOut | SchemeCardOut] = []
         if state.save_career_facts:
             await self._save_career_facts(user, state)
+        if state.save_sensitive_consent and user.sensitive_consent_at is None:
+            await self._users.update(user.id, {"sensitive_consent_at": utcnow()})
+        if state.save_eligibility_facts:
+            confirmed = [f for f in state.eligibility.pending_facts if f.confirmed]
+            if confirmed:
+                await save_facts(self._profiles, self._users, user.id, confirmed)
+        if state.stage == "eligibility_results":
+            if state.save_eligibility_check and self._schemes is not None:
+                check = await self._schemes.save_check(
+                    EligibilityCheck(
+                        id=stable_id("eligibility", user.id),
+                        student_id=user.id,
+                        thread_id=thread_id,
+                        message_id=state.message_id,
+                        lang=state.lang,
+                        results=state.eligibility.results,
+                        summary=state.eligibility.summary,
+                        facts_used=state.eligibility.facts_used,
+                        catalogue_version=max(1, await self._schemes.catalogue_version()),
+                    )
+                )
+                if any(r.needs_teacher_check for r in state.eligibility.results):
+                    await self._notify(user, state, "eligibility_check", check.id)
+            cards.extend(SchemeCardOut(result=r) for r in state.eligibility.results)
         if state.stage == "career_results":
             if state.save_career_plan and self._careers is not None:
                 await self._careers.save_plan(
@@ -381,6 +414,8 @@ class ChatService:
             if state.stage in {"interview", "readback", "saved"}
             else "career"
             if state.stage in {"career_questions", "career_readback", "career_results"}
+            else "eligibility"
+            if state.stage.startswith("eligibility_")
             else None,
             stage=state.stage,
             reply_text=localized.reply_text,
@@ -428,14 +463,17 @@ class ChatService:
         """The saved profile, confirmed facts and rejected paths, for agents that build on Know me."""
         profile = await self._profiles.get(student_id)
         excluded = await self._careers.excluded(student_id) if self._careers is not None else []
+        user = await self._users.get(student_id)
+        consent = user is not None and user.sensitive_consent_at is not None
         if profile is None:
-            return KnownStudent(excluded=excluded)
+            return KnownStudent(excluded=excluded, sensitive_consent=consent)
         return KnownStudent(
             profile_saved=profile.status != "draft",
             fields=profile.fields,
             studies=Studies.from_facts(profile.facts),
             facts={f.key: f.value for f in profile.facts if f.confirmed},
             excluded=excluded,
+            sensitive_consent=consent,
         )
 
     async def _save_career_facts(self, user: User, state: GuideState) -> None:
@@ -494,15 +532,20 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
             catalogue = await careers.catalogue()
             if not catalogue:
                 logger.warning("Career catalogue is empty; run `python -m scripts.seed_careers`")
+            schemes = SchemeRepository(db)
+            scheme_list = await schemes.catalogue()
+            if not scheme_list:
+                logger.warning("Scheme catalogue is empty; run `python -m scripts.seed_schemes`")
             yield ChatService(
                 ChatRepository(db),
                 ProfileRepository(db),
                 UserRepository(db),
-                build_graph(api, saver, catalogue, s.career_max_tokens),
+                build_graph(api, saver, catalogue, s.career_max_tokens, scheme_list),
                 api,
                 settings,
                 voice,
                 careers,
+                schemes,
             )
     finally:
         await api.aclose()

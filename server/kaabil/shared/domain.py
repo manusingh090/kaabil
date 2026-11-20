@@ -264,15 +264,10 @@ class SchemeResult(Model):
 
 ProfileStage = Literal["interview", "readback", "saved"]
 CareerStage = Literal["career_questions", "career_readback", "career_results"]
-Stage = (
-    ProfileStage
-    | CareerStage
-    | Literal[
-        "choose",
-        "alert",
-        "eligibility_results",
-    ]
-)
+EligibilityStage = Literal[
+    "eligibility_consent", "eligibility_questions", "eligibility_readback", "eligibility_results"
+]
+Stage = ProfileStage | CareerStage | EligibilityStage | Literal["choose", "alert"]
 """What the app shows next (the `stage` in every chat reply):
 - interview: question screen; readback: summary with Yes / Change; saved: waiting for teacher check
 - choose: the Guide was not sure, show the three buttons
@@ -280,6 +275,8 @@ Stage = (
 - career_questions: Plan my path asks what it still needs (stream, age, how far the student can go)
 - career_readback: those answers read back with Yes / Change
 - career_results / eligibility_results: cards for that workflow
+- eligibility_consent: Find money asks whether it may ask private details (income, gender); Yes / No
+- eligibility_questions / eligibility_readback: what Find money still needs, then Yes / Change
 """
 
 
@@ -353,6 +350,6 @@ class RuledOut(Model):
 
 # ---------------------------------------------------------------- teacher alerts
 
-AlertKind = Literal["distress", "profile_to_verify"]
+AlertKind = Literal["distress", "profile_to_verify", "eligibility_check"]
 """distress: the Profile Agent stopped and alerted the teacher.
 profile_to_verify: a profile waits for the teacher's check."""

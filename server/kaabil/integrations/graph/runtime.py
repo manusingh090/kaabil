@@ -1,4 +1,4 @@
-"""Guide -> Profile / Career / clarification / teacher alert / unavailable workflow -> END.
+"""Guide -> Profile / Career / Eligibility / clarification / teacher alert -> END.
 
 Run once per message with the same checkpointer/thread_id. Checkpoints contain plain JSON values,
 not live model clients or database objects. Database writes happen in the service AFTER the graph.
@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from kaabil.integrations.agents.career_runtime import CareerAgent
+from kaabil.integrations.agents.eligibility_runtime import EligibilityAgent
 from kaabil.integrations.agents.profile_runtime import ProfileAgent
 from kaabil.integrations.graph.decider import (
     ALWAYS_ASKED,
@@ -29,12 +30,13 @@ from kaabil.integrations.graph.decider import (
 from kaabil.integrations.graph.state import GuideState, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterError
 from kaabil.shared.careers import CareerEntry
+from kaabil.shared.schemes import SchemeEntry
 
 logger = logging.getLogger(__name__)
 ProfileGraph = CompiledStateGraph[GuideState, None, TurnInput, GuideState]
 
 
-def route(state: GuideState) -> Literal["profile", "career", "alert", "choose", "unavailable"]:
+def route(state: GuideState) -> Literal["profile", "career", "eligibility", "alert", "choose"]:
     decision = state.decision
     if decision is not None and decision.distress is not None and decision.distress > DISTRESS_THRESHOLD:
         return "alert"
@@ -51,7 +53,9 @@ def route(state: GuideState) -> Literal["profile", "career", "alert", "choose", 
         return "profile"
     if workflow == "career":
         return "career"
-    return "unavailable" if workflow is not None else "choose"
+    if workflow == "eligibility":
+        return "eligibility"
+    return "choose"
 
 
 def build_graph(
@@ -59,6 +63,7 @@ def build_graph(
     checkpointer: BaseCheckpointSaver[Any],
     catalogue: list[CareerEntry] | None = None,
     career_max_tokens: int = 4500,
+    schemes: list[SchemeEntry] | None = None,
 ) -> ProfileGraph:
     async def guide(state: GuideState) -> dict[str, Any]:
         decision = Decision()
@@ -70,14 +75,22 @@ def build_graph(
                 state.career.stage == "readback"
             ):
                 keys += READBACK_KEYS
+            elif (state.active_agent == "eligibility" or state.button == "eligibility") and (
+                state.eligibility.stage in ("consent", "readback")
+            ):
+                keys += READBACK_KEYS  # "agrees" answers both the consent question and the read-back
+            stage: str = state.profile.stage
+            last = state.profile.last_question
+            if state.active_agent == "career":
+                stage, last = state.career.stage, state.career.last_question
+            elif state.active_agent == "eligibility":
+                stage, last = state.eligibility.stage, state.eligibility.last_question
             context = json.dumps(
                 {
                     "student_message": state.message,
                     "active_workflow": state.active_agent,
-                    "stage": state.career.stage if state.active_agent == "career" else state.profile.stage,
-                    "last_question": state.career.last_question
-                    if state.active_agent == "career"
-                    else state.profile.last_question,
+                    "stage": stage,
+                    "last_question": last,
                     "profile": state.profile.fields.model_dump(),
                 }
             )
@@ -104,15 +117,6 @@ def build_graph(
             "buttons": ["profile", "career", "eligibility"],
         }
 
-    def unavailable(state: GuideState) -> dict[str, Any]:
-        return {
-            "active_agent": None,
-            "stage": "choose",
-            "reply": "The scholarship check is being built. "
-            "You can build your profile or plan your path now.",
-            "buttons": ["profile", "career"],
-        }
-
     def alert(state: GuideState) -> dict[str, Any]:
         return {
             "active_agent": None,
@@ -126,10 +130,10 @@ def build_graph(
     builder.add_node("profile", ProfileAgent(api).turn)
     builder.add_node("career", CareerAgent(api, catalogue or [], career_max_tokens).turn)
     builder.add_node("choose", clarify)
-    builder.add_node("unavailable", unavailable)
+    builder.add_node("eligibility", EligibilityAgent(api, schemes or []).turn)
     builder.add_node("alert", alert)
     builder.add_edge(START, "guide")
     builder.add_conditional_edges("guide", route)
-    for node in ("profile", "career", "choose", "unavailable", "alert"):
+    for node in ("profile", "career", "eligibility", "choose", "alert"):
         builder.add_edge(node, END)
     return builder.compile(checkpointer=checkpointer, name="kaabil-guide-profile")

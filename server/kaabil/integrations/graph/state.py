@@ -74,6 +74,7 @@ class KnownStudent(Model):
     studies: Studies = Field(default_factory=Studies)
     facts: dict[str, FactValue] = Field(default_factory=dict, description="Confirmed facts by key")
     excluded: list[Slug] = Field(default_factory=list, description="Paths the student said do not fit")
+    sensitive_consent: bool = Field(False, description="Agreed to be asked income, gender and similar")
 
 
 class CareerFacts(Model):
@@ -106,13 +107,33 @@ class CareerWork(Model):
     profile_read: str = Field("", max_length=400)
 
 
-class EligibilityWork(Model):
-    """Eligibility Agent state, including numbers waiting for the student's read-back."""
+MoneyAsk = Literal[
+    "study_mode",
+    "institution_type",
+    "class12_percentile",
+    "holds_other_scholarship",
+    "family_income_inr_year",
+    "gender",
+]
+"""Facts Find money may ask for. Income and gender are private: asked only after consent, skippable."""
 
+
+class EligibilityWork(Model):
+    """The Eligibility Agent's own part of the state (docs: server/LANGGRAPH.md, Find money)."""
+
+    stage: Literal["idle", "consent", "questions", "readback", "results"] = "idle"
+    consent: bool | None = Field(None, description="This conversation's answer to the consent question")
+    asking: list[MoneyAsk] = Field(default_factory=list, description="What the last question asked")
+    asked: list[MoneyAsk] = Field(default_factory=list, description="Asked once already; not asked again")
+    retried: bool = False
+    last_question: str | None = None
+    readback: str | None = None
     pending_facts: list[Fact] = Field(
         default_factory=list, description="Facts heard but not yet confirmed at read-back"
     )
     results: list[SchemeResult] = Field(default_factory=list)
+    facts_used: list[str] = Field(default_factory=list)
+    summary: str = Field("", max_length=1500)
 
 
 class GuideState(Model):
@@ -147,4 +168,7 @@ class GuideState(Model):
     save_profile: bool = False
     save_career_facts: bool = False
     save_career_plan: bool = False
+    save_sensitive_consent: bool = False
+    save_eligibility_facts: bool = False
+    save_eligibility_check: bool = False
     buttons: list[Workflow] = Field(default_factory=list)

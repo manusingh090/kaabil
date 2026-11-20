@@ -1977,6 +1977,322 @@
         ]
       }
     },
+    "/eligibility/me": {
+      "get": {
+        "tags": [
+          "find money"
+        ],
+        "summary": "My Check",
+        "description": "The latest Find money result: every scheme as eligible / not eligible / not sure, each\ncriterion with the AI's and the rule's verdict and the cited clause, documents, deadline.\n\nChecks are made in the chat: `POST /chat/turn` with `button=eligibility`.",
+        "operationId": "my_check_eligibility_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilityOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/schemes": {
+      "get": {
+        "tags": [
+          "find money"
+        ],
+        "summary": "Schemes",
+        "description": "Every scheme Kaabil can check, with what it pays, its deadline and the official apply link.",
+        "operationId": "schemes_schemes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SchemeSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Schemes Schemes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "public"
+        ]
+      }
+    },
+    "/schemes/{scheme_id}": {
+      "get": {
+        "tags": [
+          "find money"
+        ],
+        "summary": "Scheme",
+        "description": "One scheme in full: official clauses word for word, criteria and their hard rules, documents.",
+        "operationId": "scheme_schemes__scheme_id__get",
+        "parameters": [
+          {
+            "name": "scheme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Scheme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "public"
+        ]
+      }
+    },
     "/teacher/classes": {
       "post": {
         "tags": [
@@ -2582,7 +2898,8 @@
             "type": "string",
             "enum": [
               "distress",
-              "profile_to_verify"
+              "profile_to_verify",
+              "eligibility_check"
             ],
             "title": "Kind"
           },
@@ -2619,6 +2936,41 @@
           "created_at"
         ],
         "title": "AlertOut"
+      },
+      "Amount": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Years 1 to 3 of a degree"
+            ]
+          },
+          "rupees": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rupees",
+            "description": "Whole rupees"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "one_time",
+              "month",
+              "year"
+            ],
+            "title": "Period"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "rupees",
+          "period"
+        ],
+        "title": "Amount",
+        "description": "A fixed amount from the database (scheme money, mission pay). Never written by an LLM."
       },
       "Body_chat_turn_chat_turn_post": {
         "properties": {
@@ -3308,9 +3660,17 @@
               {
                 "type": "string",
                 "enum": [
-                  "choose",
-                  "alert",
+                  "eligibility_consent",
+                  "eligibility_questions",
+                  "eligibility_readback",
                   "eligibility_results"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "choose",
+                  "alert"
                 ]
               }
             ],
@@ -3377,19 +3737,23 @@
                 },
                 {
                   "$ref": "#/components/schemas/CareerCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/SchemeCardOut"
                 }
               ],
               "discriminator": {
                 "propertyName": "kind",
                 "mapping": {
                   "career": "#/components/schemas/CareerCardOut",
-                  "profile": "#/components/schemas/ProfileCardOut"
+                  "profile": "#/components/schemas/ProfileCardOut",
+                  "scheme": "#/components/schemas/SchemeCardOut"
                 }
               }
             },
             "type": "array",
             "title": "Cards",
-            "description": "Each card has a `kind`: `profile` (the Kaabil Card) or `career` (one suggested path)"
+            "description": "Each card has a `kind`: `profile` (the Kaabil Card), `career` (one suggested path) or `scheme` (one scholarship checked)"
           },
           "replayed": {
             "type": "boolean",
@@ -3469,6 +3833,52 @@
         ],
         "title": "ClassOut"
       },
+      "Clause": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Scheme Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "clause_id": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Clause Id",
+            "examples": [
+              "3.1"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "examples": [
+              "Students pursuing regular courses (not correspondence or distance mode) are eligible."
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "clause_id",
+          "text",
+          "source_url"
+        ],
+        "title": "Clause",
+        "description": "A cited part of a scheme's official text."
+      },
       "ConsentIn": {
         "properties": {
           "kind": {
@@ -3496,6 +3906,205 @@
           "kind"
         ],
         "title": "ConsentIn"
+      },
+      "CriterionResult": {
+        "properties": {
+          "criterion_id": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Criterion Id",
+            "examples": [
+              "regular_course"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Text",
+            "examples": [
+              "Regular course only, not distance or correspondence"
+            ]
+          },
+          "ai_verdict": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "not_sure"
+            ],
+            "title": "Ai Verdict"
+          },
+          "rule_verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "met",
+                  "not_met",
+                  "not_sure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Verdict",
+            "description": "None when no hard rule covers this criterion"
+          },
+          "final": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "not_sure"
+            ],
+            "title": "Final"
+          },
+          "clause": {
+            "$ref": "#/components/schemas/Clause"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "description": "Plain English, shown to the student after translation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "criterion_id",
+          "text",
+          "ai_verdict",
+          "final",
+          "clause",
+          "reason"
+        ],
+        "title": "CriterionResult",
+        "description": "One criterion of one scheme: what the AI judged, what the rule said, and the final verdict.\n\nRules: a rule `not_met` vetoes the AI. If the AI and the rule disagree on anything else,\nthe scheme gets `needs_teacher_check`."
+      },
+      "Deadline": {
+        "properties": {
+          "opens_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens On"
+          },
+          "closes_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes On"
+          },
+          "next_round_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Round Note",
+            "description": "Shown when the deadline has passed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Deadline"
+      },
+      "DocumentNeeded": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Document Id",
+            "examples": [
+              "income_certificate"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Income certificate"
+            ]
+          },
+          "have_it": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Have It",
+            "description": "None until the student says"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_id",
+          "name"
+        ],
+        "title": "DocumentNeeded"
+      },
+      "EligibilityOut": {
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "English; the chat reply carried the translated, spoken version"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SchemeResult"
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "Eligible first, then not sure, then not eligible"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lang",
+          "summary",
+          "results",
+          "updated_at"
+        ],
+        "title": "EligibilityOut"
       },
       "ErrorBody": {
         "properties": {
@@ -3701,6 +4310,93 @@
         ],
         "title": "FactsConfirm",
         "description": "The student agreed at read-back: these facts become confirmed and rules may use them."
+      },
+      "HardRule": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "age",
+              "state",
+              "district",
+              "class_level",
+              "course_level",
+              "course_name",
+              "year_of_study",
+              "study_mode",
+              "institution_type",
+              "class12_percentile",
+              "last_exam_percent",
+              "family_income_inr_year",
+              "holds_other_scholarship",
+              "gender",
+              "social_category",
+              "disability",
+              "school_stream",
+              "can_relocate"
+            ],
+            "title": "Key"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "<=",
+              ">=",
+              "<",
+              ">",
+              "==",
+              "!=",
+              "in",
+              "not_in"
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "op",
+          "value"
+        ],
+        "title": "HardRule",
+        "description": "A hard limit on one confirmed fact, e.g. family_income_inr_year <= 450000."
       },
       "HealthOut": {
         "properties": {
@@ -4412,6 +5108,413 @@
           "reason"
         ],
         "title": "RuledOut"
+      },
+      "SchemeCardOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "scheme",
+            "title": "Kind",
+            "default": "scheme"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SchemeResult"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "SchemeCardOut",
+        "description": "One scholarship checked (stage eligibility_results): status, every criterion with its clause,\ndocuments, amounts, deadline and the official apply link. `GET /schemes/{scheme_id}` has the scheme."
+      },
+      "SchemeCriterion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "regular_course"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "description": "Plain English, shown to the student"
+          },
+          "clause_id": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Clause Id",
+            "description": "The clause this criterion comes from"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardRule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when only the AI can judge it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "clause_id"
+        ],
+        "title": "SchemeCriterion"
+      },
+      "SchemeDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "income_certificate"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SchemeDocument"
+      },
+      "SchemeEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "The official name, never translated (glossary lock)"
+          },
+          "short_name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Short Name",
+            "description": "Used in speech; also never translated"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "central",
+              "state"
+            ],
+            "title": "Level"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "For state schemes"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Summary",
+            "description": "Plain English: who it is for, what it pays"
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Benefit",
+            "description": "What it pays, in plain English"
+          },
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "type": "array",
+            "title": "Amounts",
+            "description": "Fixed sums only; a scheme paying a share of fees has none"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/Clause"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Clauses",
+            "description": "Official text, word for word"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/SchemeCriterion"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Criteria"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SchemeDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "deadline": {
+            "$ref": "#/components/schemas/Deadline"
+          },
+          "apply_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Apply Url"
+          },
+          "checked": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Checked",
+            "description": "How and when the clauses were checked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "level",
+          "summary",
+          "benefit",
+          "clauses",
+          "criteria",
+          "deadline",
+          "apply_url",
+          "checked"
+        ],
+        "title": "SchemeEntry"
+      },
+      "SchemeResult": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Scheme Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "scheme_name": {
+            "type": "string",
+            "title": "Scheme Name",
+            "description": "The official name, never translated (glossary lock)"
+          },
+          "short_name": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Short Name",
+            "description": "Also never translated",
+            "default": ""
+          },
+          "benefit": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Benefit",
+            "description": "What it pays, from the catalogue",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "not_eligible",
+              "not_sure"
+            ],
+            "title": "Status"
+          },
+          "needs_teacher_check": {
+            "type": "boolean",
+            "title": "Needs Teacher Check",
+            "default": false
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionResult"
+            },
+            "type": "array",
+            "title": "Criteria"
+          },
+          "missing_documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentNeeded"
+            },
+            "type": "array",
+            "title": "Missing Documents"
+          },
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "type": "array",
+            "title": "Amounts",
+            "description": "From the database, not the LLM"
+          },
+          "deadline": {
+            "$ref": "#/components/schemas/Deadline"
+          },
+          "deadline_passed": {
+            "type": "boolean",
+            "title": "Deadline Passed"
+          },
+          "apply_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Apply Url"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rule Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "scheme_name",
+          "status",
+          "criteria",
+          "amounts",
+          "deadline",
+          "deadline_passed",
+          "apply_url",
+          "rule_version"
+        ],
+        "title": "SchemeResult"
+      },
+      "SchemeSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The official name, never translated"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "benefit": {
+            "type": "string",
+            "title": "Benefit"
+          },
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "type": "array",
+            "title": "Amounts"
+          },
+          "deadline": {
+            "$ref": "#/components/schemas/Deadline"
+          },
+          "apply_url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Apply Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "level",
+          "state",
+          "summary",
+          "benefit",
+          "amounts",
+          "deadline",
+          "apply_url"
+        ],
+        "title": "SchemeSummaryOut",
+        "description": "One scheme in the list: enough to decide whether to open it."
       },
       "Source": {
         "properties": {
