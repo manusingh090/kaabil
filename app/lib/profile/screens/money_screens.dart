@@ -509,7 +509,7 @@ class _SchemeCardState extends State<_SchemeCard> {
                   child: Text(
                     eligible
                         ? app.l('Apply', 'आवेदन करें', 'अर्ज करा')
-                        : app.l('Check on the official site', 'सरकारी साइट पर देखें', 'अधिकृत साइटवर पहा'),
+                        : app.l('Official site', 'सरकारी साइट', 'अधिकृत साइट'),
                     textAlign: TextAlign.center,
                   ),
                 ),

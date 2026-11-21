@@ -223,15 +223,27 @@ void main() {
     await tester.tap(find.byKey(const Key('see-paths')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Electrician (ITI)'), findsOneWidget);
-    expect(find.text('You named this'), findsOneWidget);
-    expect(find.text('Cost: ₹2,000 – ₹1,40,000'), findsNWidgets(2));
-    expect(find.text('You can start now'), findsNWidgets(2));
+    expect(find.byKey(const Key('pick-iti_electrician')), findsOneWidget);
+    expect(find.byKey(const Key('pick-nurse')), findsOneWidget);
+    expect(find.byKey(const Key('career-iti_electrician')), findsOneWidget, reason: 'the first path is shown');
+    expect(find.byKey(const Key('career-nurse')), findsNothing, reason: 'one path at a time');
+    expect(find.text('₹2,000 – ₹1,40,000'), findsOneWidget);
+    expect(find.text('You can start now'), findsOneWidget);
+    expect(find.text('Visit the district ITI'), findsOneWidget, reason: 'first steps as a timeline');
+    expect(find.text('You already repair phones.'), findsNothing, reason: '"Why it fits you" is folded');
+    await tester.tap(find.byKey(const Key('why-iti_electrician')));
+    await tester.pumpAndSettle();
+    expect(find.text('You already repair phones.'), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('pick-nurse')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('career-nurse')), findsOneWidget);
+    expect(find.text('You named this'), findsOneWidget);
     await tester.tap(find.byKey(const Key('not-fit-nurse')));
     await tester.pumpAndSettle();
     expect(server.requests, contains('POST /careers/me/feedback'));
-    expect(find.byKey(const Key('career-nurse')), findsNothing);
+    expect(find.byKey(const Key('pick-nurse')), findsNothing);
+    expect(find.byKey(const Key('career-iti_electrician')), findsOneWidget, reason: 'the next path is shown');
     expect(server.excluded, ['nurse']);
 
     await tester.tap(find.byKey(const Key('open-iti_electrician')));
@@ -262,8 +274,8 @@ void main() {
     expect(find.text('Your paths are ready'), findsOneWidget);
     await tester.tap(find.byKey(const Key('plan-path')));
     await tester.pumpAndSettle();
-    expect(find.text('My paths'), findsOneWidget);
-    expect(find.text('Electrician (ITI)'), findsOneWidget);
+    expect(find.text('Based on your Kaabil Card'), findsOneWidget);
+    expect(find.byKey(const Key('career-iti_electrician')), findsOneWidget);
     expect(server.requests, isNot(contains('POST /chat/turn')), reason: 'a saved plan opens without the chat');
   });
 }
