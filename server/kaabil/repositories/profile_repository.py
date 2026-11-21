@@ -38,6 +38,7 @@ class ProfileRepository:
         card: KaabilCard,
         message_id: str,
         studies: Studies | None = None,
+        facts: list[Fact] | None = None,
     ) -> Profile:
         previous = await self.get(student_id)
         if previous is not None and previous.last_message_id == message_id:
@@ -47,9 +48,14 @@ class ProfileRepository:
         card = card.model_copy(
             update={"share_code": code or new_share_code(), "verified": False, "verified_on": None}
         )
+        extra = facts or []
         facts = previous.facts if previous else []
         if studies is not None and not studies.is_empty():
             facts = merge_study_facts(facts, studies)
+        if extra:
+            # Confirmed at the read-back (for example age): replace those keys, keep the rest.
+            keys = {f.key for f in extra}
+            facts = [f for f in facts if f.key not in keys] + extra
         now = utcnow()
         same_message = {"$eq": ["$last_message_id", {"$literal": message_id}]}
         changes: dict[str, Any] = {

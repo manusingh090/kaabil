@@ -29,7 +29,10 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["studies: run Know me with the studies question first (off by default in tests)"]
+markers = [
+    "studies: run Know me with the studies question first (off by default in tests)",
+    "intro: run Know me with the name and age question first (off by default in tests)",
+]
 pythonpath = ["."]
 filterwarnings = [
     "error",

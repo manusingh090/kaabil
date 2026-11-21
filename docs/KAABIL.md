@@ -95,11 +95,14 @@ Eight agents. The Guide routes student messages to three workflows; four more ag
 - Masks IDs before passing anything on.
 
 ### Profile Agent (Know me)
-- **Does:** first asks which class or course the student is in and where (district, state); this is not one of the 5 questions. Then asks about daily life (max 5 questions), pulls out interests, skills and goals, saves a profile and Kaabil Card. Class or course and place are saved as confirmed facts and shown on the card.
+- **Does:** first asks the student's name and age (skipped when already known), then which class or course they are in and where (district, state); these are not among the 5 questions. Then asks about daily life (max 5 questions), pulls out interests, skills and goals, saves a profile and Kaabil Card. Class or course and place are saved as confirmed facts and shown on the card; the name goes on the account (the card shows the first name) and age is a confirmed fact, so Plan my path does not ask it again.
 - **Guardrails:**
   - reads the profile back in the student's language before saving
   - if the speech is unclear, asks again
-  - never asks personal or sensitive details
+  - an age that does not fit the class or course is asked again, not saved
+  - a later answer that contradicts an earlier one (age, class or course, place) is asked about ("which is right?"), never silently kept or replaced
+  - an off-topic question gets one short answer, then the question again
+  - asks only name, age, class or course and place as basic details; never sensitive details (income, caste, religion, gender, disability, documents), and the name is kept out of the interview model's input
   - records strengths and interests only, no labels like "weak student"
   - the teacher verifies claims before the card is shared
   - the student can see, edit or delete their profile

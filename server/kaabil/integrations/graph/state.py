@@ -66,11 +66,20 @@ class ProfileWork(Model):
     studies: Studies = Field(default_factory=Studies, description="Class or course and place, asked first")
     studies_asked: bool = Field(False, description="The studies question was asked (only at the start)")
     asking_studies: bool = Field(False, description="The last question was the studies question")
+    name: str | None = Field(None, max_length=40, description="Said at the start; saved on the account")
+    age: int | None = Field(None, ge=10, le=35, description="Said at the start; saved as a confirmed fact")
+    intro_asked: bool = Field(False, description="The name and age question was asked (only at the start)")
+    asking_intro: bool = Field(False, description="The last question was the name and age question")
+    age_checked: bool = Field(False, description="Asked once to check an age that does not fit the class")
+    clarifying: bool = Field(False, description="The last question asked which of two answers is right")
+    clarified: int = Field(0, ge=0, description="Clarifying questions asked so far (at most 2)")
+    off_topic: int = Field(0, ge=0, description="Off-topic questions answered so far (at most 2)")
 
 
 class KnownStudent(Model):
     """What the service loaded from MongoDB before this turn. Agents read it; nobody writes it back."""
 
+    name: str = Field("", max_length=80, description="The account's name; Know me asks it when empty")
     profile_saved: bool = False
     fields: ProfileFields = Field(default_factory=ProfileFields)
     studies: Studies = Field(default_factory=Studies)
