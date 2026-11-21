@@ -229,6 +229,18 @@ class ProfileData {
 ///
 /// [stage] tells the app what to show: interview (question + mic), readback (summary with
 /// Yes / Change), saved (the card), choose ([buttons]), alert (calm message, no more questions).
+/// A tap answer offered with a question (Find money). Send [id] back as `choice`.
+class ChoiceData {
+  const ChoiceData({required this.id, required this.label});
+
+  factory ChoiceData.fromJson(Json j) => ChoiceData(id: j['id'] as String, label: (j['label'] as String?) ?? '');
+
+  final String id;
+
+  /// In the student's language.
+  final String label;
+}
+
 class ChatTurn {
   ChatTurn({
     required this.messageId,
@@ -241,6 +253,7 @@ class ChatTurn {
     this.asked,
     this.maxQuestions,
     this.buttons = const [],
+    this.choices = const [],
     this.cards = const [],
     this.careerCards = const [],
     this.schemeResults = const [],
@@ -260,6 +273,10 @@ class ChatTurn {
       asked: progress?['asked'] as int?,
       maxQuestions: progress?['max'] as int?,
       buttons: _strings(j['buttons']),
+      choices: [
+        for (final c in (j['choices'] as List? ?? const []))
+          if (c is Json && c['id'] is String) ChoiceData.fromJson(c),
+      ],
       cards: [
         for (final c in (j['cards'] as List? ?? const []))
           if (c is Json && c['kind'] == 'profile' && c['card'] is Json) KaabilCardData.fromJson(c['card'] as Json),
@@ -286,6 +303,9 @@ class ChatTurn {
   final int? asked;
   final int? maxQuestions;
   final List<String> buttons;
+
+  /// Tap answers for this question; empty when the question is answered by speaking or typing.
+  final List<ChoiceData> choices;
   final List<KaabilCardData> cards;
 
   /// Plan my path results (stage career_results).

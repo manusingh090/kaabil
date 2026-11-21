@@ -90,4 +90,39 @@ void main() {
     expect(await api.getEligibility(), isNull);
     expect((await api.getEligibility())!.results.single.schemeId, 'pm_usp_csss');
   });
+
+  test('a question carries choices, and a tapped choice is sent back', () async {
+    final turn = ChatTurn.fromJson({
+      'message_id': 'm1',
+      'thread_id': 't',
+      'workflow': 'eligibility',
+      'stage': 'eligibility_questions',
+      'reply_text': 'क्या आप नियमित कॉलेज जाते हैं?',
+      'choices': [
+        {'id': 'regular', 'label': 'नियमित कॉलेज'},
+        {'id': 'skip', 'label': 'छोड़ें'},
+      ],
+    });
+    expect([for (final c in turn.choices) (c.id, c.label)], [('regular', 'नियमित कॉलेज'), ('skip', 'छोड़ें')]);
+
+    String? body;
+    final api = KaabilApi(
+      baseUrl: 'http://srv',
+      token: 'T',
+      client: MockClient((req) async {
+        body = latin1.decode(req.bodyBytes);
+        return _json({
+          'message_id': 'm2',
+          'thread_id': 't',
+          'workflow': 'eligibility',
+          'stage': 'eligibility_questions',
+          'reply_text': 'Is your college a government college?',
+        });
+      }),
+    );
+    final next = await api.chatTurn(messageId: 'm2', lang: 'en', threadId: 't', choice: 'regular');
+    expect(next.choices, isEmpty);
+    expect(body, contains('name="choice"'));
+    expect(body, contains('regular'));
+  });
 }

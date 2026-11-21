@@ -110,10 +110,25 @@ class _Server {
           return _json({
             ...base,
             'stage': 'eligibility_questions',
-            'reply_text': 'How much does your family earn in a year?',
+            'reply_text': 'Do you go to college regularly, or study by distance or open learning?',
+            'choices': [
+              {'id': 'regular', 'label': 'Regular college'},
+              {'id': 'distance', 'label': 'Distance or open'},
+              {'id': 'skip', 'label': 'Skip'},
+            ],
           });
         }
         if (turns == 3) {
+          return _json({
+            ...base,
+            'stage': 'eligibility_questions',
+            'reply_text': 'About how much does your whole family earn in a year?',
+            'choices': [
+              {'id': 'skip', 'label': 'Skip'},
+            ],
+          });
+        }
+        if (turns == 4) {
           const back = "Here is what I understood: your family's income is ₹3,00,000 a year. Is this right?";
           return _json({...base, 'stage': 'eligibility_readback', 'reply_text': back, 'readback': back});
         }
@@ -166,6 +181,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.bodies[1], contains('agree'));
     expect(find.text('Yes, ask me'), findsOneWidget, reason: 'the consent answer shows in the chat');
+
+    expect(find.byKey(const Key('mic')), findsNothing, reason: 'a question with options is answered by tapping');
+    await tester.tap(find.byKey(const Key('choice-distance')));
+    await tester.pumpAndSettle();
+    expect(server.bodies[2], contains('name="choice"'));
+    expect(server.bodies[2], contains('distance'));
+    expect(find.text('Distance or open'), findsOneWidget, reason: 'the tapped answer shows in the chat');
+    expect(find.byKey(const Key('choice-skip')), findsOneWidget, reason: 'a number question can be skipped');
 
     await tester.tap(find.byKey(const Key('type')));
     await tester.pump();

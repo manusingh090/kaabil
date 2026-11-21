@@ -62,7 +62,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   String? _error;
 
   /// The message being sent. Kept on failure, so a retry reuses its id and is never answered twice.
-  ({String id, String action, String? button, String? text, RecordedAudio? audio})? _pending;
+  ({String id, String action, String? button, String? text, RecordedAudio? audio, ChoiceData? choice})? _pending;
 
   @override
   void initState() {
@@ -79,8 +79,14 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
     super.dispose();
   }
 
-  Future<void> _send({String action = 'answer', String? button, String? text, RecordedAudio? audio}) async {
-    _pending = (id: newMessageId(), action: action, button: button, text: text, audio: audio);
+  Future<void> _send({
+    String action = 'answer',
+    String? button,
+    String? text,
+    RecordedAudio? audio,
+    ChoiceData? choice,
+  }) async {
+    _pending = (id: newMessageId(), action: action, button: button, text: text, audio: audio, choice: choice);
     _scrollDown();
     await _flush();
   }
@@ -102,13 +108,14 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
         action: p.action,
         button: p.button,
         text: p.text,
+        choice: p.choice?.id,
         audio: p.audio?.bytes,
         filename: p.audio?.filename ?? 'answer.m4a',
       );
       _pending = null;
       _text.clear();
       setState(() {
-        final said = p.text ?? (p.audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
+        final said = _said(app, p.text, p.audio, p.choice);
         if (said != null) _lines.add((kaabil: false, text: said, audioUrl: null));
         if (_turn?.stage == 'eligibility_consent' && p.text == null) {
           _lines.add((
@@ -122,6 +129,8 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             text: app.l('Yes, that is right', 'हाँ, सही है', 'हो, बरोबर आहे'),
             audioUrl: null,
           ));
+        } else if (p.action == 'change' && said == null) {
+          _lines.add((kaabil: false, text: app.l('Change', 'बदलें', 'बदला'), audioUrl: null));
         }
         _lines.add((kaabil: true, text: turn.replyText, audioUrl: turn.replyAudioUrl));
         _turn = turn;
@@ -183,8 +192,12 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
   String? _waitingAnswer(ProfileState app) {
     final p = _pending;
     if (p == null) return null;
-    return p.text ?? (p.audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
+    return _said(app, p.text, p.audio, p.choice);
   }
+
+  /// The student's side of the chat for one answer: typed words, "Voice answer" or the tapped choice.
+  String? _said(ProfileState app, String? text, RecordedAudio? audio, ChoiceData? choice) =>
+      text ?? choice?.label ?? (audio != null ? app.l('Voice answer', 'बोलकर जवाब', 'बोलून उत्तर') : null);
 
   void _scrollDown() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (_scroll.hasClients) {
@@ -433,7 +446,12 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
                 child: OutlinedButton(
                   key: const Key('change'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(44, 52)),
-                  onPressed: _busy ? null : () => setState(() => _correcting = true),
+                  // Find money answers are mostly taps: Change asks the questions again.
+                  onPressed: _busy
+                      ? null
+                      : turn.stage == 'eligibility_readback'
+                      ? () => _send(action: 'change')
+                      : () => setState(() => _correcting = true),
                   child: Text(l('Change', 'बदलें', 'बदला')),
                 ),
               ),
@@ -451,9 +469,42 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
           ),
         ];
       default:
-        return _answerBox(app);
+        return [
+          if (turn.choices.isNotEmpty) _choices(turn.choices),
+          // Questions with real options are answered by tapping; number questions also take words.
+          if (turn.choices.every((c) => c.id == 'skip')) ...[
+            if (turn.choices.isNotEmpty) const SizedBox(height: 10),
+            ..._answerBox(app),
+          ],
+        ];
     }
   }
+
+  /// Tap answers for a Find money question, two to a row.
+  Widget _choices(List<ChoiceData> choices) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    alignment: WrapAlignment.center,
+    children: [
+      for (final c in choices)
+        SizedBox(
+          width: 200,
+          child: c.id == 'skip'
+              ? OutlinedButton(
+                  key: Key('choice-${c.id}'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(44, 52)),
+                  onPressed: _busy ? null : () => _send(choice: c),
+                  child: Text(c.label, textAlign: TextAlign.center),
+                )
+              : FilledButton(
+                  key: Key('choice-${c.id}'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(44, 52)),
+                  onPressed: _busy ? null : () => _send(choice: c),
+                  child: Text(c.label, textAlign: TextAlign.center),
+                ),
+        ),
+    ],
+  );
 
   List<Widget> _answerBox(ProfileState app) {
     final l = app.l;
