@@ -3057,6 +3057,22 @@
               }
             ],
             "title": "Text"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+                "examples": [
+                  "central_sector_scholarship"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
           }
         },
         "type": "object",
@@ -3729,6 +3745,14 @@
             "title": "Buttons",
             "description": "Stage choose: show these buttons"
           },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Choices",
+            "description": "Tap answers for this question; send one back as `choice`"
+          },
           "cards": {
             "items": {
               "oneOf": [
@@ -3772,6 +3796,34 @@
           "reply_text"
         ],
         "title": "ChatTurnOut"
+      },
+      "Choice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Label",
+            "description": "In the student's language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Choice",
+        "description": "A tap answer offered with a question; the app sends `id` back as the form's `choice`."
       },
       "ClassIn": {
         "properties": {

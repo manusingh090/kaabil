@@ -107,6 +107,7 @@ def build_graph(
             "save_career_facts": False,
             "save_career_plan": False,
             "buttons": [],
+            "choices": [],
         }
 
     def clarify(state: GuideState) -> dict[str, Any]:

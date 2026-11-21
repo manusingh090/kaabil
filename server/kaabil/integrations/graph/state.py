@@ -16,6 +16,7 @@ from kaabil.integrations.graph.decider import Decision
 from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Slug, Workflow
 from kaabil.shared.domain import (
     CareerCard,
+    Choice,
     Fact,
     FactValue,
     ProfileField,
@@ -43,6 +44,7 @@ class TurnInput(TypedDict, total=False):
     lang: Lang
     message: str
     button: Workflow | None
+    choice: str | None
     action: Literal["start", "answer", "agree", "change"]
     request_hash: str
     known: dict[str, Any]
@@ -148,6 +150,7 @@ class GuideState(Model):
         description="This turn's message in simple English; empty when the student tapped a button",
     )
     button: Workflow | None = Field(None, description="Know me / Plan my path / Find money tapped")
+    choice: Slug | None = Field(None, description="A tapped answer from the last reply's choices")
     action: Literal["start", "answer", "agree", "change"] = "answer"
     request_hash: str = ""
 
@@ -172,3 +175,4 @@ class GuideState(Model):
     save_eligibility_facts: bool = False
     save_eligibility_check: bool = False
     buttons: list[Workflow] = Field(default_factory=list)
+    choices: list[Choice] = Field(default_factory=list, description="Tap answers for this turn's question")

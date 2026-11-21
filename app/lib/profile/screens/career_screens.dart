@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 // Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -133,7 +134,9 @@ Widget _bullets(List<String> items) => Column(
   ],
 );
 
-/// "My paths": the latest plan, one card per path, and what the rules ruled out.
+/// Plan my path results, following the team's "Kaabil UI Concepts" design: pick a path from a row of small
+/// cards (best fits first), then see its numbers, first steps and goal; why it fits and what to watch out
+/// for open on a tap, and "All details" has everything else.
 class CareerResultsScreen extends StatefulWidget {
   const CareerResultsScreen({super.key});
 
@@ -144,6 +147,8 @@ class CareerResultsScreen extends StatefulWidget {
 class _CareerResultsScreenState extends State<CareerResultsScreen> {
   bool _loading = false;
   String? _error;
+  bool _more = false;
+  String? _picked;
 
   @override
   void initState() {
@@ -175,6 +180,12 @@ class _CareerResultsScreenState extends State<CareerResultsScreen> {
   Widget build(BuildContext context) {
     final app = context.profileState;
     final plan = app.careerPlan;
+    final cards = plan?.cards ?? const <CareerCardData>[];
+    final best = cards.where((c) => c.fit != 'possible').toList();
+    final more = cards.where((c) => c.fit == 'possible').toList();
+    final showMore = (_more && more.isNotEmpty) || best.isEmpty;
+    final shown = showMore ? more : best;
+    final selected = shown.where((c) => c.careerId == _picked).firstOrNull ?? shown.firstOrNull;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -183,49 +194,94 @@ class _CareerResultsScreenState extends State<CareerResultsScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                const ScreenHeader(en: 'My paths', hi: 'मेरे रास्ते', mr: 'माझे मार्ग'),
+                ScreenHeader(
+                  en: 'Plan my path',
+                  hi: 'मेरा रास्ता',
+                  mr: 'माझा मार्ग',
+                  below: Text(
+                    app.l('Based on your Kaabil Card', 'आपके काबिल कार्ड के आधार पर', 'तुमच्या काबिल कार्डवर आधारित'),
+                    style: K.small,
+                  ),
+                ),
+                if (_loading) const Center(child: CircularProgressIndicator()),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(_error!, style: const TextStyle(color: K.red)),
+                  ),
+                if (!_loading && plan == null && _error == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      app.l(
+                        'No plan yet. Tap "New plan" to start.',
+                        'अभी कोई प्लान नहीं है। शुरू करने के लिए "नया प्लान" दबाएँ।',
+                        'अजून प्लॅन नाही. सुरू करण्यासाठी "नवीन प्लॅन" दाबा.',
+                      ),
+                      style: K.small,
+                    ),
+                  ),
+                if (plan != null && cards.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      app.l(
+                        'You set aside every path. Tap "New plan" for more.',
+                        'आपने सब रास्ते हटा दिए। और रास्तों के लिए "नया प्लान" दबाएँ।',
+                        'तुम्ही सर्व मार्ग काढले. आणखी मार्गांसाठी "नवीन प्लॅन" दाबा.',
+                      ),
+                      style: K.small,
+                    ),
+                  ),
+                if (best.isNotEmpty && more.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: _Tabs(
+                      left: '${app.l('Best fits', 'सबसे सही', 'सर्वात योग्य')} · ${best.length}',
+                      right: '${app.l('More to explore', 'और भी देखें', 'आणखी पहा')} · ${more.length}',
+                      rightOn: showMore,
+                      onChanged: (right) => setState(() {
+                        _more = right;
+                        _picked = null;
+                      }),
+                    ),
+                  ),
+                if (shown.isNotEmpty)
+                  SizedBox(
+                    height: 118,
+                    // Drag with a mouse too (the app also runs in a desktop browser).
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+                      child: ListView.separated(
+                        key: const Key('path-row'),
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        itemCount: shown.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (_, i) => _PickCard(
+                          card: shown[i],
+                          selected: shown[i] == selected,
+                          onTap: () => setState(() => _picked = shown[i].careerId),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (selected != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: CareerCardView(key: ValueKey(selected.careerId), card: selected),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_loading) const Center(child: CircularProgressIndicator()),
-                      if (_error != null) Text(_error!, style: const TextStyle(color: K.red)),
-                      if (!_loading && plan == null && _error == null)
-                        Text(
-                          app.l(
-                            'No plan yet. Tap "New plan" to start.',
-                            'अभी कोई प्लान नहीं है। शुरू करने के लिए "नया प्लान" दबाएँ।',
-                            'अजून प्लॅन नाही. सुरू करण्यासाठी "नवीन प्लॅन" दाबा.',
-                          ),
-                          style: const TextStyle(color: K.muted),
-                        ),
-                      if (plan != null) ...[
-                        Text(
-                          app.l(
-                            'Paths that fit you. Every cost and route is from a checked list.',
-                            'आपके लिए रास्ते। हर खर्च और रास्ता जाँची गई सूची से है।',
-                            'तुमच्यासाठी मार्ग. प्रत्येक खर्च आणि मार्ग तपासलेल्या यादीतून आहे.',
-                          ),
-                          style: const TextStyle(fontSize: 14, color: K.muted),
-                        ),
-                        const SizedBox(height: 12),
-                        for (final card in plan.cards) ...[CareerCardView(card: card), const SizedBox(height: 14)],
-                        if (plan.cards.isEmpty)
-                          Text(
-                            app.l(
-                              'You set aside every path. Tap "New plan" for more.',
-                              'आपने सब रास्ते हटा दिए। और रास्तों के लिए "नया प्लान" दबाएँ।',
-                              'तुम्ही सर्व मार्ग काढले. आणखी मार्गांसाठी "नवीन प्लॅन" दाबा.',
-                            ),
-                            style: const TextStyle(color: K.muted),
-                          ),
-                        if (plan.ruledOut.isNotEmpty) _RuledOut(items: plan.ruledOut),
-                      ],
+                      if (plan != null && plan.ruledOut.isNotEmpty) _RuledOut(items: plan.ruledOut),
                       const SizedBox(height: 16),
-                      FilledButton.icon(
+                      OutlinedButton.icon(
                         key: const Key('new-plan'),
                         icon: const Icon(Icons.refresh),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(44, 48)),
                         label: Text(app.l('New plan', 'नया प्लान', 'नवीन प्लॅन')),
                         onPressed: _newPlan,
                       ),
@@ -239,6 +295,101 @@ class _CareerResultsScreenState extends State<CareerResultsScreen> {
       ),
     );
   }
+}
+
+/// Two tabs in a sand-coloured track; the chosen one is white.
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.left, required this.right, required this.rightOn, required this.onChanged});
+
+  final String left;
+  final String right;
+  final bool rightOn;
+  final ValueChanged<bool> onChanged;
+
+  Widget _tab(String text, bool on, bool value, Key key) => Expanded(
+    child: Material(
+      color: on ? K.surface : Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => onChanged(value),
+        child: SizedBox(
+          height: 40,
+          child: Center(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: K.ink),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(color: K.track, borderRadius: BorderRadius.circular(22)),
+    child: Row(
+      children: [
+        _tab(left, !rightOn, false, const Key('tab-best')),
+        const SizedBox(width: 4),
+        _tab(right, rightOn, true, const Key('tab-more')),
+      ],
+    ),
+  );
+}
+
+/// A small path card in the row: title, sector and fit. The chosen one has a blue border.
+class _PickCard extends StatelessWidget {
+  const _PickCard({required this.card, required this.selected, required this.onTap});
+
+  final CareerCardData card;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 160,
+    child: Material(
+      color: K.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: selected ? K.blue : K.line, width: selected ? 2 : 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('pick-${card.careerId}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                card.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.25),
+              ),
+              Text(card.sector, maxLines: 1, overflow: TextOverflow.ellipsis, style: K.tiny),
+              const Spacer(),
+              Text(
+                fitLabel(context.profileState, card.fit),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: card.fit == 'possible' ? K.amber : K.green,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _RuledOut extends StatelessWidget {
@@ -272,7 +423,8 @@ class _RuledOut extends StatelessWidget {
   }
 }
 
-/// One suggested path.
+/// The chosen path: headline, three numbers (time, cost, first pay), how to get there, the first steps as a
+/// timeline ending at the goal, why it fits and what to watch out for behind a tap, and feedback buttons.
 class CareerCardView extends StatelessWidget {
   const CareerCardView({super.key, required this.card});
 
@@ -307,56 +459,84 @@ class CareerCardView extends StatelessWidget {
     }
   }
 
+  Widget _stat(String label, String value, {Key? key, Widget? note}) => Expanded(
+    child: Column(
+      children: [
+        Text(label, style: K.tiny, textAlign: TextAlign.center),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          key: key,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        ?note,
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
     final interested = app.interestedCareers.contains(card.careerId);
     final route = card.route;
-    return Material(
+    return Column(
       key: Key('career-${card.careerId}'),
-      color: K.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: K.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _open(context),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(card.title, style: K.display(21, height: 1.15))),
+            Tag(fitLabel(app, card.fit), blue: card.fit != 'possible'),
+          ],
+        ),
+        if (card.addedBy == 'you_named_it')
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Tag(app.l('You named this', 'आपने यह बताया था', 'तुम्ही हे सांगितले होते')),
+            ),
+          ),
+        if (card.headline != null) ...[
+          const SizedBox(height: 6),
+          Text(card.headline!, style: const TextStyle(fontSize: 15, height: 1.35)),
+        ],
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+          decoration: BoxDecoration(
+            color: K.surface,
+            border: Border.all(color: K.line),
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(card.title, style: K.display(21, height: 1.15)),
-                        Text(card.sector, style: const TextStyle(fontSize: 13, color: K.muted)),
-                      ],
-                    ),
+                  _stat(app.l('Training', 'ट्रेनिंग', 'प्रशिक्षण'), route.duration),
+                  _stat(
+                    app.l('Cost', 'खर्च', 'खर्च'),
+                    costRange(route.costMin, route.costMax),
+                    key: Key('cost-${card.careerId}'),
                   ),
-                  Tag(fitLabel(app, card.fit), blue: card.fit != 'possible'),
+                  _stat(
+                    app.l('First pay', 'पहली कमाई', 'पहिली कमाई'),
+                    card.payStart,
+                    note: PayBasis(basis: card.payBasis),
+                  ),
                 ],
               ),
-              if (card.addedBy == 'you_named_it')
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Tag(app.l('You named this', 'आपने यह बताया था', 'तुम्ही हे सांगितले होते')),
-                ),
-              if (card.headline != null) ...[
-                const SizedBox(height: 8),
-                Text(card.headline!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ],
-              if (card.why.isNotEmpty) ...[
-                _label(app.l('Why it fits you', 'यह आपके लिए क्यों', 'हे तुमच्यासाठी का')),
-                _bullets([for (final w in card.why) w.point]),
-              ],
-              _label(app.l('How to get there', 'वहाँ कैसे पहुँचें', 'तिथे कसे पोहोचाल')),
-              Text(route.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              const Divider(height: 20, color: K.line),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(route.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -364,67 +544,177 @@ class CareerCardView extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusChip(status: route.status),
-                  Text(
-                    '${whereLabel(app, route.where)} · ${route.duration}',
-                    style: const TextStyle(fontSize: 13, color: K.muted),
-                  ),
+                  Text(whereLabel(app, route.where), style: K.small),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                '${app.l('Cost', 'खर्च', 'खर्च')}: ${costRange(route.costMin, route.costMax)}',
-                key: Key('cost-${card.careerId}'),
-                style: const TextStyle(fontSize: 14),
-              ),
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      '${app.l('Starting pay', 'शुरुआती कमाई', 'सुरुवातीचा पगार')}: ${card.payStart} ',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                  PayBasis(basis: card.payBasis),
-                ],
-              ),
-              if (card.firstSteps.isNotEmpty) ...[
-                _label(app.l('First steps', 'पहले कदम', 'पहिली पावले')),
-                _bullets(card.firstSteps),
-              ],
-              if (card.watchOuts.isNotEmpty) ...[
-                _label(app.l('Watch out', 'ध्यान दें', 'लक्ष द्या')),
-                _bullets(card.watchOuts),
-              ],
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 4,
-                children: [
-                  TextButton.icon(
-                    key: Key('interested-${card.careerId}'),
-                    icon: Icon(interested ? Icons.favorite : Icons.favorite_border, size: 18),
-                    label: Text(app.l('Interested', 'मुझे पसंद है', 'मला आवडले')),
-                    onPressed: interested ? null : () => _feedback(context, interested: true),
-                  ),
-                  TextButton.icon(
-                    key: Key('not-fit-${card.careerId}'),
-                    style: TextButton.styleFrom(foregroundColor: K.grey),
-                    icon: const Icon(Icons.close, size: 18),
-                    label: Text(app.l('Not for me', 'मेरे लिए नहीं', 'माझ्यासाठी नाही')),
-                    onPressed: () => _feedback(context, interested: false),
-                  ),
-                  TextButton(
-                    key: Key('open-${card.careerId}'),
-                    onPressed: () => _open(context),
-                    child: Text(app.l('All details', 'पूरी जानकारी', 'संपूर्ण माहिती')),
-                  ),
-                ],
+                app.l(
+                  'From Kaabil\'s checked list, with sources in All details',
+                  'काबिल की जाँची गई सूची से; स्रोत "पूरी जानकारी" में',
+                  'काबिलच्या तपासलेल्या यादीतून; स्रोत "संपूर्ण माहिती"मध्ये',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, color: K.muted),
               ),
             ],
           ),
         ),
-      ),
+        if (card.firstSteps.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            app.l('Your first steps', 'आपके पहले कदम', 'तुमची पहिली पावले'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          _Timeline(steps: card.firstSteps, goal: card.title),
+        ],
+        if (card.why.isNotEmpty)
+          _Fold(
+            key: Key('why-${card.careerId}'),
+            title: app.l('Why it fits you', 'यह आपके लिए क्यों', 'हे तुमच्यासाठी का'),
+            items: [for (final w in card.why) w.point],
+          ),
+        if (card.watchOuts.isNotEmpty)
+          _Fold(
+            key: Key('watch-${card.careerId}'),
+            title: app.l('Watch out', 'ध्यान दें', 'लक्ष द्या'),
+            items: card.watchOuts,
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: Key('interested-${card.careerId}'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
+                icon: Icon(interested ? Icons.favorite : Icons.favorite_border, size: 18),
+                label: Text(app.l('Interested', 'मुझे पसंद है', 'मला आवडले')),
+                onPressed: interested ? null : () => _feedback(context, interested: true),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: Key('not-fit-${card.careerId}'),
+                style: OutlinedButton.styleFrom(foregroundColor: K.grey, minimumSize: const Size(44, 44)),
+                icon: const Icon(Icons.close, size: 18),
+                label: Text(app.l('Not for me', 'मेरे लिए नहीं', 'माझ्यासाठी नाही')),
+                onPressed: () => _feedback(context, interested: false),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          key: Key('open-${card.careerId}'),
+          style: FilledButton.styleFrom(minimumSize: const Size(44, 48)),
+          onPressed: () => _open(context),
+          child: Text(app.l('All details', 'पूरी जानकारी', 'संपूर्ण माहिती')),
+        ),
+      ],
     );
   }
+}
+
+/// First steps as a vertical line: the first is "Start here" (saffron), the rest wait, and the goal ends it.
+class _Timeline extends StatelessWidget {
+  const _Timeline({required this.steps, required this.goal});
+
+  final List<String> steps;
+  final String goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, step) in steps.indexed)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: i == 0 ? K.saffron : K.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: i == 0 ? K.peach : K.lineStrong, width: i == 0 ? 4 : 3),
+                        ),
+                      ),
+                      Expanded(child: Container(width: 3, color: K.lineStrong)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          i == 0
+                              ? app.l('Step 1 · Start here', 'कदम 1 · यहाँ से शुरू', 'पाऊल 1 · इथून सुरू')
+                              : app.l('Step ${i + 1}', 'कदम ${i + 1}', 'पाऊल ${i + 1}'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w400,
+                            color: i == 0 ? K.peachInk : K.muted,
+                          ),
+                        ),
+                        Text(step, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.3)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Row(
+          children: [
+            const SizedBox(width: 28, child: Icon(Icons.flag_outlined, color: K.blue, size: 26)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(app.l('Goal', 'मंज़िल', 'ध्येय'), style: K.tiny),
+                  Text(goal, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A folded list: the title row opens and closes it.
+class _Fold extends StatelessWidget {
+  const _Fold({super.key, required this.title, required this.items});
+
+  final String title;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+    child: ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 4),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      children: [_bullets(items)],
+    ),
+  );
 }
 
 /// One path in full: every route with this student's status, what you study, what you can become,

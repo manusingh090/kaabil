@@ -23,6 +23,16 @@ from kaabil.shared.common import (
     utcnow,
 )
 
+# ---------------------------------------------------------------- chat
+
+
+class Choice(Model):
+    """A tap answer offered with a question; the app sends `id` back as the form's `choice`."""
+
+    id: Slug
+    label: str = Field(min_length=1, max_length=60, description="In the student's language")
+
+
 # ---------------------------------------------------------------- Know me (Profile Agent)
 
 ProfileField = Literal["daily_life", "interests", "skills", "goals", "proud_moment"]

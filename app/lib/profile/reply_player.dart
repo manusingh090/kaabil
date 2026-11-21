@@ -21,12 +21,19 @@ abstract interface class ReplyPlayer {
 class _JustAudioPlayer implements ReplyPlayer {
   final AudioPlayer _player = AudioPlayer();
 
+  /// Plays only the silence. Using the reply player for it made the browser play the last reply again
+  /// from the start, because that player still held the last reply.
+  final AudioPlayer _unlocker = AudioPlayer();
+
   @override
   void unlock() {
+    // A new tap: the last reply stops and is not heard again.
+    _player.stop().catchError((Object e) => debugPrint('Kaabil audio: stop failed: $e'));
     // Not awaited: play() must start inside the tap. It finishes when the silence ends.
-    _player
-        .setAudioSource(AudioSource.uri(Uri.dataFromBytes(_silence, mimeType: 'audio/wav')))
-        .then((_) => _player.play())
+    _unlocker
+        .pause()
+        .then((_) => _unlocker.setAudioSource(AudioSource.uri(Uri.dataFromBytes(_silence, mimeType: 'audio/wav'))))
+        .then((_) => _unlocker.play())
         .catchError((Object e) => debugPrint('Kaabil audio: unlock failed: $e'));
   }
 
@@ -54,7 +61,10 @@ class _JustAudioPlayer implements ReplyPlayer {
   }
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _unlocker.dispose();
+    await _player.dispose();
+  }
 }
 
 /// A tenth of a second of silence as a WAV file (8 kHz, mono, 16-bit).

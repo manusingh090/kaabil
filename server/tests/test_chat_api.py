@@ -86,6 +86,7 @@ def send(
     button: str | None = None,
     text: str | None = None,
     lang: str = "en",
+    choice: str | None = None,
 ) -> ApiResponse:
     data = {"message_id": message_id or str(uuid.uuid4()), "lang": lang, "action": action}
     if thread_id is not None:
@@ -94,6 +95,8 @@ def send(
         data["button"] = button
     if text is not None:
         data["text"] = text
+    if choice is not None:
+        data["choice"] = choice
     return client.post("/chat/turn", data=data, headers=bearer(token))
 
 

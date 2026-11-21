@@ -366,6 +366,7 @@ class KaabilApi {
     String action = 'answer',
     String? button,
     String? text,
+    String? choice,
     List<int>? audio,
     String filename = 'answer.m4a',
   }) async {
@@ -376,6 +377,7 @@ class KaabilApi {
       if (threadId != null) 'thread_id': threadId,
       if (button != null) 'button': button,
       if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+      if (choice != null) 'choice': choice,
     };
     return ChatTurn.fromJson((await _multipart('/chat/turn', fields, fileBytes: audio, filename: filename)) as Json);
   }
