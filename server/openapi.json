@@ -6136,6 +6136,34 @@
           "studies": {
             "$ref": "#/components/schemas/Studies"
           },
+          "studies_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies Label",
+            "examples": [
+              "B.Com, year 2"
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "examples": [
+              "Satara, Maharashtra"
+            ]
+          },
           "know_me": {
             "type": "string",
             "enum": [
@@ -6320,6 +6348,34 @@
           },
           "studies": {
             "$ref": "#/components/schemas/Studies"
+          },
+          "studies_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies Label",
+            "examples": [
+              "B.Com, year 2"
+            ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "examples": [
+              "Satara, Maharashtra"
+            ]
           },
           "know_me": {
             "type": "string",

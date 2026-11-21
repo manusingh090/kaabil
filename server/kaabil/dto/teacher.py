@@ -75,6 +75,8 @@ class StudentOut(Model):
     class_id: ObjectIdStr
     class_name: str
     studies: Studies
+    studies_label: str | None = Field(None, examples=["B.Com, year 2"])
+    place: str | None = Field(None, examples=["Satara, Maharashtra"])
     know_me: KnowMeStatus
     path_count: int = Field(0, description="Paths in the latest Plan my path; 0 before the first plan")
     top_paths: list[str] = Field(default_factory=list, max_length=3, description="First path titles")

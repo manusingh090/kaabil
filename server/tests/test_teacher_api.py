@@ -213,6 +213,7 @@ def test_teacher_sees_the_students_in_the_class_and_one_students_details(
         None,
     )
     assert row["open_alerts"] == 1, "the profile waiting for a check"
+    assert row["studies_label"] is None or isinstance(row["studies_label"], str)
     assert {r["know_me"] for r in rows.values()} == {"waiting_teacher", "not_started"}
     one_class = client.get(f"/teacher/students?class_id={school_class['id']}", headers=bearer(teacher))
     assert len(one_class.json()) == 2

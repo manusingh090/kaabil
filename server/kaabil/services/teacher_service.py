@@ -141,13 +141,16 @@ class TeacherService:
                 not_eligible=sum(r.status == "not_eligible" for r in check.results),
             )
         school_class = classes.get(user.class_id or "")
+        studies = Studies.from_facts(profile.facts) if profile else Studies()
         out = StudentOut(
             student_id=user.id,
             name=student_name(user, profile),
             phone_last4=user.phone_last4,
             class_id=school_class.id if school_class else (user.class_id or ""),
             class_name=school_class.name if school_class else "",
-            studies=Studies.from_facts(profile.facts) if profile else Studies(),
+            studies=studies,
+            studies_label=studies.label(),
+            place=studies.place(),
             know_me=profile.status if profile else "not_started",
             path_count=len(plan.cards) if plan else 0,
             top_paths=[c.title for c in plan.cards[:3]] if plan else [],
