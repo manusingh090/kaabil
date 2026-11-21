@@ -20,6 +20,7 @@ from typing import Any, Self
 
 import httpx
 
+from kaabil.integrations.tracing import trace_output, trace_span, trace_usage
 from kaabil.shared.common import Lang
 
 LANG_CODE: dict[Lang, str] = {"hi": "hi-IN", "mr": "mr-IN", "en": "en-IN"}
@@ -90,6 +91,23 @@ class SarvamClient:
         await self._http.aclose()
 
     async def _post(self, path: str, **kwargs: Any) -> dict[str, Any]:
+        payload = kwargs.get("json") or kwargs.get("data") or {}
+        files = kwargs.get("files", {})
+        inputs = {**payload}
+        if "file" in files:
+            inputs["audio"] = files["file"][1]  # sanitizer keeps size, never bytes or filenames
+        with trace_span(
+            f"sarvam.{path.strip('/')}",
+            run_type="tool",
+            inputs=inputs,
+            metadata={"ls_provider": "sarvam", "ls_model_name": payload.get("model"), "endpoint": path},
+        ) as span:
+            body = await self._request(path, **kwargs)
+            trace_output(span, body)
+            trace_usage(span, body)
+            return body
+
+    async def _request(self, path: str, **kwargs: Any) -> dict[str, Any]:
         try:
             response = await self._http.post(path, **kwargs)
         except httpx.TimeoutException as ex:
@@ -98,7 +116,7 @@ class SarvamClient:
             raise SarvamError(f"Sarvam {path} could not be reached: {type(ex).__name__}") from ex
         if response.status_code >= 400:
             raise SarvamError(
-                f"Sarvam {path} answered {response.status_code}: {response.text[:300]}",
+                f"Sarvam {path} answered {response.status_code}",
                 status=response.status_code,
             )
         body = response.json()

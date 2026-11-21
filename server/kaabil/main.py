@@ -1,5 +1,6 @@
 """The FastAPI app. Run from server/: uv run --env-file .env uvicorn kaabil.main:app --reload"""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
@@ -10,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from kaabil.controllers import ALL_ROUTERS
 from kaabil.core.config import Settings, load_settings
 from kaabil.core.http import ApiError, api_error_handler, roles
+from kaabil.integrations.tracing import flush_traces
 from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.services.chat_service import chat_runtime
 from kaabil.shared.common import Model
@@ -43,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 yield
         finally:
             await client.close()
+            await asyncio.to_thread(flush_traces)
 
     app = FastAPI(title="Kaabil API", version="0.1.0", description=DESCRIPTION, lifespan=lifespan)
     app.state.settings = settings

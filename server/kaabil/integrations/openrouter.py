@@ -1,7 +1,7 @@
 """OpenRouter's Decisions API and schema-validated chat completions.
 
 Decisions are NOT chat completions: https://openrouter.ai/docs/guides/features/decisions
-No student identifiers, provider response bodies, or API keys are logged here.
+Provider calls are traced as redacted copies; credentials never enter a span.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import Any, Literal, Protocol
 import httpx
 from pydantic import ValidationError
 
+from kaabil.integrations.tracing import trace_output, trace_span, trace_usage
 from kaabil.shared.common import Model
 
 logger = logging.getLogger(__name__)
@@ -109,26 +110,48 @@ class OpenRouterClient:
 
     async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         for attempt in range(self._max_retries + 1):
-            try:
-                response = await self._http.post(path, json=payload)
-            except httpx.HTTPError as exc:
-                error = OpenRouterError(f"OpenRouter request failed ({type(exc).__name__})")
-            else:
-                if response.status_code < 400:
-                    try:
-                        body = response.json()
-                    except ValueError as exc:
-                        raise OpenRouterError("OpenRouter returned invalid JSON") from exc
-                    if not isinstance(body, dict) or "error" in body:
-                        raise OpenRouterError("OpenRouter returned an unexpected response")
-                    return body
-                error = OpenRouterError(
-                    f"OpenRouter answered HTTP {response.status_code}",
-                    status=response.status_code,
-                    retryable=response.status_code not in {401, 402, 403},
-                )
-                if response.status_code != 429 and response.status_code < 500:
-                    raise error
+            completion = path == "/api/v1/chat/completions"
+            with trace_span(
+                "openrouter.chat" if completion else "openrouter.decisions",
+                run_type="llm" if completion else "tool",
+                inputs=payload,
+                metadata={
+                    "ls_provider": "openrouter",
+                    "ls_model_name": payload.get("model"),
+                    "endpoint": path,
+                    "attempt": attempt + 1,
+                },
+            ) as span:
+                try:
+                    response = await self._http.post(path, json=payload)
+                except httpx.HTTPError as exc:
+                    error = OpenRouterError(f"OpenRouter request failed ({type(exc).__name__})")
+                    if span is not None:
+                        span.end(error=type(exc).__name__)
+                else:
+                    if span is not None:
+                        span.add_metadata({"http_status": response.status_code})
+                    if response.status_code < 400:
+                        try:
+                            body = response.json()
+                        except ValueError as exc:
+                            raise OpenRouterError("OpenRouter returned invalid JSON") from exc
+                        if not isinstance(body, dict) or "error" in body:
+                            raise OpenRouterError("OpenRouter returned an unexpected response")
+                        trace_output(span, body)
+                        trace_usage(span, body)
+                        if span is not None and isinstance(body.get("model"), str):
+                            span.add_metadata({"ls_model_name": body["model"]})
+                        return body
+                    error = OpenRouterError(
+                        f"OpenRouter answered HTTP {response.status_code}",
+                        status=response.status_code,
+                        retryable=response.status_code not in {401, 402, 403},
+                    )
+                    if span is not None:
+                        span.end(error=f"HTTP {response.status_code}")
+                    if response.status_code != 429 and response.status_code < 500:
+                        raise error
             if not error.retryable or attempt == self._max_retries:
                 raise error
             await asyncio.sleep(0.25 * (2**attempt))
@@ -147,6 +170,29 @@ class OpenRouterClient:
         *,
         role: AgentRole = "profile",
         max_tokens: int = DEFAULT_MAX_TOKENS,
+    ) -> T:
+        with trace_span(
+            "openrouter.structured",
+            inputs={
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": context},
+                ]
+            },
+            metadata={"task": schema.__name__, "agent_role": role},
+        ) as span:
+            result = await self._structured(system, context, schema, role=role, max_tokens=max_tokens)
+            trace_output(span, result.model_dump(mode="json"))
+            return result
+
+    async def _structured[T: Model](
+        self,
+        system: str,
+        context: str,
+        schema: type[T],
+        *,
+        role: AgentRole,
+        max_tokens: int,
     ) -> T:
         last_error: OpenRouterError | None = None
         for model in self.role_models[role]:
@@ -192,7 +238,14 @@ class OpenRouterClient:
                 if not isinstance(content, str) or choice.get("finish_reason") == "length":
                     raise OpenRouterError("OpenRouter returned an incomplete structured answer")
                 try:
-                    return schema.model_validate_json(content)
+                    with trace_span(
+                        "openrouter.validate",
+                        inputs={"content": content},
+                        metadata={"task": schema.__name__, "model": model},
+                    ) as validation:
+                        result = schema.model_validate_json(content)
+                        trace_output(validation, result.model_dump(mode="json"))
+                        return result
                 except ValidationError as exc:
                     raise OpenRouterError("OpenRouter answer did not match the required schema") from exc
             except OpenRouterError as exc:

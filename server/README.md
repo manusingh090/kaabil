@@ -104,6 +104,9 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 
 ## Commands
 
+LangSmith traces graph, model and voice calls to `kabbil` / `local`; see [LANGSMITH.md](LANGSMITH.md)
+for key configuration and a synthetic end-to-end trace check.
+
 Run from `server/`. Needs [uv](https://docs.astral.sh/uv/); it installs Python 3.12 if missing.
 
 ```bash

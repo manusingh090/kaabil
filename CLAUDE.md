@@ -105,6 +105,14 @@ Server rules:
 
 Newest first.
 
+- 2026-11-22: LangSmith tracing: direct `langsmith>=0.15,<1` dependency; `integrations/tracing.py`
+  groups graph and provider spans by conversation and redacts trace copies. Chat turn roots include
+  replay/stage metadata; OpenRouter traces each attempt and validation, preserving token usage and
+  provider cost; Sarvam voice calls are custom spans with audio sizes. Defaults in `.env.example`:
+  US endpoint, agent `kabbil`, environment `local`. Shutdown flushes traces. `server/LANGSMITH.md`
+  documents setup; `uv run --env-file .env python -m scripts.try_tracing` runs synthetic provider
+  checks with temporary checkpoints. No API contract change.
+
 - 2026-11-21: Teacher sees their students (Jagdeep Singh): `GET /teacher/students` (optional `class_id`) lists everyone in the teacher's classes with Know me status, class or course and place, path count, scholarship counts and open alerts; `GET /teacher/students/{student_id}` adds the five Know me fields, card, path titles, scholarship names with status (no reasons, which can reveal income) and open alerts. Never private answers. In the app the teacher view has a dark header and a bottom bar (Home, Students, Class); a student page opens from the Students tab. Fixed: an interest already listed as a skill is dropped (profile fields and the card, also for saved profiles), so the card no longer shows the same words twice.
 - 2026-11-21: Teacher view in the app (Jagdeep Singh): a teacher phone logs in to a Teacher home (`app/lib/profile/screens/teacher_screens.dart`): make a class and show its join code, "Profiles to check" (Verify or Ask for changes with a note), "Alerts" (Done). Students get a "Join your class" box on Home and see the teacher's note on Home and My profile. `kaabil_core`: `src/teacher.dart`, `joinClass`, `Me.className`. No new dependencies.
 - 2026-11-21: Teacher view on the server (Jagdeep Singh): a teacher (role from `seed_users`) makes a class with `POST /teacher/classes` and gets a 6-character join code (`GET /teacher/classes` lists them; join codes are unique); a student joins with `POST /me/class`, and `UserOut` now has `school_class`. `GET /teacher/profiles` and `POST /teacher/profiles/{student_id}/verify` (verify marks the profile and Kaabil Card verified; request_changes needs a note the student sees). `GET /teacher/alerts` and `POST /teacher/alerts/{id}/close`. A teacher sees only students in their own classes. Joining with a profile already waiting raises a "profile to verify" alert for the new teacher. New `repositories/class_repository.py`, `alert_repository.py`, `services/teacher_service.py`. No new dependencies.
