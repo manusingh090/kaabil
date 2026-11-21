@@ -473,6 +473,16 @@ class KaabilApi {
   Future<AlertData> closeAlert(String alertId) async =>
       AlertData.fromJson(await _post('/teacher/alerts/$alertId/close'));
 
+  /// Students in the teacher's classes (or one class), newest first.
+  Future<List<ClassStudentData>> teacherStudents({String? classId}) async =>
+      (await _getList('/teacher/students', classId == null ? null : {'class_id': classId}))
+          .map(ClassStudentData.fromJson)
+          .toList();
+
+  /// One of the teacher's students in full: profile, paths, scholarship statuses, open alerts.
+  Future<ClassStudentDetail> teacherStudent(String studentId) async =>
+      ClassStudentDetail.fromJson(await _getObj('/teacher/students/$studentId'));
+
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 
   /// The link to share for a card.

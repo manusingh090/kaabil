@@ -43,7 +43,13 @@ void main() {
         switch (req.url.path) {
           case '/teacher/classes':
             return _json([
-              {'id': 'c1', 'name': 'B.Com 2', 'institution': 'Satara College', 'join_code': 'AB23CD', 'student_count': 3}
+              {
+                'id': 'c1',
+                'name': 'B.Com 2',
+                'institution': 'Satara College',
+                'join_code': 'AB23CD',
+                'student_count': 3
+              }
             ]);
           case '/teacher/profiles':
             return _json([
@@ -51,10 +57,17 @@ void main() {
                 'student_id': 's1',
                 'name': 'Rahul',
                 'class_name': 'B.Com 2',
-                'fields': {'skills': ['phone repair']},
+                'fields': {
+                  'skills': ['phone repair']
+                },
                 'studies': {'course_level': 'ug', 'course_name': 'B.Com', 'year_of_study': 2},
                 'status': 'waiting_teacher',
-                'card': {'first_name': 'Rahul', 'strengths': ['phone repair'], 'interests': [], 'goals': []},
+                'card': {
+                  'first_name': 'Rahul',
+                  'strengths': ['phone repair'],
+                  'interests': [],
+                  'goals': []
+                },
                 'updated_at': '2026-11-21T10:00:00Z',
               }
             ]);
@@ -97,5 +110,57 @@ void main() {
     final alerts = await api.teacherAlerts();
     expect(alerts.single.kind, 'distress');
     expect(seen, contains('POST /teacher/profiles/s1/verify'));
+  });
+
+  test('teacher students: the list and one student', () async {
+    final row = {
+      'student_id': '665f1c2ab3e4d5f6a7b8c9d0',
+      'name': 'Rahul',
+      'phone_last4': '0001',
+      'class_id': '665f1c2ab3e4d5f6a7b8c9d9',
+      'class_name': 'B.Com 2',
+      'studies': {'course_level': 'ug', 'course_name': 'B.Com', 'year_of_study': 2, 'district': 'Satara'},
+      'know_me': 'verified',
+      'path_count': 7,
+      'top_paths': ['Accountant (Tally + GST)'],
+      'money': {'eligible': 1, 'not_sure': 2, 'not_eligible': 1},
+      'open_alerts': 0,
+      'signed_up_at': '2026-11-20T10:00:00Z',
+    };
+    final seen = <String>[];
+    final api = KaabilApi(
+      baseUrl: 'http://srv',
+      token: 'T',
+      client: MockClient((req) async {
+        seen.add('${req.url.path}?${req.url.query}');
+        if (req.url.path == '/teacher/students') return _json([row]);
+        return _json({
+          ...row,
+          'money': null,
+          'fields': {
+            'skills': ['phone repair'],
+            'interests': [],
+            'goals': []
+          },
+          'paths': [
+            {'career_id': 'accountant', 'title': 'Accountant (Tally + GST)', 'fit': 'strong'},
+          ],
+          'schemes': [
+            {'scheme_id': 'pm_usp_csss', 'short_name': 'Central Sector Scholarship', 'status': 'not_sure'},
+          ],
+          'alerts': [],
+        });
+      }),
+    );
+    final list = await api.teacherStudents(classId: '665f1c2ab3e4d5f6a7b8c9d9');
+    final r = list.single;
+    expect((r.knowMe, r.pathCount, r.eligible, r.notSure, r.moneyChecked), ('verified', 7, 1, 2, true));
+    expect((r.studies.courseName, r.studies.district), ('B.Com', 'Satara'));
+    final d = await api.teacherStudent(r.studentId);
+    expect(d.summary.moneyChecked, isFalse);
+    expect(d.fields!.skills, ['phone repair']);
+    expect((d.paths.single.title, d.schemes.single.status), ('Accountant (Tally + GST)', 'not_sure'));
+    expect(
+        seen, ['/teacher/students?class_id=665f1c2ab3e4d5f6a7b8c9d9', '/teacher/students/665f1c2ab3e4d5f6a7b8c9d0?']);
   });
 }
