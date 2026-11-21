@@ -433,20 +433,28 @@ class EligibilityAgent:
         )
 
     def _summary(self, results: list[SchemeResult]) -> str:
+        """Short, for the chat and the voice: what looks open, how many are unsure or closed, then the screen.
+        Each scheme's reasons are on the results screen."""
+
         def names(status: str) -> list[SchemeResult]:
             return [r for r in results if r.status == status]
+
+        def count(n: int, one: str, many: str) -> str:
+            return f"1 scholarship {one}" if n == 1 else f"{n} scholarships {many}"
 
         parts: list[str] = []
         if eligible := names("eligible"):
             parts.append("You look eligible for " + ", ".join(r.short_name for r in eligible) + ".")
-        for r in names("not_sure"):
-            unknown = next((c.text for c in r.criteria if c.final == "not_sure"), "")
-            parts.append(f"I am not sure about {r.short_name}: {unknown[:1].lower() + unknown[1:]}.")
-        for r in names("not_eligible"):
-            why = next((c.text for c in r.criteria if c.final == "not_met"), "")
-            parts.append(
-                f"You are not eligible for {r.short_name}, because it needs: {why[:1].lower() + why[1:]}."
+        rest = [
+            count(n, one, many)
+            for n, one, many in (
+                (len(names("not_sure")), "needs more checking", "need more checking"),
+                (len(names("not_eligible")), "is not open to you now", "are not open to you now"),
             )
+            if n
+        ]
+        if rest:
+            parts.append(" and ".join(rest) + ".")
         for r in results:
             if r.deadline_passed and r.status != "not_eligible":
                 parts.append(
@@ -454,7 +462,7 @@ class EligibilityAgent:
                 )
             if r.needs_teacher_check:
                 parts.append(f"Ask your teacher to check {r.short_name} with you.")
-        parts.append("Open each scholarship to see its rules and the documents you need.")
+        parts.append("Tap See my scholarships for the reasons.")
         return " ".join(parts)[:1500]
 
     async def _judge(self, state: GuideState, work: EligibilityWork, **extra: Any) -> dict[str, Any]:

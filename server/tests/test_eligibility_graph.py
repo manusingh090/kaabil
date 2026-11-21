@@ -141,7 +141,9 @@ def test_rahul_the_regular_course_rule_vetoes_without_any_model_call() -> None:
         assert (regular.rule_verdict, regular.final) == ("not_met", "not_met")
         assert "not correspondence or distance mode" in regular.clause.text
         assert results["aicte_pragati_degree"].status == "not_eligible"  # girls only
-        assert "not eligible for Central Sector Scholarship" in done.reply
+        assert "4 scholarships are not open to you now." in done.reply, (
+            "the chat says little; the screen explains"
+        )
         assert "will get" not in done.reply.lower()
         assert len(api.model_calls) == 1, "every scheme was ruled out by a rule: no judging calls"
 
