@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFil
 from kaabil.controllers.deps import Chat, Student
 from kaabil.core.http import ERRORS, ApiError, roles
 from kaabil.dto.chat import ChatTurnForm, ChatTurnOut
-from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Workflow
+from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Slug, Workflow
 
 router = APIRouter(tags=["chat"], responses=ERRORS)
 MAX_AUDIO_BYTES = 4 * 1024 * 1024
@@ -19,12 +19,19 @@ async def turn_form(
     action: Annotated[Literal["start", "answer", "agree", "change"], Form()] = "answer",
     button: Annotated[Workflow | None, Form()] = None,
     text: Annotated[str | None, Form(max_length=2000)] = None,
+    choice: Annotated[Slug | None, Form()] = None,
 ) -> ChatTurnForm:
-    allowed = {"message_id", "lang", "thread_id", "action", "button", "text", "audio"}
+    allowed = {"message_id", "lang", "thread_id", "action", "button", "text", "choice", "audio"}
     if set(await request.form()) - allowed:
         raise ApiError(422, "invalid_message", "Unknown chat form field")
     return ChatTurnForm(
-        message_id=message_id, lang=lang, thread_id=thread_id, action=action, button=button, text=text
+        message_id=message_id,
+        lang=lang,
+        thread_id=thread_id,
+        action=action,
+        button=button,
+        text=text,
+        choice=choice,
     )
 
 

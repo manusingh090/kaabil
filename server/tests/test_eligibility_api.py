@@ -73,6 +73,7 @@ def checked(client: TestClient) -> tuple[str, dict[str, Any]]:
     tid = consent["thread_id"]
     ask = send(client, token, thread_id=tid, action="agree").json()
     assert ask["stage"] == "eligibility_questions"
+    assert [c["id"] for c in ask["choices"]] == ["regular", "distance", "skip"]
     back = send(client, token, thread_id=tid, text=RAHUL_SAYS).json()
     assert back["stage"] == "eligibility_readback" and back["readback"] == back["reply_text"]
     done = send(client, token, thread_id=tid, action="agree")
@@ -120,3 +121,19 @@ def test_eligibility_needs_a_student(client: TestClient) -> None:
     token = login(client)["access_token"]
     missing = client.get("/eligibility/me", headers=bearer(token))
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "eligibility_not_found"
+
+
+def test_a_tapped_choice_answers_the_question(client: TestClient) -> None:
+    token: str = login(client)["access_token"]
+    thread = interview(client, token)
+    send(client, token, thread_id=thread, action="agree")
+    tid = send(client, token, action="start", button="eligibility").json()["thread_id"]
+    send(client, token, thread_id=tid, action="agree")  # consent
+    nxt = send(client, token, thread_id=tid, choice="regular")
+    assert nxt.status_code == 200, nxt.text
+    assert nxt.json()["reply_text"].startswith("Is your college")
+    assert [c["id"] for c in nxt.json()["choices"]] == ["government", "aided", "private", "skip"]
+    both = send(client, token, thread_id=tid, choice="private", text="private")
+    assert both.status_code == 422, "a choice is sent alone"
+    bad = send(client, token, thread_id=tid, choice="Not A Slug")
+    assert bad.status_code == 422

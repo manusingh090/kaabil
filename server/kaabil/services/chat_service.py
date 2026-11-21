@@ -109,12 +109,22 @@ class ChatService:
     def _validate(form: ChatTurnForm, audio: bytes | None) -> None:
         if audio is not None and form.text is not None:
             raise ApiError(422, "invalid_message", "Send either text or audio")
+        if form.choice is not None and (
+            audio is not None or form.text is not None or form.action != "answer"
+        ):
+            raise ApiError(422, "invalid_message", "A tapped choice is sent alone, as an answer")
         if audio == b"":
             raise ApiError(422, "invalid_message", "The audio clip is empty")
         has_text = bool(form.text and form.text.strip())
         if form.action == "start" and (has_text or audio is not None):
             raise ApiError(422, "invalid_message", "A start request has no answer; send the answer next")
-        if form.action == "answer" and not has_text and audio is None and form.button is None:
+        if (
+            form.action == "answer"
+            and not has_text
+            and audio is None
+            and form.button is None
+            and form.choice is None
+        ):
             raise ApiError(422, "invalid_message", "Send an answer or choose a workflow")
         if form.action in {"agree", "change"} and form.thread_id is None:
             raise ApiError(422, "invalid_message", "Confirm or change an existing conversation")
@@ -330,6 +340,7 @@ class ChatService:
                 "lang": form.lang,
                 "action": form.action,
                 "button": form.button,
+                "choice": form.choice,
                 "message": text_en,
                 "request_hash": fingerprint,
                 "known": (await self._known(user.id)).model_dump(mode="json"),
@@ -424,6 +435,7 @@ class ChatService:
             if state.stage in {"interview", "readback"}
             else None,
             buttons=state.buttons,
+            choices=state.choices,
             cards=cards,
         )
         kind: Literal["start", "audio", "text", "button"] = (

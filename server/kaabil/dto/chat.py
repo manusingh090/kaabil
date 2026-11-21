@@ -11,8 +11,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
-from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Workflow
-from kaabil.shared.domain import CareerCard, KaabilCard, SchemeResult, Stage
+from kaabil.shared.common import ClientId, Lang, Model, ObjectIdStr, Slug, Workflow
+from kaabil.shared.domain import CareerCard, Choice, KaabilCard, SchemeResult, Stage
 
 
 class ChatTurnForm(Model):
@@ -24,6 +24,9 @@ class ChatTurnForm(Model):
     action: Literal["start", "answer", "agree", "change"] = "answer"
     button: Workflow | None = Field(None, description="Know me / Plan my path / Find money tapped")
     text: str | None = Field(None, max_length=2000, description="Typed answer, in the student's language")
+    choice: Slug | None = Field(
+        None, description="The `id` of a tapped choice from the last reply's `choices`"
+    )
 
 
 class Progress(Model):
@@ -64,6 +67,9 @@ class ChatTurnOut(Model):
     readback: str | None = Field(None, description="Stage readback: the summary to agree with")
     progress: Progress | None = Field(None, description="Profile interview only")
     buttons: list[Workflow] = Field(default_factory=list, description="Stage choose: show these buttons")
+    choices: list[Choice] = Field(
+        default_factory=list, description="Tap answers for this question; send one back as `choice`"
+    )
     cards: list[TurnCard] = Field(
         default_factory=list,
         description="Each card has a `kind`: `profile` (the Kaabil Card), `career` (one suggested path) "

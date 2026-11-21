@@ -5,9 +5,10 @@ confirmed facts arrive in `state.known` (loaded by the service). Code decides th
 
 1. no saved profile       -> "build your profile first" (buttons: profile)
 2. private facts needed   -> ask consent once (income, gender); "no" means those criteria stay "not sure"
-3. facts still missing    -> one short question for only the facts that can still change a result
-                             (schemes a known fact already rules out are not asked about), quote-checked,
-                             re-asked once, then read back; agreed facts are saved by the service
+3. facts still missing    -> one short question per turn, only for facts that can still change a result
+                             (schemes a known fact already rules out are not asked about); choices to tap
+                             (read by code, no AI call), typed answers quote-checked and re-asked once;
+                             then read back; agreed facts are saved by the service
 4. judge                  -> one AI call per scheme, all at the same time: each criterion judged from its
                              official clause, with a quote checked against that clause; the rules engine
                              then checks hard limits and can veto (eligibility_rules.py)
@@ -33,6 +34,7 @@ from kaabil.integrations.graph.state import EligibilityWork, GuideState, MoneyAs
 from kaabil.integrations.openrouter import AgentApi, OpenRouterError
 from kaabil.shared.common import Verdict
 from kaabil.shared.domain import (
+    Choice,
     CriterionResult,
     DocumentNeeded,
     Fact,
@@ -52,14 +54,62 @@ ASK_ORDER: tuple[MoneyAsk, ...] = (
     "gender",
 )
 PRIVATE: frozenset[MoneyAsk] = frozenset({"family_income_inr_year", "gender"})
-ASK_TEXT: dict[MoneyAsk, str] = {
-    "study_mode": "whether you study in a regular college, or by distance or open learning",
-    "institution_type": "whether your college is a government, government-aided or private college",
-    "class12_percentile": "your Class 12 percentile, if your board result shows it",
-    "holds_other_scholarship": "whether you already get any scholarship, fee waiver or stipend",
-    "family_income_inr_year": "your family's total income in a year",
-    "gender": "whether you are a girl or a boy (some scholarships are only for girls)",
+QUESTION: dict[MoneyAsk, str] = {
+    "study_mode": "Do you go to college regularly, or study by distance or open learning?",
+    "institution_type": "Is your college a government, government-aided or private college?",
+    "class12_percentile": "What is your Class 12 percentile? Some board results show it. "
+    "Type the number, or tap Skip.",
+    "holds_other_scholarship": "Do you already get any scholarship, fee waiver or stipend?",
+    "family_income_inr_year": "About how much does your whole family earn in a year? Say or type it, "
+    "or tap Skip.",
+    "gender": "Are you a girl or a boy? Some scholarships are only for girls.",
 }
+OPTIONS: dict[MoneyAsk, tuple[tuple[str, FactValue], ...]] = {
+    "study_mode": (("regular", "regular"), ("distance", "distance")),
+    "institution_type": (("government", "government"), ("aided", "aided"), ("private", "private")),
+    "holds_other_scholarship": (("yes", True), ("no", False)),
+    "gender": (("female", "female"), ("male", "male")),
+}
+"""Tap answers per question (choice id, fact value). Every question also has `skip`."""
+LABELS: dict[str, tuple[str, str, str]] = {
+    "regular": ("Regular college", "नियमित कॉलेज", "नियमित कॉलेज"),
+    "distance": ("Distance or open", "दूरस्थ या ओपन", "दूरस्थ किंवा मुक्त"),
+    "government": ("Government", "सरकारी", "सरकारी"),
+    "aided": ("Government-aided", "सरकारी अनुदानित", "अनुदानित"),
+    "private": ("Private", "प्राइवेट", "खाजगी"),
+    "yes": ("Yes", "हाँ", "हो"),
+    "no": ("No", "नहीं", "नाही"),
+    "female": ("Girl", "लड़की", "मुलगी"),
+    "male": ("Boy", "लड़का", "मुलगा"),
+    "skip": ("Skip", "छोड़ें", "वगळा"),
+}
+"""Choice labels in English, Hindi and Marathi: fixed words, so no translation call."""
+LANG_INDEX = {"en": 0, "hi": 1, "mr": 2}
+NUMBER = re.compile(
+    r"^\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:rupees|percentile)?\s*\.?\s*$", re.IGNORECASE
+)
+"""A typed plain number ("85", "3,00,000", "₹250000"): read by code, no AI call."""
+
+
+def choices_for(key: MoneyAsk, lang: str) -> list[Choice]:
+    at = LANG_INDEX.get(lang, 0)
+    ids = [cid for cid, _ in OPTIONS.get(key, ())] + ["skip"]
+    return [Choice(id=cid, label=LABELS[cid][at]) for cid in ids]
+
+
+def plain_number(key: MoneyAsk, message: str) -> FactValue | None:
+    """The answer to a number question when it is only a number; None when the AI should read it."""
+    found = NUMBER.match(message)
+    if found is None:
+        return None
+    value = float(found.group(1).replace(",", ""))
+    if key == "class12_percentile" and 0 <= value <= 100:
+        return value
+    if key == "family_income_inr_year" and 1000 <= value <= 100_000_000:  # "3" could mean 3 lakh: ask the AI
+        return int(value)
+    return None
+
+
 CONSENT_TEXT = (
     "To check scholarships, I need to ask a few private details: your family's yearly income and "
     "whether you are a girl or a boy. They are used only for this check, and you can skip any of them. "
@@ -212,16 +262,35 @@ class EligibilityAgent:
             if k in wanted and k not in facts and k not in work.asked and (private_ok or k not in PRIVATE)
         ]
 
-    def _ask(self, work: EligibilityWork, missing: list[MoneyAsk], again: bool = False) -> dict[str, Any]:
-        items = [ASK_TEXT[k] for k in missing]
-        listed = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-        question = f"To check scholarships, please tell me {listed}?"
+    @staticmethod
+    def _ask(state: GuideState, work: EligibilityWork, key: MoneyAsk, again: bool = False) -> dict[str, Any]:
+        """One question per turn, with its tap choices."""
+        question = QUESTION[key]
         if again:
             question = "Let's try that once more. " + question
         work.stage = "questions"
-        work.asking = missing
+        work.asking = [key]
         work.last_question = question
-        return self._result(work, question, "eligibility_questions")
+        return EligibilityAgent._result(
+            work, question, "eligibility_questions", choices=choices_for(key, state.lang)
+        )
+
+    async def _next(self, state: GuideState, work: EligibilityWork) -> dict[str, Any]:
+        """The next question, or the read-back once nothing is missing, or the check if nothing was heard."""
+        missing = self._missing(state, work, self._consented(state, work))
+        if missing:
+            work.retried = False
+            return self._ask(state, work, missing[0])
+        if work.pending_facts:
+            return self._readback(work)
+        work.stage = "idle"
+        return await self._judge(state, work)
+
+    @staticmethod
+    def _hear(work: EligibilityWork, key: FactKey, value: FactValue, said: str) -> None:
+        kept = {f.key: f for f in work.pending_facts}
+        kept[key] = Fact(key=key, value=value, said_as=said[:200], confirmed=False)
+        work.pending_facts = list(kept.values())
 
     # ------------------------------------------------------------ facts
 
@@ -259,6 +328,10 @@ class EligibilityAgent:
         return [f.model_dump(exclude={"updated_at"}) for f in work.pending_facts] != before
 
     async def _read_facts(self, state: GuideState, work: EligibilityWork) -> bool:
+        key = work.asking[0] if work.asking else None
+        if key is not None and (value := plain_number(key, state.message)) is not None:
+            self._hear(work, key, value, state.message.strip())
+            return True
         out = await self._api.structured(
             FACTS_SYSTEM,
             json.dumps({"question": work.last_question, "student_message": state.message}),
@@ -410,11 +483,7 @@ class EligibilityAgent:
             work.stage = "consent"
             work.last_question = CONSENT_TEXT
             return self._result(work, CONSENT_TEXT, "eligibility_consent")
-        missing = self._missing(state, work, private_ok)
-        if missing:
-            work.retried = False
-            return self._ask(work, missing)
-        return await self._judge(state, work)
+        return await self._next(state, work)
 
     async def turn(self, state: GuideState) -> dict[str, Any]:
         work = state.eligibility.model_copy(deep=True)
@@ -444,23 +513,33 @@ class EligibilityAgent:
                 work.stage = "idle"
                 return await self._judge(state, work, save_eligibility_facts=bool(work.pending_facts))
             if not state.message.strip():
-                return self._result(work, "What would you like to change?", "eligibility_readback")
+                # "Change" tapped: ask the questions again (answers are mostly taps).
+                work.pending_facts, work.asked, work.asking = [], [], []
+                return await self._next(state, work)
             await self._read_facts(state, work)
             return self._readback(work)
 
         if work.stage == "questions":
+            key = work.asking[0] if work.asking else None
+            if key is None:
+                return await self._next(state, work)
             if state.action == "start" and work.last_question:
-                return self._result(work, work.last_question, "eligibility_questions")
-            learned = await self._read_facts(state, work) if state.message.strip() else False
-            if not learned and not work.retried:
-                work.retried = True
-                return self._ask(work, work.asking, again=True)
-            work.asked = list(dict.fromkeys([*work.asked, *work.asking]))
+                return self._ask(state, work, key)
+            if state.choice is not None:
+                value = dict(OPTIONS.get(key, ())).get(state.choice)
+                if value is None and state.choice != "skip":
+                    return self._ask(state, work, key)  # a stale tap from an earlier question
+                if value is not None:
+                    self._hear(work, key, value, LABELS[state.choice][0])
+            elif state.message.strip():
+                await self._read_facts(state, work)
+                heard = any(f.key == key for f in work.pending_facts)
+                if not heard and not work.retried:
+                    work.retried = True
+                    return self._ask(state, work, key, again=True)
+            work.asked = list(dict.fromkeys([*work.asked, key]))
             work.asking = []
-            if learned:
-                return self._readback(work)
-            work.stage = "idle"
-            return await self._judge(state, work)
+            return await self._next(state, work)
 
         # Start, a new "Find money" tap, or a message after the results: check again.
         if work.stage == "results":

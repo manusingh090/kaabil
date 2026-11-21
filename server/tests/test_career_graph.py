@@ -89,15 +89,18 @@ async def turn(
     button: Workflow | None = None,
     action: Literal["start", "answer", "agree", "change"] = "answer",
     known: dict[str, Any] | None = None,
+    choice: str | None = None,
+    lang: Literal["en", "hi", "mr"] = "en",
 ) -> GuideState:
     values: TurnInput = {
         "thread_id": THREAD,
         "student_id": STUDENT,
         "message_id": message_id,
-        "lang": "en",
+        "lang": lang,
         "action": action,
         "message": message,
         "button": button,
+        "choice": choice,
         "known": KNOWN if known is None else known,
     }
     return GuideState.model_validate(await graph.ainvoke(values, CONFIG))

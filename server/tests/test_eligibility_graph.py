@@ -8,7 +8,13 @@ from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
 
-from kaabil.integrations.agents.eligibility_runtime import CONSENT_TEXT, NEED_PROFILE, inr
+from kaabil.integrations.agents.eligibility_runtime import (
+    CONSENT_TEXT,
+    NEED_PROFILE,
+    QUESTION,
+    inr,
+    plain_number,
+)
 from kaabil.integrations.graph.runtime import build_graph
 from kaabil.integrations.openrouter import OpenRouterError
 from scripts.seed_schemes import read_schemes
@@ -112,11 +118,13 @@ def test_rahul_the_regular_course_rule_vetoes_without_any_model_call() -> None:
 
         ask = await turn(graph, "message-0002", action="agree", known=KNOWN)
         assert ask.stage == "eligibility_questions" and ask.save_sensitive_consent
-        assert "family's total income" in ask.reply and "girl or a boy" in ask.reply
-        assert "regular college" in ask.reply and ask.reply.count("?") == 1
+        assert ask.reply == QUESTION["study_mode"], "one short question at a time"
+        assert [c.id for c in ask.choices] == ["regular", "distance", "skip"]
 
         back = await turn(graph, "message-0003", message=RAHUL_SAYS, known=KNOWN)
-        assert back.stage == "eligibility_readback" and not back.save_eligibility_facts
+        assert back.stage == "eligibility_readback" and not back.save_eligibility_facts, (
+            "everything was said in one answer: no more questions"
+        )
         assert "₹3,00,000 a year" in back.reply and "distance learning" in back.reply
 
         done = await turn(graph, "message-0004", action="agree", known=KNOWN)
@@ -258,21 +266,80 @@ def test_declining_consent_asks_nothing_private_and_leaves_those_rules_not_sure(
     asyncio.run(work())
 
 
-def test_unclear_answer_is_asked_once_more_then_checked_with_what_is_known() -> None:
+def test_unclear_answer_is_asked_once_more_then_the_next_question() -> None:
     async def work() -> None:
-        api = FakeApi(
-            [facts(), facts(), OpenRouterError("down"), OpenRouterError("down"), OpenRouterError("down")]
-        )
+        api = FakeApi([facts(), facts()])
         graph = graph_for(api)
         known = KNOWN | {"sensitive_consent": True}
         await turn(graph, "message-0001", action="start", button="eligibility", known=known)
         again = await turn(graph, "message-0002", message="hmm", known=known)
-        assert again.reply.startswith("Let's try that once more.")
-        done = await turn(graph, "message-0003", message="I don't know", known=known)
-        assert done.stage == "eligibility_results" and not done.save_eligibility_facts
-        assert all(r.status in ("not_sure", "not_eligible") for r in done.eligibility.results)
+        assert again.reply == "Let's try that once more. " + QUESTION["study_mode"]
+        assert [c.id for c in again.choices] == ["regular", "distance", "skip"]
+        nxt = await turn(graph, "message-0003", message="I don't know", known=known)
+        assert (nxt.stage, nxt.reply) == ("eligibility_questions", QUESTION["institution_type"])
 
     asyncio.run(work())
+
+
+def test_tapped_answers_need_no_model_call_until_judging() -> None:
+    """Rahul by taps: each answer is one tap (or a plain number), read by code."""
+
+    async def work() -> None:
+        api = FakeApi([OpenRouterError("down")] * 4)
+        graph = graph_for(api)
+        known = KNOWN | {"sensitive_consent": True}
+        ask = await turn(graph, "message-0001", action="start", button="eligibility", known=known, lang="hi")
+        assert [c.label for c in ask.choices] == ["नियमित कॉलेज", "दूरस्थ या ओपन", "छोड़ें"]
+        seen = [ask.eligibility.asking[0]]
+        answers = {
+            "study_mode": {"choice": "regular"},
+            "institution_type": {"choice": "government"},
+            "class12_percentile": {"choice": "skip"},
+            "holds_other_scholarship": {"choice": "no"},
+            "family_income_inr_year": {"message": "3,00,000"},
+            "gender": {"choice": "male"},
+        }
+        state = ask
+        for n in range(2, 12):
+            if state.stage != "eligibility_questions":
+                break
+            key = state.eligibility.asking[0]
+            stale = await turn(
+                graph, f"message-{n:04d}", choice="female" if key != "gender" else "yes", known=known
+            )
+            assert stale.eligibility.asking == [key], "a tap that does not fit the question asks it again"
+            state = await turn(graph, f"message-{n:04d}x", known=known, **answers[key])  # type: ignore[arg-type]
+            if state.stage == "eligibility_questions":
+                seen.append(state.eligibility.asking[0])
+        assert state.stage == "eligibility_readback"
+        assert seen == [
+            "study_mode",
+            "institution_type",
+            "class12_percentile",
+            "holds_other_scholarship",
+            "family_income_inr_year",
+            "gender",
+        ]
+        assert "₹3,00,000 a year" in state.reply and "Class 12" not in state.reply, "a skip is not a fact"
+        assert not [c for c in api.model_calls if c["schema"] == "MoneyFactsOut"], "no AI call to read taps"
+
+        again = await turn(graph, "message-0090", action="change", known=known)
+        assert (again.stage, again.reply) == ("eligibility_questions", QUESTION["study_mode"]), (
+            "Change starts the questions again"
+        )
+
+    asyncio.run(work())
+
+
+def test_plain_numbers_are_read_by_code() -> None:
+    assert plain_number("class12_percentile", "85") == 85
+    assert plain_number("class12_percentile", "92.5 percentile") == 92.5
+    assert plain_number("family_income_inr_year", "₹3,00,000") == 300000
+    assert plain_number("family_income_inr_year", "250000 rupees") == 250000
+    assert plain_number("family_income_inr_year", "3") is None, "3 could mean 3 lakh: the AI reads it"
+    assert plain_number("family_income_inr_year", "three lakh") is None
+    assert plain_number("class12_percentile", "85%") is None, "a percentage is not a percentile"
+    assert plain_number("class12_percentile", "120") is None
 
 
 def test_a_passed_deadline_is_said_with_the_next_round() -> None:
