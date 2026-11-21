@@ -28,6 +28,8 @@ class Me {
     required this.phoneLast4,
     required this.isMinor,
     this.consentAt,
+    this.className,
+    this.institution,
   });
 
   factory Me.fromJson(Json j) => Me(
@@ -38,6 +40,8 @@ class Me {
         phoneLast4: (j['phone_last4'] as String?) ?? '',
         isMinor: (j['is_minor'] as bool?) ?? true,
         consentAt: _date(j['consent_at']),
+        className: (j['school_class'] as Json?)?['name'] as String?,
+        institution: (j['school_class'] as Json?)?['institution'] as String?,
       );
 
   final String id;
@@ -48,7 +52,13 @@ class Me {
   final bool isMinor;
   final DateTime? consentAt;
 
+  /// Students: the class they joined with their teacher's code, or null before joining.
+  final String? className;
+  final String? institution;
+
   bool get isStudent => role == 'student';
+  bool get isTeacher => role == 'teacher';
+  bool get inClass => className != null;
 }
 
 /// `POST /auth/verify`: the token to send with every later call, and who logged in.

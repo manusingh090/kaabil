@@ -10,6 +10,7 @@ import 'models.dart';
 import 'money.dart';
 import 'profile.dart';
 import 'student.dart';
+import 'teacher.dart';
 
 /// Every non-2xx response. [code] is the server's error code, e.g. "invalid_code", "forbidden", "no_account".
 class ApiException implements Exception {
@@ -441,6 +442,36 @@ class KaabilApi {
       rethrow;
     }
   }
+
+  /// Students: join a teacher's class with its 6-character code. Returns the account with the class.
+  Future<Me> joinClass(String joinCode) async =>
+      Me.fromJson(await _post('/me/class', {'join_code': joinCode.trim().toUpperCase()}));
+
+  // ---------------------------------------------------------------- new backend: teacher view
+
+  /// The teacher's classes with their join codes.
+  Future<List<ClassData>> teacherClasses() async =>
+      (await _getList('/teacher/classes')).map(ClassData.fromJson).toList();
+
+  Future<ClassData> createClass({required String name, required String institution}) async =>
+      ClassData.fromJson(await _post('/teacher/classes', {'name': name, 'institution': institution}));
+
+  /// Profiles of the teacher's students that wait for the teacher's check.
+  Future<List<ProfileReviewData>> profilesToCheck() async =>
+      (await _getList('/teacher/profiles')).map(ProfileReviewData.fromJson).toList();
+
+  /// Verify a profile (the card shows verified), or ask for changes: [note] is then required.
+  Future<ProfileReviewData> checkProfile(String studentId, {required bool verify, String? note}) async =>
+      ProfileReviewData.fromJson(await _post('/teacher/profiles/$studentId/verify', {
+        'decision': verify ? 'verify' : 'request_changes',
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      }));
+
+  Future<List<AlertData>> teacherAlerts() async =>
+      (await _getList('/teacher/alerts')).map(AlertData.fromJson).toList();
+
+  Future<AlertData> closeAlert(String alertId) async =>
+      AlertData.fromJson(await _post('/teacher/alerts/$alertId/close'));
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

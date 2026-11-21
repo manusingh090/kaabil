@@ -10,3 +10,4 @@ export 'src/models.dart';
 export 'src/money.dart';
 export 'src/profile.dart';
 export 'src/student.dart';
+export 'src/teacher.dart';
