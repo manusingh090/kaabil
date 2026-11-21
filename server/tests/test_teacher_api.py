@@ -186,3 +186,45 @@ def test_a_teacher_cannot_see_or_check_another_teachers_students(
     assert verify.json()["error"]["code"] == "student_not_found"
     assert client.post(f"/teacher/alerts/{alert_id}/close", headers=bearer(other)).status_code == 404
     assert client.get("/profile/me", headers=bearer(student)).json()["status"] == "waiting_teacher"
+
+
+def test_teacher_sees_the_students_in_the_class_and_one_students_details(
+    client: TestClient, settings: Settings
+) -> None:
+    teacher = make_teacher(client, settings)
+    other = make_teacher(client, settings, OTHER_TEACHER)
+    school_class = new_class(client, teacher)
+    student_body = login(client, STUDENT)
+    student, student_id = student_body["access_token"], student_body["user"]["id"]
+    late = login(client, "+919800000009")["access_token"]
+    assert join(client, late, school_class["join_code"]).status_code == 200
+    assert join(client, student, school_class["join_code"]).status_code == 200
+    save_profile(client, student)
+
+    listed = client.get("/teacher/students", headers=bearer(teacher))
+    assert listed.status_code == 200, listed.text
+    rows = {r["student_id"]: r for r in listed.json()}
+    assert len(rows) == 2
+    row = rows[student_id]
+    assert (row["know_me"], row["class_name"], row["path_count"], row["money"]) == (
+        "waiting_teacher",
+        "B.Com 2",
+        0,
+        None,
+    )
+    assert row["open_alerts"] == 1, "the profile waiting for a check"
+    assert {r["know_me"] for r in rows.values()} == {"waiting_teacher", "not_started"}
+    one_class = client.get(f"/teacher/students?class_id={school_class['id']}", headers=bearer(teacher))
+    assert len(one_class.json()) == 2
+
+    detail = client.get(f"/teacher/students/{student_id}", headers=bearer(teacher)).json()
+    assert detail["fields"]["skills"] == ["phone repair"]
+    assert detail["card"]["share_code"] and detail["paths"] == [] and detail["schemes"] == []
+    assert [a["kind"] for a in detail["alerts"]] == ["profile_to_verify"]
+    assert "facts" not in detail, "private answers never reach the teacher"
+
+    assert client.get("/teacher/students", headers=bearer(other)).json() == []
+    assert client.get(f"/teacher/students/{student_id}", headers=bearer(other)).status_code == 404
+    wrong = client.get(f"/teacher/students?class_id={school_class['id']}", headers=bearer(other))
+    assert wrong.status_code == 404
+    assert client.get("/teacher/students", headers=bearer(student)).status_code == 403

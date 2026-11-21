@@ -2511,6 +2511,245 @@
         ]
       }
     },
+    "/teacher/students": {
+      "get": {
+        "tags": [
+          "teacher"
+        ],
+        "summary": "My Students",
+        "description": "Students in the teacher's classes (or one class with `class_id`), newest first: Know me status,\nclass or course and place, path count, scholarship counts, open alerts. No private answers.",
+        "operationId": "my_students_teacher_students_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudentOut"
+                  },
+                  "title": "Response My Students Teacher Students Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/students/{student_id}": {
+      "get": {
+        "tags": [
+          "teacher"
+        ],
+        "summary": "One Student",
+        "description": "One of the teacher's students: the five Know me fields, card, paths, scholarship statuses (no\nreasons, which can reveal private answers) and open alerts. 404 for a student in another class.",
+        "operationId": "one_student_teacher_students__student_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "teacher"
+        ]
+      }
+    },
     "/teacher/profiles": {
       "get": {
         "tags": [
@@ -4761,6 +5000,28 @@
         ],
         "title": "Link"
       },
+      "MoneyCounts": {
+        "properties": {
+          "eligible": {
+            "type": "integer",
+            "title": "Eligible",
+            "default": 0
+          },
+          "not_sure": {
+            "type": "integer",
+            "title": "Not Sure",
+            "default": 0
+          },
+          "not_eligible": {
+            "type": "integer",
+            "title": "Not Eligible",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MoneyCounts"
+      },
       "OtpRequest": {
         "properties": {
           "phone": {
@@ -4799,6 +5060,35 @@
           "resend_after_s"
         ],
         "title": "OtpSent"
+      },
+      "PathBrief": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "title": "Career Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "good",
+              "possible"
+            ],
+            "title": "Fit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "fit"
+        ],
+        "title": "PathBrief"
       },
       "Pay": {
         "properties": {
@@ -5341,6 +5631,41 @@
         ],
         "title": "RuledOut"
       },
+      "SchemeBrief": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "title": "Scheme Id"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "not_eligible",
+              "not_sure"
+            ],
+            "title": "Status"
+          },
+          "needs_teacher_check": {
+            "type": "boolean",
+            "title": "Needs Teacher Check",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "short_name",
+          "status"
+        ],
+        "title": "SchemeBrief",
+        "description": "A scholarship's status only: the reasons can reveal private answers, so they stay with the student."
+      },
       "SchemeCardOut": {
         "properties": {
           "kind": {
@@ -5777,6 +6102,287 @@
           "checked"
         ],
         "title": "Source"
+      },
+      "StudentDetailOut": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Student Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone_last4": {
+            "type": "string",
+            "title": "Phone Last4"
+          },
+          "class_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Class Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
+          "studies": {
+            "$ref": "#/components/schemas/Studies"
+          },
+          "know_me": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "waiting_teacher",
+              "verified",
+              "changes_requested",
+              "draft"
+            ],
+            "title": "Know Me"
+          },
+          "path_count": {
+            "type": "integer",
+            "title": "Path Count",
+            "description": "Paths in the latest Plan my path; 0 before the first plan",
+            "default": 0
+          },
+          "top_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Top Paths",
+            "description": "First path titles"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest Find money check; None before the first"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts",
+            "default": 0
+          },
+          "signed_up_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signed Up At"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileFields"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The five Know me fields; None before Know me"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KaabilCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacher_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Note"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/PathBrief"
+            },
+            "type": "array",
+            "title": "Paths"
+          },
+          "plan_made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Made At"
+          },
+          "schemes": {
+            "items": {
+              "$ref": "#/components/schemas/SchemeBrief"
+            },
+            "type": "array",
+            "title": "Schemes"
+          },
+          "money_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money Checked At"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Alerts",
+            "description": "Open alerts about this student"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "name",
+          "phone_last4",
+          "class_id",
+          "class_name",
+          "studies",
+          "know_me",
+          "signed_up_at"
+        ],
+        "title": "StudentDetailOut"
+      },
+      "StudentOut": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Student Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone_last4": {
+            "type": "string",
+            "title": "Phone Last4"
+          },
+          "class_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Class Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
+          "studies": {
+            "$ref": "#/components/schemas/Studies"
+          },
+          "know_me": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "waiting_teacher",
+              "verified",
+              "changes_requested",
+              "draft"
+            ],
+            "title": "Know Me"
+          },
+          "path_count": {
+            "type": "integer",
+            "title": "Path Count",
+            "description": "Paths in the latest Plan my path; 0 before the first plan",
+            "default": 0
+          },
+          "top_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Top Paths",
+            "description": "First path titles"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest Find money check; None before the first"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts",
+            "default": 0
+          },
+          "signed_up_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signed Up At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "name",
+          "phone_last4",
+          "class_id",
+          "class_name",
+          "studies",
+          "know_me",
+          "signed_up_at"
+        ],
+        "title": "StudentOut",
+        "description": "One student in the teacher's classes: where they are with Know me, Plan my path and Find money.\nNever private answers (income, gender): only class or course and place, and statuses."
       },
       "Studies": {
         "properties": {

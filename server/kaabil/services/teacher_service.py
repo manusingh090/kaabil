@@ -6,12 +6,25 @@ A teacher only ever sees students in their own classes (Teacher Helper guardrail
 from __future__ import annotations
 
 from kaabil.core.http import ApiError
-from kaabil.dto.teacher import AlertOut, ClassIn, ClassOut, ProfileReviewOut, ProfileVerifyIn
-from kaabil.models import Profile, SchoolClass, User
+from kaabil.dto.teacher import (
+    AlertOut,
+    ClassIn,
+    ClassOut,
+    MoneyCounts,
+    PathBrief,
+    ProfileReviewOut,
+    ProfileVerifyIn,
+    SchemeBrief,
+    StudentDetailOut,
+    StudentOut,
+)
+from kaabil.models import Alert, CareerPlan, EligibilityCheck, Profile, SchoolClass, User
 from kaabil.repositories.alert_repository import AlertRepository
+from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.class_repository import ClassRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
+from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.shared.domain import Studies
 
 
@@ -25,11 +38,18 @@ def student_name(user: User | None, profile: Profile | None = None) -> str:
 
 class TeacherService:
     def __init__(
-        self, classes: ClassRepository, profiles: ProfileRepository, alerts: AlertRepository
+        self,
+        classes: ClassRepository,
+        profiles: ProfileRepository,
+        alerts: AlertRepository,
+        careers: CareerRepository,
+        schemes: SchemeRepository,
     ) -> None:
         self._classes = classes
         self._profiles = profiles
         self._alerts = alerts
+        self._careers = careers
+        self._schemes = schemes
 
     async def _class_out(self, school_class: SchoolClass) -> ClassOut:
         return ClassOut(
@@ -91,6 +111,97 @@ class TeacherService:
         await self._alerts.close_kind(teacher_id, student_id, "profile_to_verify")
         return self._review(profile, students[student_id], classes)
 
+    # ------------------------------------------------------------ students
+
+    @staticmethod
+    def _alert_out(a: Alert, students: dict[str, User]) -> AlertOut:
+        return AlertOut(
+            id=a.id,
+            kind=a.kind,
+            student_id=a.student_id,
+            student_name=student_name(students.get(a.student_id)),
+            detail=a.detail,
+            created_at=a.created_at,
+        )
+
+    async def _student(
+        self,
+        user: User,
+        classes: dict[str, SchoolClass],
+        alerts: list[Alert],
+    ) -> tuple[StudentOut, Profile | None, CareerPlan | None, EligibilityCheck | None]:
+        profile = await self._profiles.get(user.id)
+        plan = await self._careers.plan(user.id)
+        check = await self._schemes.latest(user.id)
+        money = None
+        if check is not None:
+            money = MoneyCounts(
+                eligible=sum(r.status == "eligible" for r in check.results),
+                not_sure=sum(r.status == "not_sure" for r in check.results),
+                not_eligible=sum(r.status == "not_eligible" for r in check.results),
+            )
+        school_class = classes.get(user.class_id or "")
+        out = StudentOut(
+            student_id=user.id,
+            name=student_name(user, profile),
+            phone_last4=user.phone_last4,
+            class_id=school_class.id if school_class else (user.class_id or ""),
+            class_name=school_class.name if school_class else "",
+            studies=Studies.from_facts(profile.facts) if profile else Studies(),
+            know_me=profile.status if profile else "not_started",
+            path_count=len(plan.cards) if plan else 0,
+            top_paths=[c.title for c in plan.cards[:3]] if plan else [],
+            money=money,
+            open_alerts=sum(a.student_id == user.id for a in alerts),
+            signed_up_at=user.created_at,
+        )
+        return out, profile, plan, check
+
+    async def students(self, teacher_id: str, class_id: str | None = None) -> list[StudentOut]:
+        """Every student in the teacher's classes (or one class), newest first."""
+        students, classes = await self._students(teacher_id)
+        if class_id is not None and class_id not in classes:
+            raise ApiError(404, "class_not_found", "This is not one of your classes")
+        alerts = await self._alerts.open_for(teacher_id)
+        chosen = [u for u in students.values() if class_id is None or u.class_id == class_id]
+        chosen.sort(key=lambda u: u.created_at, reverse=True)
+        return [(await self._student(u, classes, alerts))[0] for u in chosen]
+
+    async def student(self, teacher_id: str, student_id: str) -> StudentDetailOut:
+        """One student of this teacher: profile, paths, scholarship statuses and open alerts."""
+        students, classes = await self._students(teacher_id)
+        user = students.get(student_id)
+        if user is None:
+            raise ApiError(404, "student_not_found", "This student is not in your classes")
+        alerts = await self._alerts.open_for(teacher_id)
+        out, profile, plan, check = await self._student(user, classes, alerts)
+        return StudentDetailOut(
+            **out.model_dump(),
+            fields=profile.fields if profile else None,
+            card=profile.card if profile else None,
+            teacher_note=profile.teacher_note if profile else None,
+            verified_at=profile.verified_at if profile else None,
+            paths=[PathBrief(career_id=c.career_id, title=c.title, fit=c.fit) for c in plan.cards]
+            if plan
+            else [],
+            plan_made_at=plan.updated_at if plan else None,
+            schemes=[
+                SchemeBrief(
+                    scheme_id=r.scheme_id,
+                    short_name=r.short_name or r.scheme_name,
+                    status=r.status,
+                    needs_teacher_check=r.needs_teacher_check,
+                )
+                for r in check.results
+            ]
+            if check
+            else [],
+            money_checked_at=check.updated_at if check else None,
+            alerts=[self._alert_out(a, students) for a in alerts if a.student_id == student_id],
+        )
+
+    # ------------------------------------------------------------ alerts
+
     async def alerts(self, teacher_id: str) -> list[AlertOut]:
         students, _ = await self._students(teacher_id)
         return [
@@ -123,4 +234,10 @@ class TeacherService:
 
 
 def make_teacher_service(db: Db) -> TeacherService:
-    return TeacherService(ClassRepository(db), ProfileRepository(db), AlertRepository(db))
+    return TeacherService(
+        ClassRepository(db),
+        ProfileRepository(db),
+        AlertRepository(db),
+        CareerRepository(db),
+        SchemeRepository(db),
+    )
