@@ -35,6 +35,7 @@ def _studies_question(request: pytest.FixtureRequest, monkeypatch: pytest.Monkey
     monkeypatch.setattr(
         profile_runtime, "ASK_STUDIES", request.node.get_closest_marker("studies") is not None
     )
+    monkeypatch.setattr(profile_runtime, "ASK_INTRO", request.node.get_closest_marker("intro") is not None)
 
 
 @pytest.fixture
