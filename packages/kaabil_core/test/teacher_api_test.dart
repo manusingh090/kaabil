@@ -120,6 +120,8 @@ void main() {
       'class_id': '665f1c2ab3e4d5f6a7b8c9d9',
       'class_name': 'B.Com 2',
       'studies': {'course_level': 'ug', 'course_name': 'B.Com', 'year_of_study': 2, 'district': 'Satara'},
+      'studies_label': 'B.Com, year 2',
+      'place': 'Satara',
       'know_me': 'verified',
       'path_count': 7,
       'top_paths': ['Accountant (Tally + GST)'],
@@ -155,7 +157,7 @@ void main() {
     final list = await api.teacherStudents(classId: '665f1c2ab3e4d5f6a7b8c9d9');
     final r = list.single;
     expect((r.knowMe, r.pathCount, r.eligible, r.notSure, r.moneyChecked), ('verified', 7, 1, 2, true));
-    expect((r.studies.courseName, r.studies.district), ('B.Com', 'Satara'));
+    expect((r.studies.courseName, r.studiesLabel, r.place), ('B.Com', 'B.Com, year 2', 'Satara'));
     final d = await api.teacherStudent(r.studentId);
     expect(d.summary.moneyChecked, isFalse);
     expect(d.fields!.skills, ['phone repair']);

@@ -107,6 +107,8 @@ class ClassStudentData {
     required this.classId,
     required this.className,
     required this.studies,
+    this.studiesLabel,
+    this.place,
     required this.knowMe,
     this.pathCount = 0,
     this.topPaths = const [],
@@ -126,6 +128,8 @@ class ClassStudentData {
       classId: (j['class_id'] as String?) ?? '',
       className: (j['class_name'] as String?) ?? '',
       studies: j['studies'] is Json ? Studies.fromJson(j['studies'] as Json) : const Studies(),
+      studiesLabel: j['studies_label'] as String?,
+      place: j['place'] as String?,
       knowMe: (j['know_me'] as String?) ?? 'not_started',
       pathCount: (j['path_count'] as int?) ?? 0,
       topPaths: [for (final t in (j['top_paths'] as List? ?? const [])) t as String],
@@ -143,6 +147,10 @@ class ClassStudentData {
   final String classId;
   final String className;
   final Studies studies;
+
+  /// "B.Com, year 2" and "Satara, Maharashtra", as on the Kaabil Card; null when not known.
+  final String? studiesLabel;
+  final String? place;
   final String knowMe;
   final int pathCount;
   final List<String> topPaths;
