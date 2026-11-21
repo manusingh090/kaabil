@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../app/theme.dart';
 import 'app.dart';
+import 'state.dart';
 
 /// Shared pieces of the profile app, following the Kaabil UI concepts (Design direction v1):
 /// cream background, blue and saffron, rounded cards, 44px+ touch targets, labels in the student's
@@ -279,4 +280,30 @@ class MicButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Switches between the three languages, showing the current one.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key, required this.app});
+
+  final ProfileState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final codes = languages.keys.toList();
+    final next = codes[(codes.indexOf(app.lang) + 1) % codes.length];
+    return Tooltip(
+      message: '${languages[next]}',
+      child: OutlinedButton.icon(
+        key: const Key('language'),
+        onPressed: () => app.setLang(next),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        icon: const Icon(Icons.translate, size: 18, color: K.blue),
+        label: Text(languages[app.lang]!, style: const TextStyle(fontSize: 14)),
+      ),
+    );
+  }
 }
