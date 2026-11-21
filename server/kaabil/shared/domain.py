@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from kaabil.shared.common import (
     Amount,
@@ -43,6 +43,12 @@ ShortText = Annotated[str, Field(min_length=1, max_length=500)]
 Tag = Annotated[str, Field(min_length=1, max_length=80)]
 
 
+def _not_skills(skills: list[str], interests: list[str]) -> list[str]:
+    """Interests without the ones already listed as skills (the model sometimes copies them across)."""
+    have = {s.strip().casefold() for s in skills}
+    return [i for i in interests if i.strip().casefold() not in have]
+
+
 class ProfileFields(Model):
     """What the student told us, in simple English. Strengths and interests only, no labels."""
 
@@ -51,6 +57,12 @@ class ProfileFields(Model):
     skills: list[Tag] = Field(default_factory=list, max_length=12)
     goals: list[Tag] = Field(default_factory=list, max_length=6)
     proud_moment: ShortText | None = None
+
+    @model_validator(mode="after")
+    def _interests_are_not_skills(self) -> ProfileFields:
+        # Also cleans profiles saved before this rule, whenever they are read.
+        self.interests = _not_skills(self.skills, self.interests)
+        return self
 
 
 ProfileStatus = Literal["draft", "waiting_teacher", "verified", "changes_requested"]
@@ -81,6 +93,11 @@ class KaabilCard(Model):
         pattern=r"^[A-Z0-9]{8}$",
         description="Code for the public card link; made when the profile is first saved, then kept",
     )
+
+    @model_validator(mode="after")
+    def _interests_are_not_strengths(self) -> KaabilCard:
+        self.interests = _not_skills(self.strengths, self.interests)
+        return self
 
 
 class CardText(Model):
