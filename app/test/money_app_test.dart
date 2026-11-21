@@ -206,16 +206,30 @@ void main() {
 
     await tester.tap(find.byKey(const Key('see-schemes')));
     await tester.pumpAndSettle();
-    expect(find.text('My scholarships'), findsOneWidget);
+    expect(find.text('Scholarships and schemes you can claim'), findsOneWidget);
     expect(find.text('Not sure yet'), findsOneWidget);
-    expect(find.text('Not eligible'), findsOneWidget);
     expect(find.byKey(const Key('teacher-check-aicte_pragati_degree')), findsOneWidget);
     expect(find.textContaining('nobody should ask you for a fee'), findsOneWidget);
+    expect(
+      find.text('Regular course only, not correspondence or distance learning'),
+      findsNothing,
+      reason: 'the rule checklist waits behind "Why?"',
+    );
+    await tester.tap(find.byKey(const Key('why-aicte_pragati_degree')));
+    await tester.pumpAndSettle();
+    expect(find.text('Regular course only, not correspondence or distance learning'), findsOneWidget);
 
+    expect(find.byKey(const Key('scheme-pm_usp_csss')), findsNothing, reason: 'schemes not open are folded');
+    await tester.tap(find.byKey(const Key('not-now')));
+    await tester.pumpAndSettle();
+    expect(find.text('Not eligible'), findsOneWidget);
     await tester.tap(find.byKey(const Key('scheme-pm_usp_csss')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('not correspondence or distance mode'), findsOneWidget, reason: 'the clause is cited');
     expect(find.text('Not met'), findsOneWidget);
+    expect(find.byKey(const Key('clause-regular_course')), findsNothing, reason: 'official words are one tap away');
+    await tester.tap(find.byKey(const Key('criterion-regular_course')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not correspondence or distance mode'), findsOneWidget, reason: 'the clause is cited');
     expect(find.text('Income certificate'), findsOneWidget);
     expect(find.text('Graduation, first three years: ₹12,000 a year'), findsOneWidget);
     final apply = tester.widget<SelectableText>(find.byKey(const Key('apply-url')));
@@ -245,7 +259,7 @@ void main() {
     final chats = server.bodies.length;
     await tester.tap(find.byKey(const Key('find-money')));
     await tester.pumpAndSettle();
-    expect(find.text('My scholarships'), findsOneWidget);
+    expect(find.text('Scholarships and schemes you can claim'), findsOneWidget);
     expect(server.bodies.length, chats, reason: 'a saved check opens without the chat');
   });
 }
