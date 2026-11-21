@@ -47,7 +47,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, the teacher endpoints (`/teacher/classes`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
 
 ## Student profile and Kaabil Card
 
@@ -58,6 +58,14 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 - `PATCH /profile/me` replaces the five fields; `PUT /profile/me/studies` replaces class or course and place (send every value; null clears one). Either way the card is rebuilt and waits for the teacher again.
 - `DELETE /profile/me` removes the profile, the card (its link stops working), the student's threads, messages and saved graph state. Distress alerts stay for the teacher. It answers 409 while a message is still being processed.
 - `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters) and the development `PHONE_SALT`.
+
+## Teacher view
+
+- A teacher (a phone given the `teacher` role by `seed_users`) makes a class with `POST /teacher/classes` and gets a 6-character join code; `GET /teacher/classes` lists them with the code and how many students joined.
+- A student joins with `POST /me/class` and the code (a wrong code is `class_not_found`). `GET /me` then shows `school_class`. A profile already waiting for a check when the student joins raises a "profile to verify" alert for the new teacher, since alerts only reach a teacher once the student is in their class.
+- `GET /teacher/profiles` lists profiles waiting for a check from the teacher's own students. `POST /teacher/profiles/{student_id}/verify` with `decision: verify` marks the profile and the Kaabil Card verified (`verified_on`, `verified_by`); `request_changes` needs a `note`, which the student sees as `teacher_note`. Either closes the "profile to verify" alert. A student's edit sends the profile back to waiting.
+- `GET /teacher/alerts` lists open alerts (distress, profile to verify, eligibility check) about students still in the teacher's classes; `POST /teacher/alerts/{id}/close` closes one.
+- A teacher never sees or checks another teacher's students (404).
 
 ## Voice (Sarvam)
 

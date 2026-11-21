@@ -19,7 +19,7 @@ Other docs:
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, images/
 server/                        backend (FastAPI + MongoDB), controller / service / repository; see server/README.md
-  kaabil/controllers/          HTTP only; login/account, chat, saved profile and audio work; others answer 501
+  kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money and teacher work; others answer 501
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
   kaabil/models/               11 application collections + indexes    kaabil/dto/   request/response bodies
@@ -105,6 +105,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-21: Teacher view on the server (Jagdeep Singh): a teacher (role from `seed_users`) makes a class with `POST /teacher/classes` and gets a 6-character join code (`GET /teacher/classes` lists them; join codes are unique); a student joins with `POST /me/class`, and `UserOut` now has `school_class`. `GET /teacher/profiles` and `POST /teacher/profiles/{student_id}/verify` (verify marks the profile and Kaabil Card verified; request_changes needs a note the student sees). `GET /teacher/alerts` and `POST /teacher/alerts/{id}/close`. A teacher sees only students in their own classes. Joining with a profile already waiting raises a "profile to verify" alert for the new teacher. New `repositories/class_repository.py`, `alert_repository.py`, `services/teacher_service.py`. No new dependencies.
 - 2026-11-21: Find money asks one short question per turn (Jagdeep Singh), only for facts that can still change a result, with tap answers: replies carry `choices` (`[{id, label}]`, labels in the student's language, always a `skip`) and the app sends the tapped `id` as the new `choice` form field of `POST /chat/turn`. Taps and typed plain numbers are read by code, with no model call; "Change" at the read-back starts the questions again. Fixed: the app replayed Kaabil's last reply when the student tapped Accept or Send. The results message is now short (what looks open, how many need checking or are not open); the reasons are on the screen.
 - 2026-11-21: Find money and Plan my path results follow the team's "Kaabil UI Concepts" Haq and CareerGPS boards (Jagdeep Singh), with less text at first and the rest on a tap: scholarship counts, short scheme cards with "Why?" opening the rule checklist and schemes not open folded into one row; a row of path cards to pick from, three numbers, a first-steps timeline, "Why it fits you" and "Watch out" folded. Apply shows the official link to copy (no new dependency). Names stay as in `docs/KAABIL.md`.
 - 2026-11-20: Find money in the app (Jagdeep Singh): the Find money tile opens the chat in `workflow: 'eligibility'` (consent Yes / No, question, read-back, "See my scholarships") or the saved check; new `app/lib/profile/screens/money_screens.dart` (My scholarships, Scheme details with each rule's verdict and official clause, documents, apply link). `kaabil_core`: `src/money.dart`, scheme cards in chat replies, `getEligibility`. Catalogue text (criteria, benefit) is English for now; scheme names are never translated.

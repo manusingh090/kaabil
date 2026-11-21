@@ -561,7 +561,7 @@
           "login"
         ],
         "summary": "Join Class",
-        "description": "Join a teacher's class with its code. The teacher then verifies the profile and signs missions.",
+        "description": "Join a teacher's class with its code (or move to another class). The teacher then verifies the\nprofile; a profile already waiting for a check shows up for the new teacher.",
         "operationId": "join_class_me_class_post",
         "requestBody": {
           "content": {
@@ -2294,12 +2294,117 @@
       }
     },
     "/teacher/classes": {
+      "get": {
+        "tags": [
+          "teacher"
+        ],
+        "summary": "My Classes",
+        "description": "The teacher's classes with their join codes, oldest first.",
+        "operationId": "my_classes_teacher_classes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClassOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Classes Teacher Classes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "teacher"
+        ]
+      },
       "post": {
         "tags": [
           "teacher"
         ],
         "summary": "Create Class",
-        "description": "Create a class; students join it with its code.",
+        "description": "Create a class; students join it with its 6-character code (`POST /me/class`).",
         "operationId": "create_class_teacher_classes_post",
         "requestBody": {
           "content": {
@@ -2412,7 +2517,7 @@
           "teacher"
         ],
         "summary": "Profiles To Verify",
-        "description": "Profiles the teacher's students agreed to, waiting for the teacher's check.",
+        "description": "Profiles of the teacher's students that wait for the teacher's check, oldest first.",
         "operationId": "profiles_to_verify_teacher_profiles_get",
         "responses": {
           "200": {
@@ -2519,7 +2624,7 @@
           "teacher"
         ],
         "summary": "Verify Profile",
-        "description": "Verify the student's claims before the Kaabil Card can be shared.",
+        "description": "Verify the profile (the Kaabil Card shows \"verified\") or ask for changes with a note.\nOnly for a profile that waits for a check (409 otherwise); closes its \"profile to verify\" alert.",
         "operationId": "verify_profile_teacher_profiles__student_id__verify_post",
         "security": [
           {
@@ -2643,7 +2748,7 @@
           "teacher"
         ],
         "summary": "Open Alerts",
-        "description": "Distressed students and profiles to verify, for the teacher's own students.",
+        "description": "Open alerts about the teacher's own students: distress, profiles to verify, scholarship checks.",
         "operationId": "open_alerts_teacher_alerts_get",
         "responses": {
           "200": {
@@ -2750,6 +2855,7 @@
           "teacher"
         ],
         "summary": "Close Alert",
+        "description": "Mark an alert as handled. Safe to repeat.",
         "operationId": "close_alert_teacher_alerts__alert_id__close_post",
         "security": [
           {
@@ -3846,6 +3952,26 @@
         ],
         "title": "ClassIn"
       },
+      "ClassInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "institution": {
+            "type": "string",
+            "title": "Institution"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "institution"
+        ],
+        "title": "ClassInfo",
+        "description": "The class a student joined, to show on their Home."
+      },
       "ClassOut": {
         "properties": {
           "id": {
@@ -4468,7 +4594,8 @@
           "join_code": {
             "type": "string",
             "pattern": "^[A-Z0-9]{6}$",
-            "title": "Join Code"
+            "title": "Join Code",
+            "description": "Upper case, as the teacher's app shows it"
           }
         },
         "additionalProperties": false,
@@ -4932,8 +5059,16 @@
             "type": "string",
             "title": "Name"
           },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
           "fields": {
             "$ref": "#/components/schemas/ProfileFields"
+          },
+          "studies": {
+            "$ref": "#/components/schemas/Studies",
+            "description": "Class or course and place, from the confirmed facts"
           },
           "status": {
             "type": "string",
@@ -4944,6 +5079,44 @@
               "changes_requested"
             ],
             "title": "Status"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KaabilCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacher_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Note"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
           }
         },
         "additionalProperties": false,
@@ -4951,10 +5124,15 @@
         "required": [
           "student_id",
           "name",
+          "class_name",
           "fields",
-          "status"
+          "studies",
+          "status",
+          "card",
+          "updated_at"
         ],
-        "title": "ProfileReviewOut"
+        "title": "ProfileReviewOut",
+        "description": "A student's profile as their teacher sees it, to verify or send back."
       },
       "ProfileUpdate": {
         "properties": {
@@ -4990,7 +5168,8 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Note",
+            "description": "Needed when asking for changes"
           }
         },
         "additionalProperties": false,
@@ -4998,7 +5177,8 @@
         "required": [
           "decision"
         ],
-        "title": "ProfileVerifyIn"
+        "title": "ProfileVerifyIn",
+        "description": "verify: the card shows \"verified\". request_changes: the student sees the note and edits."
       },
       "Progress": {
         "properties": {
@@ -5799,6 +5979,17 @@
               }
             ],
             "title": "Class Id"
+          },
+          "school_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Students: the class they joined"
           },
           "phone_last4": {
             "type": "string",
