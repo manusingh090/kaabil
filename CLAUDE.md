@@ -105,6 +105,14 @@ Server rules:
 
 Newest first.
 
+- 2026-11-22: LangSmith tracing: direct `langsmith>=0.15,<1` dependency; `integrations/tracing.py`
+  groups graph and provider spans by conversation and redacts trace copies. Chat turn roots include
+  replay/stage metadata; OpenRouter traces each attempt and validation, preserving token usage and
+  provider cost; Sarvam voice calls are custom spans with audio sizes. Defaults in `.env.example`:
+  US endpoint, agent `kabbil`, environment `local`. Shutdown flushes traces. `server/LANGSMITH.md`
+  documents setup; `uv run --env-file .env python -m scripts.try_tracing` runs synthetic provider
+  checks with temporary checkpoints. No API contract change.
+
 - 2026-11-21: Know me asks name and age first (Jagdeep Singh), outside the five questions and skipped when known, with ideas from Nikunj's prototype (`voice_models&profiler_agent/proto/agent.py`): an age that does not fit the class or course is asked again, a later answer contradicting age, class or place is asked about ("which is right?"), and an off-topic question gets one short answer before the question again. The name goes on the account (card first name), age becomes a confirmed `age` fact, so Plan my path no longer asks it. The name stays out of the interview model's input. Test marker `intro`.
 - 2026-11-21: Teacher sees their students (Jagdeep Singh): `GET /teacher/students` (optional `class_id`) lists everyone in the teacher's classes with Know me status, class or course and place, path count, scholarship counts and open alerts; `GET /teacher/students/{student_id}` adds the five Know me fields, card, path titles, scholarship names with status (no reasons, which can reveal income) and open alerts. Never private answers. In the app the teacher view has a dark header and a bottom bar (Home, Students, Class); a student page opens from the Students tab. Fixed: an interest already listed as a skill is dropped (profile fields and the card, also for saved profiles), so the card no longer shows the same words twice.
 - 2026-11-21: Teacher view in the app (Jagdeep Singh): a teacher phone logs in to a Teacher home (`app/lib/profile/screens/teacher_screens.dart`): make a class and show its join code, "Profiles to check" (Verify or Ask for changes with a note), "Alerts" (Done). Students get a "Join your class" box on Home and see the teacher's note on Home and My profile. `kaabil_core`: `src/teacher.dart`, `joinClass`, `Me.className`. No new dependencies.
