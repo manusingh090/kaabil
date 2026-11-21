@@ -26,6 +26,7 @@ from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, KnownStud
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
 from kaabil.integrations.privacy import redact
 from kaabil.integrations.sarvam import SarvamError
+from kaabil.integrations.tracing import student_trace_name, trace_input, trace_output, trace_span
 from kaabil.models import Alert, CareerPlan, EligibilityCheck, Message, Profile, Thread, User
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
@@ -234,6 +235,38 @@ class ChatService:
     async def turn(
         self, me: Principal, form: ChatTurnForm, audio: bytes | None = None, filename: str = "answer.wav"
     ) -> TurnResult:
+        thread_id = form.thread_id or stable_id("thread", me.id, form.message_id)
+        with trace_span(
+            "kaabil.chat.turn",
+            inputs={
+                "action": form.action,
+                "button": form.button,
+                "lang": form.lang,
+                "input_kind": "audio" if audio is not None else "text" if form.text else "button",
+            },
+            metadata={
+                "thread_id": thread_id,
+                "message_id": form.message_id,
+                "lang": form.lang,
+                "workflow": form.button or "guide",
+                "deployment": self._settings.env,
+            },
+        ) as span:
+            result = await self._execute_turn(me, form, audio, filename)
+            trace_output(span, result.response.model_dump(mode="json"))
+            if span is not None:
+                span.add_metadata(
+                    {
+                        "replayed": result.response.replayed,
+                        "stage": result.response.stage,
+                        "workflow": result.response.workflow or "guide",
+                    }
+                )
+            return result
+
+    async def _execute_turn(
+        self, me: Principal, form: ChatTurnForm, audio: bytes | None, filename: str
+    ) -> TurnResult:
         if me.role != "student":
             raise ApiError(403, "forbidden", "Only students may use the profile conversation")
         self._validate(form, audio)
@@ -292,7 +325,8 @@ class ChatService:
                 cached = await self._chats.message(form.message_id)
                 if cached is not None:
                     return self._replay(cached, me, form, fingerprint)
-                return await self._process(user, form, audio, filename, thread_id, token, fingerprint)
+                with student_trace_name(user.name):
+                    return await self._process(user, form, audio, filename, thread_id, token, fingerprint)
         finally:
             await self._chats.release(thread_id, token)
 
@@ -306,7 +340,11 @@ class ChatService:
         token: str,
         fingerprint: str,
     ) -> TurnResult:
-        config: RunnableConfig = {"configurable": {"thread_id": thread_id}, "recursion_limit": 8}
+        config: RunnableConfig = {
+            "configurable": {"thread_id": thread_id},
+            "recursion_limit": 8,
+            "metadata": {"thread_id": thread_id, "message_id": form.message_id, "lang": form.lang},
+        }
         snapshot = await self._graph.aget_state(config)
         previous = GuideState.model_validate(snapshot.values) if snapshot.values else None
         if previous is not None and previous.student_id != user.id:
@@ -349,6 +387,14 @@ class ChatService:
             GuideState.model_validate(inputs)
             result = await self._graph.ainvoke(inputs, config)
         state = GuideState.model_validate(result)
+        trace_input(
+            {
+                "messages": [{"role": "user", "content": state.message}],
+                "action": form.action,
+                "button": form.button,
+                "lang": form.lang,
+            }
+        )
         localized, audio_wav = await self._localize(state)
         cards: list[ProfileCardOut | CareerCardOut | SchemeCardOut] = []
         if state.save_career_facts:
