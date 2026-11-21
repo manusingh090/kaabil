@@ -49,7 +49,10 @@ class SchoolClass(UserDoc):
     """One teacher's class. Student data stays inside this class (Teacher Helper guardrail)."""
 
     collection: ClassVar[str] = "classes"
-    indexes: ClassVar[tuple[Index, ...]] = (Index(name="teacher", keys=(("teacher_id", 1),)),)
+    indexes: ClassVar[tuple[Index, ...]] = (
+        Index(name="teacher", keys=(("teacher_id", 1),)),
+        Index(name="join_code_unique", keys=(("join_code", 1),), unique=True),
+    )
 
     teacher_id: ObjectIdStr
     name: str = Field(max_length=80, examples=["B.Com 2nd year, 2026-27"])

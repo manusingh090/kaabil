@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'ui.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/teacher_screens.dart';
 import 'state.dart';
 
 /// Gives every screen the shared [ProfileState] and rebuilds them when it changes.
@@ -18,7 +19,8 @@ extension ProfileContext on BuildContext {
   ProfileState get profileState => ProfileScope.of(this);
 }
 
-/// The minimal Kaabil app for the student profile: log in, "Know me", profile, Kaabil Card.
+/// The minimal Kaabil app: students (Know me, profile, Kaabil Card, Plan my path, Find money)
+/// and teachers (class, profiles to check, alerts). The login role picks the view.
 class ProfileApp extends StatelessWidget {
   const ProfileApp({super.key, required this.state});
 
@@ -38,6 +40,7 @@ class _Gate extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.profileState;
     if (!app.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    return app.signedIn ? const HomeScreen() : const LoginScreen();
+    if (!app.signedIn) return const LoginScreen();
+    return app.isTeacher ? const TeacherHomeScreen() : const HomeScreen();
   }
 }

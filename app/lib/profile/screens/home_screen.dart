@@ -1,10 +1,11 @@
 // Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:kaabil_core/kaabil_core.dart';
 
 import '../../app/theme.dart';
 import '../app.dart';
-import '../state.dart';
 import '../ui.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
@@ -76,7 +77,7 @@ class HomeScreen extends StatelessWidget {
                     Expanded(
                       child: Text('Kaabil', style: K.display(28, color: K.blue, height: 1)),
                     ),
-                    _LanguageButton(app: app),
+                    LanguageButton(app: app),
                     const SizedBox(width: 8),
                     RoundButton(
                       key: const Key('sign-out'),
@@ -131,6 +132,12 @@ class HomeScreen extends StatelessWidget {
                     badge: StatusBadge(verified: profile.verified),
                     onTap: () => _open(context, CardScreen(card: profile.card!)),
                   ),
+                if (profile?.status == 'changes_requested' && (profile?.teacherNote?.isNotEmpty ?? false)) ...[
+                  const SizedBox(height: 10),
+                  _TeacherNote(note: profile!.teacherNote!),
+                ],
+                const SizedBox(height: 10),
+                const _ClassStrip(),
                 const SizedBox(height: 16),
                 if (profile == null)
                   HomeTile(
@@ -202,27 +209,181 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Switches between the three languages, showing the current one.
-class _LanguageButton extends StatelessWidget {
-  const _LanguageButton({required this.app});
+/// What the teacher asked the student to change, with a way to the profile.
+class _TeacherNote extends StatelessWidget {
+  const _TeacherNote({required this.note});
 
-  final ProfileState app;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
-    final codes = languages.keys.toList();
-    final next = codes[(codes.indexOf(app.lang) + 1) % codes.length];
-    return Tooltip(
-      message: '${languages[next]}',
-      child: OutlinedButton.icon(
-        key: const Key('language'),
-        onPressed: () => app.setLang(next),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(44, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+    final app = context.profileState;
+    return Container(
+      key: const Key('teacher-note'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: K.amberTint, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.edit_note, color: K.amber),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  app.l(
+                    'Your teacher asks for a change',
+                    'आपके टीचर ने बदलाव माँगा है',
+                    'तुमच्या शिक्षकांनी बदल मागितला आहे',
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w700, color: K.amberInk),
+                ),
+                const SizedBox(height: 2),
+                Text(note, style: K.body),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
+                  child: Text(app.l('Change my profile', 'प्रोफ़ाइल बदलें', 'प्रोफाइल बदला')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The student's class: a code box to join one, or the class they joined.
+class _ClassStrip extends StatefulWidget {
+  const _ClassStrip();
+
+  @override
+  State<_ClassStrip> createState() => _ClassStripState();
+}
+
+class _ClassStripState extends State<_ClassStrip> {
+  final _code = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _join() async {
+    final app = context.profileState;
+    final code = _code.text.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z0-9]{6}$').hasMatch(code)) {
+      setState(
+        () => _error = app.l(
+          'The code has 6 letters and numbers.',
+          'कोड में 6 अक्षर और अंक होते हैं।',
+          'कोडमध्ये 6 अक्षरे आणि अंक असतात.',
         ),
-        icon: const Icon(Icons.translate, size: 18, color: K.blue),
-        label: Text(languages[app.lang]!, style: const TextStyle(fontSize: 14)),
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await app.joinClass(code);
+      _code.clear();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = e.code == 'class_not_found'
+              ? app.l(
+                  'No class has this code. Check it with your teacher.',
+                  'इस कोड की कोई कक्षा नहीं है। टीचर से कोड दोबारा पूछिए।',
+                  'या कोडचा कोणताही वर्ग नाही. शिक्षकांना कोड पुन्हा विचारा.',
+                )
+              : e.message,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final me = app.me;
+    if (me != null && me.inClass) {
+      return Row(
+        key: const Key('my-class'),
+        children: [
+          const Icon(Icons.school_outlined, size: 18, color: K.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${app.l('Class', 'कक्षा', 'वर्ग')}: ${me.className}'
+              '${(me.institution?.isNotEmpty ?? false) ? ', ${me.institution}' : ''}',
+              style: K.small,
+            ),
+          ),
+        ],
+      );
+    }
+    return Container(
+      key: const Key('join-class'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: K.surface,
+        border: Border.all(color: K.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Bi(
+            'Join your class',
+            'अपनी कक्षा से जुड़ें',
+            'तुमच्या वर्गात सामील व्हा',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            app.l(
+              'Ask your teacher for the 6-letter code. Your teacher then checks your Kaabil Card.',
+              'टीचर से 6 अक्षर का कोड लीजिए। फिर टीचर आपका काबिल कार्ड जाँचेंगे।',
+              'शिक्षकांकडून 6 अक्षरी कोड घ्या. मग शिक्षक तुमचे काबिल कार्ड तपासतील.',
+            ),
+            style: K.small,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('join-code-input'),
+                  controller: _code,
+                  maxLength: 6,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                    TextInputFormatter.withFunction((_, value) => value.copyWith(text: value.text.toUpperCase())),
+                  ],
+                  style: const TextStyle(fontSize: 20, letterSpacing: 3, fontWeight: FontWeight.w700),
+                  decoration: InputDecoration(hintText: 'AB12CD', counterText: '', errorText: _error),
+                  onSubmitted: (_) => _join(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                key: const Key('join'),
+                onPressed: _busy ? null : _join,
+                child: Text(app.l('Join', 'जुड़ें', 'सामील व्हा')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

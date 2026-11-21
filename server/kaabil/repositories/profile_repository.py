@@ -139,6 +139,40 @@ class ProfileRepository:
             {"student_id": student_id}, {"$set": {f"card_text.{lang}": text.model_dump(mode="json")}}
         )
 
+    async def waiting_for_check(self, student_ids: list[str]) -> list[Profile]:
+        """These students' profiles that wait for the teacher's check, oldest first."""
+        if not student_ids:
+            return []
+        cursor = self._profiles.find({"student_id": {"$in": student_ids}, "status": "waiting_teacher"}).sort(
+            "updated_at", 1
+        )
+        return [Profile.model_validate(raw) async for raw in cursor]
+
+    async def teacher_decision(
+        self, student_id: str, teacher_id: str, verify: bool, note: str | None
+    ) -> Profile | None:
+        """The teacher's check of a profile that waits for it; None when it is not waiting
+        (already checked, or the student deleted it)."""
+        now = utcnow()
+        changes: dict[str, Any] = (
+            {
+                "status": "verified",
+                "card.verified": True,
+                "card.verified_on": now.date().isoformat(),
+                "verified_by": teacher_id,
+                "verified_at": now,
+                "teacher_note": None,
+            }
+            if verify
+            else {"status": "changes_requested", "teacher_note": note}
+        )
+        raw = await self._profiles.find_one_and_update(
+            {"student_id": student_id, "status": "waiting_teacher"},
+            {"$set": {**changes, "updated_at": now}},
+            return_document=ReturnDocument.AFTER,
+        )
+        return Profile.model_validate(raw) if raw else None
+
     async def delete(self, student_id: str) -> bool:
         result = await self._profiles.delete_one({"student_id": student_id})
         return result.deleted_count == 1

@@ -1,36 +1,47 @@
 from fastapi import APIRouter
 
-from kaabil.core.http import AUTH, ERRORS, not_built, roles
+from kaabil.controllers.deps import Teacher, Teaching
+from kaabil.core.http import ERRORS, roles
 from kaabil.dto.teacher import AlertOut, ClassIn, ClassOut, ProfileReviewOut, ProfileVerifyIn
 
-router = APIRouter(tags=["teacher"], responses=ERRORS, dependencies=AUTH)
+router = APIRouter(tags=["teacher"], responses=ERRORS)
 TEACHER = roles("teacher")
 
 
 @router.post("/teacher/classes", response_model=ClassOut, status_code=201, openapi_extra=TEACHER)
-def create_class(body: ClassIn) -> ClassOut:
-    """Create a class; students join it with its code."""
-    not_built()
+async def create_class(body: ClassIn, me: Teacher, teaching: Teaching) -> ClassOut:
+    """Create a class; students join it with its 6-character code (`POST /me/class`)."""
+    return await teaching.create_class(me.id, body)
+
+
+@router.get("/teacher/classes", response_model=list[ClassOut], openapi_extra=TEACHER)
+async def my_classes(me: Teacher, teaching: Teaching) -> list[ClassOut]:
+    """The teacher's classes with their join codes, oldest first."""
+    return await teaching.classes(me.id)
 
 
 @router.get("/teacher/profiles", response_model=list[ProfileReviewOut], openapi_extra=TEACHER)
-def profiles_to_verify() -> list[ProfileReviewOut]:
-    """Profiles the teacher's students agreed to, waiting for the teacher's check."""
-    not_built()
+async def profiles_to_verify(me: Teacher, teaching: Teaching) -> list[ProfileReviewOut]:
+    """Profiles of the teacher's students that wait for the teacher's check, oldest first."""
+    return await teaching.profiles_to_check(me.id)
 
 
 @router.post("/teacher/profiles/{student_id}/verify", response_model=ProfileReviewOut, openapi_extra=TEACHER)
-def verify_profile(student_id: str, body: ProfileVerifyIn) -> ProfileReviewOut:
-    """Verify the student's claims before the Kaabil Card can be shared."""
-    not_built()
+async def verify_profile(
+    student_id: str, body: ProfileVerifyIn, me: Teacher, teaching: Teaching
+) -> ProfileReviewOut:
+    """Verify the profile (the Kaabil Card shows "verified") or ask for changes with a note.
+    Only for a profile that waits for a check (409 otherwise); closes its "profile to verify" alert."""
+    return await teaching.decide(me.id, student_id, body)
 
 
 @router.get("/teacher/alerts", response_model=list[AlertOut], openapi_extra=TEACHER)
-def open_alerts() -> list[AlertOut]:
-    """Distressed students and profiles to verify, for the teacher's own students."""
-    not_built()
+async def open_alerts(me: Teacher, teaching: Teaching) -> list[AlertOut]:
+    """Open alerts about the teacher's own students: distress, profiles to verify, scholarship checks."""
+    return await teaching.alerts(me.id)
 
 
 @router.post("/teacher/alerts/{alert_id}/close", response_model=AlertOut, openapi_extra=TEACHER)
-def close_alert(alert_id: str) -> AlertOut:
-    not_built()
+async def close_alert(alert_id: str, me: Teacher, teaching: Teaching) -> AlertOut:
+    """Mark an alert as handled. Safe to repeat."""
+    return await teaching.close_alert(me.id, alert_id)

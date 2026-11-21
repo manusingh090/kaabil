@@ -17,7 +17,7 @@ const languages = {'hi': 'हिंदी', 'mr': 'मराठी', 'en': 'Engl
 /// What the profile app shares between screens: the logged-in person, their language and their profile.
 class ProfileState extends ChangeNotifier {
   ProfileState(this._prefs, {KaabilApi? api})
-      : api = api ?? KaabilApi(baseUrl: _prefs.getString(_kServer) ?? profileServer()) {
+    : api = api ?? KaabilApi(baseUrl: _prefs.getString(_kServer) ?? profileServer()) {
     this.api.token ??= _prefs.getString(_kToken);
     lang = _prefs.getString(_kLang) ?? 'hi';
   }
@@ -39,13 +39,23 @@ class ProfileState extends ChangeNotifier {
   /// The latest Find money check; null before the first one.
   EligibilityData? eligibility;
 
+  /// Teachers: their classes, profiles waiting for their check, and open alerts.
+  List<ClassData> classes = const [];
+  List<ProfileReviewData> toCheck = const [];
+  List<AlertData> alerts = const [];
+
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
   bool get signedIn => me != null && api.token != null;
+  bool get isTeacher => me?.isTeacher ?? false;
 
   /// The label in the student's language.
-  String l(String en, String hi, String mr) => switch (lang) { 'hi' => hi, 'mr' => mr, _ => en };
+  String l(String en, String hi, String mr) => switch (lang) {
+    'hi' => hi,
+    'mr' => mr,
+    _ => en,
+  };
 
   Future<void> setLang(String value) async {
     lang = value;
@@ -66,9 +76,7 @@ class ProfileState extends ChangeNotifier {
     if (api.token != null) {
       try {
         me = await api.getMe();
-        await refreshProfile();
-        await _loadCareerPlan();
-        await _loadEligibility();
+        await _loadForRole();
       } on ApiException catch (e) {
         if (e.status == 401) await signOut();
       }
@@ -81,16 +89,62 @@ class ProfileState extends ChangeNotifier {
     final result = await api.login(phone, lang: lang);
     me = result.user;
     await _prefs.setString(_kToken, result.token);
-    if (!result.user.isStudent) {
-      // The profile app is for students; other roles get their own views later.
+    if (!result.user.isStudent && !result.user.isTeacher) {
+      // Students and teachers for now; partners and mentors get their own views later.
       await signOut();
-      throw ApiException(403, 'not_a_student', l('This app is for students.', 'यह ऐप छात्रों के लिए है।',
-          'हे ॲप विद्यार्थ्यांसाठी आहे.'));
+      throw ApiException(
+        403,
+        'role_not_ready',
+        l(
+          'This app is for students and teachers.',
+          'यह ऐप छात्रों और टीचरों के लिए है।',
+          'हे ॲप विद्यार्थी आणि शिक्षकांसाठी आहे.',
+        ),
+      );
+    }
+    await _loadForRole();
+    notifyListeners();
+  }
+
+  Future<void> _loadForRole() async {
+    if (isTeacher) {
+      await refreshTeacher();
+      return;
     }
     await refreshProfile();
     await _loadCareerPlan();
     await _loadEligibility();
+  }
+
+  /// Students: join the teacher's class with its code.
+  Future<void> joinClass(String code) async {
+    me = await api.joinClass(code);
     notifyListeners();
+  }
+
+  /// Teachers: load classes, profiles to check and alerts again.
+  Future<void> refreshTeacher() async {
+    final results = await Future.wait([api.teacherClasses(), api.profilesToCheck(), api.teacherAlerts()]);
+    classes = results[0] as List<ClassData>;
+    toCheck = results[1] as List<ProfileReviewData>;
+    alerts = results[2] as List<AlertData>;
+    notifyListeners();
+  }
+
+  Future<void> createClass(String name, String institution) async {
+    await api.createClass(name: name, institution: institution);
+    await refreshTeacher();
+  }
+
+  /// Verify a student's profile, or ask for changes with [note].
+  Future<void> checkProfile(String studentId, {required bool verify, String? note}) async {
+    await api.checkProfile(studentId, verify: verify, note: note);
+    await refreshTeacher();
+  }
+
+  Future<void> closeAlert(String alertId) async {
+    await api.closeAlert(alertId);
+    await refreshTeacher();
   }
 
   Future<void> _loadEligibility() async {
@@ -123,6 +177,9 @@ class ProfileState extends ChangeNotifier {
     profile = null;
     careerPlan = null;
     eligibility = null;
+    classes = const [];
+    toCheck = const [];
+    alerts = const [];
     await _prefs.remove(_kToken);
     notifyListeners();
   }

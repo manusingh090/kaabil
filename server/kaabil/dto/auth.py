@@ -30,6 +30,13 @@ class VerifyRequest(Model):
     lang: Lang = Field("hi", description="Used only when the phone is new")
 
 
+class ClassInfo(Model):
+    """The class a student joined, to show on their Home."""
+
+    name: str
+    institution: str
+
+
 class UserOut(Model):
     id: ObjectIdStr
     role: Role
@@ -38,6 +45,7 @@ class UserOut(Model):
     lang: Lang
     place: Place
     class_id: ObjectIdStr | None = None
+    school_class: ClassInfo | None = Field(None, description="Students: the class they joined")
     phone_last4: str = Field(description="Last 4 digits, to show which number is logged in")
     is_minor: bool = Field(description="True when the birth year is unknown")
     consent_at: datetime | None = None
@@ -65,4 +73,4 @@ class ConsentIn(Model):
 
 
 class JoinClassIn(Model):
-    join_code: str = Field(pattern=r"^[A-Z0-9]{6}$")
+    join_code: str = Field(pattern=r"^[A-Z0-9]{6}$", description="Upper case, as the teacher's app shows it")
