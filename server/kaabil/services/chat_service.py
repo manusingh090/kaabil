@@ -74,7 +74,7 @@ def request_hash(form: ChatTurnForm, audio: bytes | None) -> str:
 
 
 def make_card(user: User, state: GuideState, studies: Studies) -> KaabilCard:
-    return card_from(user.name, state.profile.fields, studies)
+    return card_from(user.name or state.profile.name or "", state.profile.fields, studies)
 
 
 class ChatService:
@@ -442,6 +442,9 @@ class ChatService:
                 )
             cards.extend(CareerCardOut(card=card) for card in state.career.cards)
         if state.stage == "saved":
+            if state.save_profile and state.profile.name and not user.name.strip():
+                # Know me asked the name because the account had none: it becomes the account's name.
+                user = await self._users.update(user.id, {"name": state.profile.name}) or user
             if state.save_profile:
                 studies = state.profile.studies
                 if studies.is_empty():
@@ -454,6 +457,9 @@ class ChatService:
                     make_card(user, state, studies),
                     state.message_id,
                     studies,
+                    [Fact(key="age", value=state.profile.age, confirmed=True)]
+                    if state.profile.age is not None
+                    else [],
                 )
             else:
                 profile = await self._profiles.get(user.id)
@@ -523,9 +529,11 @@ class ChatService:
         excluded = await self._careers.excluded(student_id) if self._careers is not None else []
         user = await self._users.get(student_id)
         consent = user is not None and user.sensitive_consent_at is not None
+        name = user.name if user is not None else ""
         if profile is None:
-            return KnownStudent(excluded=excluded, sensitive_consent=consent)
+            return KnownStudent(name=name, excluded=excluded, sensitive_consent=consent)
         return KnownStudent(
+            name=name,
             profile_saved=profile.status != "draft",
             fields=profile.fields,
             studies=Studies.from_facts(profile.facts),
