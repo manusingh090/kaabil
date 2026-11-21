@@ -204,3 +204,14 @@ def test_studies_edit_checks_values_and_needs_a_profile(client: TestClient) -> N
     )
     assert client.put("/profile/me/studies", json={"income": 1}, headers=bearer(token)).status_code == 422
     assert client.put("/profile/me/studies", json={}).status_code == 401
+
+
+def test_an_interest_that_is_also_a_skill_is_shown_once() -> None:
+    from kaabil.shared.domain import KaabilCard, ProfileFields
+
+    fields = ProfileFields(skills=["fixing mobile phones", "soldering"], interests=["Soldering", "cricket"])
+    assert fields.interests == ["cricket"]
+    saved = ProfileFields.model_validate({"skills": ["computers"], "interests": ["computers"]})
+    assert saved.interests == [], "profiles saved before the rule are cleaned when read"
+    card = KaabilCard(first_name="R", strengths=["कंप्यूटर"], interests=["कंप्यूटर", "क्रिकेट"], goals=[])
+    assert card.interests == ["क्रिकेट"], "a translated card is cleaned too"

@@ -44,6 +44,9 @@ class ProfileState extends ChangeNotifier {
   List<ProfileReviewData> toCheck = const [];
   List<AlertData> alerts = const [];
 
+  /// Teachers: everyone in their classes, newest first.
+  List<ClassStudentData> students = const [];
+
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
@@ -124,10 +127,16 @@ class ProfileState extends ChangeNotifier {
 
   /// Teachers: load classes, profiles to check and alerts again.
   Future<void> refreshTeacher() async {
-    final results = await Future.wait([api.teacherClasses(), api.profilesToCheck(), api.teacherAlerts()]);
+    final results = await Future.wait([
+      api.teacherClasses(),
+      api.profilesToCheck(),
+      api.teacherAlerts(),
+      api.teacherStudents(),
+    ]);
     classes = results[0] as List<ClassData>;
     toCheck = results[1] as List<ProfileReviewData>;
     alerts = results[2] as List<AlertData>;
+    students = results[3] as List<ClassStudentData>;
     notifyListeners();
   }
 
@@ -180,6 +189,7 @@ class ProfileState extends ChangeNotifier {
     classes = const [];
     toCheck = const [];
     alerts = const [];
+    students = const [];
     await _prefs.remove(_kToken);
     notifyListeners();
   }
