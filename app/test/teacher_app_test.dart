@@ -25,6 +25,23 @@ Map<String, dynamic> _user(String role, {bool inClass = false}) => {
   if (inClass) 'school_class': {'name': 'B.Com 2', 'institution': 'Satara College'},
 };
 
+Map<String, dynamic> _studentRow() => {
+  'student_id': 's1',
+  'name': 'Rahul',
+  'phone_last4': '0001',
+  'class_id': 'c1',
+  'class_name': 'B.Com 2',
+  'studies': <String, dynamic>{},
+  'studies_label': 'B.Com, year 2',
+  'place': 'Satara, Maharashtra',
+  'know_me': 'waiting_teacher',
+  'path_count': 7,
+  'top_paths': ['Accountant (Tally + GST)'],
+  'money': {'eligible': 1, 'not_sure': 2, 'not_eligible': 1},
+  'open_alerts': 1,
+  'signed_up_at': '2026-11-20T10:00:00Z',
+};
+
 /// A fake server for the teacher view and for a student joining a class.
 class _FakeServer {
   _FakeServer(this.role);
@@ -113,6 +130,23 @@ class _FakeServer {
           'detail': 'Please check on this student.',
           'created_at': '2026-11-21T10:00:00Z',
         });
+      case ('GET', '/teacher/students'):
+        return _json([if (classes.isNotEmpty) _studentRow()]);
+      case ('GET', '/teacher/students/s1'):
+        return _json({
+          ..._studentRow(),
+          'fields': {
+            'skills': ['phone repair'],
+            'daily_life': 'Helps on the farm',
+          },
+          'paths': [
+            {'career_id': 'accountant', 'title': 'Accountant (Tally + GST)', 'fit': 'strong'},
+          ],
+          'schemes': [
+            {'scheme_id': 'pm_usp_csss', 'short_name': 'Central Sector Scholarship', 'status': 'not_eligible'},
+          ],
+          'alerts': [],
+        });
       case ('POST', '/me/class'):
         if ((lastBody! as Map)['join_code'] != 'AB23CD') {
           return _json({
@@ -160,8 +194,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('class-institution')), 'Satara College');
     await tester.tap(find.byKey(const Key('class-save')));
     await tester.pumpAndSettle();
-    expect(find.text('AB23CD'), findsOneWidget);
+    expect(find.text('AB23CD'), findsOneWidget, reason: 'the Class tab opens with the new code');
 
+    await tester.tap(find.byKey(const Key('tab-home')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('check-s1')));
     await tester.pumpAndSettle();
     expect(find.text('Helps on the farm'), findsOneWidget);
@@ -217,5 +253,45 @@ void main() {
     expect(server.joined, isTrue);
     expect(find.byKey(const Key('join-class')), findsNothing);
     expect(find.text('Class: B.Com 2, Satara College'), findsOneWidget);
+  });
+
+  testWidgets('the Students tab lists the class and opens a student', (tester) async {
+    tester.view.physicalSize = const Size(480, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = _FakeServer('teacher')
+      ..classes.add({
+        'id': 'c1',
+        'name': 'B.Com 2',
+        'institution': 'Satara College',
+        'join_code': 'AB23CD',
+        'student_count': 1,
+      });
+    final state = await _state(server);
+    await state.login('+919000100001');
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.pumpAndSettle();
+    expect(find.text('B.Com 2'), findsOneWidget, reason: 'the class name is in the header');
+
+    await tester.tap(find.byKey(const Key('tab-students')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('student-s1')), findsOneWidget);
+    expect(find.text('B.Com, year 2 · Satara, Maharashtra · B.Com 2'), findsOneWidget);
+    expect(find.text('Waiting for your check'), findsOneWidget);
+    expect(find.text('7 paths'), findsOneWidget);
+    expect(find.text('1 eligible · 2 maybe'), findsOneWidget);
+    expect(find.byKey(const Key('student-alerts-s1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('student-s1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Helps on the farm'), findsOneWidget);
+    expect(find.text('Accountant (Tally + GST)'), findsOneWidget);
+    expect(find.text('Central Sector Scholarship'), findsOneWidget);
+    expect(find.text('Not eligible'), findsOneWidget);
+    expect(find.textContaining('Reasons stay with the student'), findsOneWidget);
+    expect(find.byKey(const Key('open-check')), findsOneWidget, reason: 'the profile waits for the check');
+    await tester.tap(find.byKey(const Key('open-check')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('verify')), findsOneWidget);
   });
 }
