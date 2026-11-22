@@ -116,6 +116,7 @@ uv run mypy                                    # strict type check
 docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
 uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://localhost:8000/docs
 uv run --env-file .env python -m scripts.try_profile     # English console; no MongoDB needed
+uv run --env-file .env python -m scripts.show_traces     # recent LangSmith traces (see LANGSMITH.md)
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
 uv run --env-file .env python -m scripts.seed_careers   # the 59-path career catalogue (before starting the API)
