@@ -56,6 +56,22 @@ With no LangSmith key, custom and native tracing for a chat request are disabled
 `LANGSMITH_TRACING=false` disables tracing without changing the application. SDK sampling uses
 `LANGSMITH_TRACING_SAMPLING_RATE` (0 to 1). Shutdown drains the graph tracer and flushes provider spans.
 
+## See traces in the terminal
+
+`scripts/show_traces.py` reads the traces back with your key and prints each chat turn as a tree
+of steps with time, tokens, cost and errors, so you do not need to open the LangSmith site.
+It only reads; the key needs read access.
+
+```bash
+uv run --env-file .env python -m scripts.show_traces              # last 5 chat turns
+uv run --env-file .env python -m scripts.show_traces --limit 20
+uv run --env-file .env python -m scripts.show_traces --thread <thread_id>
+uv run --env-file .env python -m scripts.show_traces --errors     # only turns where a step failed
+uv run --env-file .env python -m scripts.show_traces --details    # short input and output text
+```
+
+The text shown is the redacted copy LangSmith holds, not the original.
+
 ## Verify without writing student records
 
 ```powershell

@@ -65,6 +65,7 @@ uv run --env-file .env python -m scripts.seed_schemes   # load the scholarship c
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
 uv run --env-file .env python -m scripts.try_profile   # Guide/Profile console (needs OPENROUTER_API_KEY)
+uv run --env-file .env python -m scripts.show_traces   # recent LangSmith traces in the terminal (needs LANGSMITH_API_KEY)
 ```
 
 Server rules:
@@ -105,6 +106,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-22: LangSmith traces in the terminal (Jagdeep Singh): `scripts/show_traces.py` prints recent chat turns as a tree of steps with time, tokens, cost and errors, read with the LangSmith key (`--limit`, `--thread`, `--errors`, `--details`), so the site is not needed. Read only. Uses the newer `runs.query` API. No new dependencies.
 - 2026-11-22: LangSmith tracing: direct `langsmith>=0.15,<1` dependency; `integrations/tracing.py`
   groups graph and provider spans by conversation and redacts trace copies. Chat turn roots include
   replay/stage metadata; OpenRouter traces each attempt and validation, preserving token usage and
