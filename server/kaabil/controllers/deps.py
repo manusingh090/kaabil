@@ -12,6 +12,7 @@ from kaabil.services.auth_service import AuthService, Principal, make_auth_servi
 from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
+from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
 from kaabil.services.user_service import UserService, make_user_service
@@ -43,6 +44,10 @@ def get_eligibility_service(request: Request) -> EligibilityService:
 
 def get_teacher_service(request: Request) -> TeacherService:
     return make_teacher_service(request.app.state.db)
+
+
+def get_mission_service(request: Request) -> MissionService:
+    return make_mission_service(request.app.state.db, getattr(request.app.state, "vision", None))
 
 
 def get_profile_service(request: Request) -> ProfileService:
@@ -78,3 +83,5 @@ Money = Annotated[EligibilityService, Depends(get_eligibility_service)]
 Profiles = Annotated[ProfileService, Depends(get_profile_service)]
 Teacher = Annotated[Principal, Depends(require("teacher"))]
 Teaching = Annotated[TeacherService, Depends(get_teacher_service)]
+Missions = Annotated[MissionService, Depends(get_mission_service)]
+StudentOrTeacher = Annotated[Principal, Depends(require("student", "teacher"))]

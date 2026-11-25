@@ -21,6 +21,7 @@ from pymongo.errors import PyMongoError
 from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
 from kaabil.dto.chat import CareerCardOut, ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress, SchemeCardOut
+from kaabil.integrations.agents.proof import VisionApi
 from kaabil.integrations.graph.runtime import ProfileGraph, build_graph
 from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, KnownStudent, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
@@ -105,6 +106,11 @@ class ChatService:
     def voice(self) -> VoiceService | None:
         """Sarvam voice, shared with the profile endpoints for translating the Kaabil Card."""
         return self._voice
+
+    @property
+    def vision(self) -> VisionApi | None:
+        """The same OpenRouter client, for the Proof Checker's photo check (None if it cannot see)."""
+        return cast(VisionApi, self._api) if callable(getattr(self._api, "see", None)) else None
 
     @staticmethod
     def _validate(form: ChatTurnForm, audio: bytes | None) -> None:
@@ -584,6 +590,7 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
         profile_model=s.profile_model,
         fallback_model=s.fallback_model,
         career_model=s.career_model,
+        vision_model=s.vision_model,
         base_url=s.base_url,
         timeout_s=s.timeout_s,
         max_retries=s.max_retries,

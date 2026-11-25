@@ -40,6 +40,14 @@ class AlertRepository:
         )
         return Alert.model_validate(raw) if raw else None
 
+    async def close_ref(self, teacher_id: str, ref_id: str, kind: AlertKind) -> None:
+        """Close the open alerts of this kind about one record (for example one mission photo)."""
+        now = utcnow()
+        await self._alerts.update_many(
+            {"teacher_id": teacher_id, "ref_id": ref_id, "kind": kind, "status": "open"},
+            {"$set": {"status": "done", "closed_at": now, "updated_at": now}},
+        )
+
     async def close_kind(self, teacher_id: str, student_id: str, kind: AlertKind) -> None:
         now = utcnow()
         await self._alerts.update_many(

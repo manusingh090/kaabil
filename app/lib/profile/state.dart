@@ -47,6 +47,9 @@ class ProfileState extends ChangeNotifier {
   /// Teachers: everyone in their classes, newest first.
   List<ClassStudentData> students = const [];
 
+  /// Teachers: Village Mission photos waiting for their signature.
+  List<MissionReviewData> missionsToSign = const [];
+
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
@@ -137,7 +140,18 @@ class ProfileState extends ChangeNotifier {
     toCheck = results[1] as List<ProfileReviewData>;
     alerts = results[2] as List<AlertData>;
     students = results[3] as List<ClassStudentData>;
+    try {
+      missionsToSign = await api.missionsToSign();
+    } on ApiException {
+      missionsToSign = const []; // a server without Village Missions yet: the rest still works
+    }
     notifyListeners();
+  }
+
+  /// Approve a mission photo (Proof of Skill and money recorded) or ask for a new one with [note].
+  Future<void> decideMission(String taskId, {required bool approve, String? note}) async {
+    await api.decideMission(taskId, approve: approve, note: note);
+    await refreshTeacher();
   }
 
   Future<void> createClass(String name, String institution) async {
@@ -190,6 +204,7 @@ class ProfileState extends ChangeNotifier {
     toCheck = const [];
     alerts = const [];
     students = const [];
+    missionsToSign = const [];
     await _prefs.remove(_kToken);
     notifyListeners();
   }

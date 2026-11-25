@@ -12,6 +12,7 @@ from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
+from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.voice_service import VoiceService
 from kaabil.shared.common import Lang
 from kaabil.shared.domain import (
@@ -90,8 +91,10 @@ class ProfileService:
         voice: VoiceService | None = None,
         careers: CareerRepository | None = None,
         schemes: SchemeRepository | None = None,
+        missions: MissionService | None = None,
     ) -> None:
         self._profiles = profiles
+        self._missions = missions
         self._careers = careers
         self._schemes = schemes
         self._users = users
@@ -99,7 +102,10 @@ class ProfileService:
         self._cards = CardTranslator(voice, profiles)
 
     async def _out(self, profile: Profile, lang: Lang) -> ProfileOut:
-        return to_out(profile, await self._cards.card(profile, lang))
+        out = to_out(profile, await self._cards.card(profile, lang))
+        if self._missions is not None:
+            out.proofs = await self._missions.proofs(profile.student_id, lang)
+        return out
 
     async def get(self, student_id: str, lang: Lang = "en") -> ProfileOut:
         profile = await self._profiles.get(student_id)
@@ -143,6 +149,8 @@ class ProfileService:
             await self._careers.delete_student(student_id)
         if self._schemes is not None:
             await self._schemes.delete_student(student_id)
+        if self._missions is not None:
+            await self._missions.forget(student_id)
         await self._profiles.delete(student_id)
 
     async def confirm_facts(self, student_id: str, body: FactsConfirm, lang: Lang = "en") -> ProfileOut:
@@ -169,7 +177,8 @@ class ProfileService:
             raise ApiError(404, "card_not_found", "No Kaabil Card with this code")
         card = await self._cards.card(profile, lang)
         assert card is not None
-        return PublicCardOut(card=card)
+        proofs = await self._missions.proofs(profile.student_id, lang) if self._missions else []
+        return PublicCardOut(card=card, proofs=proofs)
 
 
 def _valid(key: str, value: object) -> bool:
@@ -190,4 +199,5 @@ def make_profile_service(db: Db, voice: VoiceService | None = None) -> ProfileSe
         voice,
         CareerRepository(db),
         SchemeRepository(db),
+        make_mission_service(db),
     )

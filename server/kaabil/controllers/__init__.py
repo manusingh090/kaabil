@@ -8,7 +8,7 @@ no database access here: it never imports repositories or models.
 
 from fastapi import APIRouter
 
-from kaabil.controllers import auth, careers, chat, money, profile, teacher
+from kaabil.controllers import auth, careers, chat, missions, money, profile, teacher
 
 ALL_ROUTERS: tuple[APIRouter, ...] = (
     auth.router,
@@ -17,4 +17,5 @@ ALL_ROUTERS: tuple[APIRouter, ...] = (
     careers.router,
     money.router,
     teacher.router,
+    missions.router,
 )

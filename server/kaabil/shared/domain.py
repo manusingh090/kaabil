@@ -377,6 +377,7 @@ class RuledOut(Model):
 
 # ---------------------------------------------------------------- teacher alerts
 
-AlertKind = Literal["distress", "profile_to_verify", "eligibility_check"]
+AlertKind = Literal["distress", "profile_to_verify", "eligibility_check", "mission_to_sign"]
 """distress: the Profile Agent stopped and alerted the teacher.
-profile_to_verify: a profile waits for the teacher's check."""
+profile_to_verify: a profile waits for the teacher's check.
+mission_to_sign: a Village Mission photo waits for the teacher to approve or ask again."""

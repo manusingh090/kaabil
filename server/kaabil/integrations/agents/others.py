@@ -11,11 +11,15 @@ from kaabil.shared.common import Model, ObjectIdStr, Probability, Verdict
 
 
 class PhotoCheckOut(Model):
-    """Proof Checker (Qwen2.5-VL) on one mission photo. GPS, time and reuse are checked in code."""
+    """Proof Checker (Qwen2.5-VL) on one mission photo. GPS, time, reuse and metadata are checked in code."""
 
     shows_task: Verdict
     what_it_shows: str = Field(max_length=300)
     faces_present: bool
+    looks_ai_made: Literal["yes", "no", "not_sure"] = Field(
+        "not_sure", description="Visible signs of an AI image tool; advice only, never proof"
+    )
+    ai_clues: str = Field("", max_length=200)
 
 
 class MatchOut(Model):

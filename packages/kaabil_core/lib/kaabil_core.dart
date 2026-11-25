@@ -11,3 +11,4 @@ export 'src/money.dart';
 export 'src/profile.dart';
 export 'src/student.dart';
 export 'src/teacher.dart';
+export 'src/village_missions.dart';

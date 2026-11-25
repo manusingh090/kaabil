@@ -1,0 +1,126 @@
+{
+  "_comment": "Village Missions catalogue. Every mission is CSR-funded at Rs 100: Rs 70 to the student, Rs 10 to the teacher, Rs 20 to Kaabil (docs/KAABIL.md section 5). photo_shows is what the Proof Checker looks for. Load with: uv run --env-file .env python -m scripts.seed_missions",
+  "version": 1,
+  "missions": [
+    {
+      "id": "water_tank_check",
+      "title": {"en": "Check the village water tank", "hi": "गाँव की पानी की टंकी की जाँच", "mr": "गावातील पाण्याच्या टाकीची पाहणी"},
+      "why": {"en": "Helps the panchayat plan repairs before summer.", "hi": "पंचायत गर्मी से पहले मरम्मत की योजना बना सके।", "mr": "पंचायतीला उन्हाळ्यापूर्वी दुरुस्तीचे नियोजन करता येईल."},
+      "steps": [
+        {"en": "Go to the tank with an adult or a friend", "hi": "किसी बड़े या दोस्त के साथ टंकी तक जाएँ", "mr": "मोठ्या व्यक्तीसोबत किंवा मित्रासोबत टाकीजवळ जा"},
+        {"en": "Look for leaks, cracks, dirt and broken taps", "hi": "रिसाव, दरारें, गंदगी और टूटे नल देखें", "mr": "गळती, भेगा, घाण आणि तुटलेले नळ पाहा"},
+        {"en": "Take one clear photo of the tank or its taps", "hi": "टंकी या उसके नलों की एक साफ़ फ़ोटो लें", "mr": "टाकीचा किंवा नळांचा एक स्पष्ट फोटो काढा"}
+      ],
+      "skill": {"en": "Field survey", "hi": "फ़ील्ड सर्वे", "mr": "क्षेत्र सर्वेक्षण"},
+      "photo_shows": "A village water tank or its outlet taps, outdoors.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 45
+    },
+    {
+      "id": "handpump_survey",
+      "title": {"en": "List working and broken handpumps in your ward", "hi": "अपने वार्ड के चालू और खराब हैंडपंपों की सूची बनाएँ", "mr": "तुमच्या वॉर्डमधील चालू आणि बंद हातपंपांची यादी करा"},
+      "why": {"en": "Tells the panchayat which pumps need a mechanic.", "hi": "पंचायत को पता चलेगा कि किन पंपों को मिस्त्री चाहिए।", "mr": "कोणत्या पंपांना मिस्त्री हवा ते पंचायतीला कळेल."},
+      "steps": [
+        {"en": "Walk your ward and find every handpump", "hi": "अपने वार्ड में घूमकर हर हैंडपंप ढूँढें", "mr": "वॉर्डमध्ये फिरून प्रत्येक हातपंप शोधा"},
+        {"en": "Note each one: working, slow or broken", "hi": "हर एक के लिए लिखें: चालू, धीमा या खराब", "mr": "प्रत्येकासाठी लिहा: चालू, हळू किंवा बंद"},
+        {"en": "Take a photo of one handpump", "hi": "एक हैंडपंप की फ़ोटो लें", "mr": "एका हातपंपाचा फोटो काढा"}
+      ],
+      "skill": {"en": "Survey and record keeping", "hi": "सर्वे और रिकॉर्ड रखना", "mr": "सर्वेक्षण आणि नोंदी ठेवणे"},
+      "photo_shows": "A handpump in a village, outdoors.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 90
+    },
+    {
+      "id": "crop_price_board",
+      "title": {"en": "Write today's crop prices for the village board", "hi": "गाँव के बोर्ड के लिए आज के फ़सल भाव लिखें", "mr": "गावाच्या फलकासाठी आजचे पिकांचे भाव लिहा"},
+      "why": {"en": "Farmers can sell at a fair price instead of guessing.", "hi": "किसान अंदाज़े की जगह सही भाव पर बेच सकें।", "mr": "शेतकऱ्यांना अंदाजाऐवजी योग्य भावाने विकता येईल."},
+      "steps": [
+        {"en": "Find today's prices at the nearest market (APMC) or on an official app", "hi": "नज़दीकी मंडी (APMC) या सरकारी ऐप पर आज के भाव देखें", "mr": "जवळच्या बाजार समितीत (APMC) किंवा सरकारी ॲपवर आजचे भाव पाहा"},
+        {"en": "Write the prices of 5 local crops neatly on paper", "hi": "5 स्थानीय फ़सलों के भाव कागज़ पर साफ़ लिखें", "mr": "5 स्थानिक पिकांचे भाव कागदावर नीट लिहा"},
+        {"en": "Take a photo of your price list", "hi": "अपनी भाव-सूची की फ़ोटो लें", "mr": "तुमच्या भावयादीचा फोटो काढा"}
+      ],
+      "skill": {"en": "Market price records", "hi": "बाज़ार भाव का रिकॉर्ड", "mr": "बाजारभावाच्या नोंदी"},
+      "photo_shows": "A handwritten or printed list of crop names with prices, or a market price board.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 60
+    },
+    {
+      "id": "soil_sample",
+      "title": {"en": "Collect a soil sample for a Soil Health Card", "hi": "मृदा स्वास्थ्य कार्ड के लिए मिट्टी का नमूना लें", "mr": "मृदा आरोग्य पत्रिकेसाठी मातीचा नमुना घ्या"},
+      "why": {"en": "A soil test tells a farmer which fertiliser the field really needs.", "hi": "मिट्टी की जाँच से किसान जानता है कि खेत को सच में कौन सी खाद चाहिए।", "mr": "माती परीक्षणामुळे शेतकऱ्याला शेताला खरोखर कोणते खत हवे ते कळते."},
+      "steps": [
+        {"en": "Ask a farmer's permission to take soil from their field", "hi": "खेत से मिट्टी लेने के लिए किसान से अनुमति लें", "mr": "शेतातून माती घेण्यासाठी शेतकऱ्याची परवानगी घ्या"},
+        {"en": "Dig a V-shaped hole 15 cm deep and take a slice of soil", "hi": "15 सेमी गहरा V आकार का गड्ढा खोदकर मिट्टी की एक परत लें", "mr": "15 सेमी खोल V आकाराचा खड्डा खणून मातीचा एक थर घ्या"},
+        {"en": "Put it in a clean bag, label it with the farmer's name and field, and photograph it", "hi": "साफ़ थैली में रखें, किसान का नाम और खेत लिखें, फिर फ़ोटो लें", "mr": "स्वच्छ पिशवीत ठेवा, शेतकऱ्याचे नाव आणि शेत लिहा, मग फोटो काढा"}
+      ],
+      "skill": {"en": "Farm science basics", "hi": "खेती विज्ञान की बुनियादी बातें", "mr": "शेती विज्ञानाची मूलभूत माहिती"},
+      "photo_shows": "A soil sample in a bag or container with a label, near a farm field.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 60
+    },
+    {
+      "id": "library_catalogue",
+      "title": {"en": "Make a list of the books in the school or gram library", "hi": "स्कूल या ग्राम पुस्तकालय की किताबों की सूची बनाएँ", "mr": "शाळेच्या किंवा ग्राम वाचनालयातील पुस्तकांची यादी करा"},
+      "why": {"en": "A list lets every student find and borrow books.", "hi": "सूची से हर छात्र किताबें ढूँढकर ले सकता है।", "mr": "यादीमुळे प्रत्येक विद्यार्थ्याला पुस्तके शोधून घेता येतात."},
+      "steps": [
+        {"en": "Ask the librarian or teacher to open the shelves", "hi": "पुस्तकालय प्रभारी या शिक्षक से अलमारी खुलवाएँ", "mr": "ग्रंथपाल किंवा शिक्षकांना कपाट उघडायला सांगा"},
+        {"en": "Write the title and author of every book in a register", "hi": "हर किताब का नाम और लेखक रजिस्टर में लिखें", "mr": "प्रत्येक पुस्तकाचे नाव आणि लेखक रजिस्टरमध्ये लिहा"},
+        {"en": "Take a photo of the shelf with your register", "hi": "अपने रजिस्टर के साथ अलमारी की फ़ोटो लें", "mr": "तुमच्या रजिस्टरसह कपाटाचा फोटो काढा"}
+      ],
+      "skill": {"en": "Record keeping", "hi": "रिकॉर्ड रखना", "mr": "नोंदी ठेवणे"},
+      "photo_shows": "Books on shelves, with a handwritten list or register of books.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 120
+    },
+    {
+      "id": "streetlight_audit",
+      "title": {"en": "Count working and broken streetlights on the main road", "hi": "मुख्य सड़क पर चालू और खराब स्ट्रीटलाइट गिनें", "mr": "मुख्य रस्त्यावरील चालू आणि बंद पथदिवे मोजा"},
+      "why": {"en": "Safer roads at night, especially for girls walking to class.", "hi": "रात में सड़कें सुरक्षित हों, खासकर पढ़ने जाने वाली लड़कियों के लिए।", "mr": "रात्री रस्ते सुरक्षित होतील, विशेषतः शिकायला जाणाऱ्या मुलींसाठी."},
+      "steps": [
+        {"en": "In the evening, walk the main road with a friend", "hi": "शाम को किसी दोस्त के साथ मुख्य सड़क पर चलें", "mr": "संध्याकाळी मित्रासोबत मुख्य रस्त्यावर चाला"},
+        {"en": "Count the poles, and note which lights are off and their pole numbers", "hi": "खंभे गिनें, और बंद लाइटों के खंभा नंबर लिखें", "mr": "खांब मोजा, आणि बंद दिव्यांचे खांब क्रमांक लिहा"},
+        {"en": "Take a photo of one streetlight pole", "hi": "एक स्ट्रीटलाइट खंभे की फ़ोटो लें", "mr": "एका पथदिव्याच्या खांबाचा फोटो काढा"}
+      ],
+      "skill": {"en": "Field survey", "hi": "फ़ील्ड सर्वे", "mr": "क्षेत्र सर्वेक्षण"},
+      "photo_shows": "A streetlight pole on a village road.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 45
+    },
+    {
+      "id": "sapling_with_guard",
+      "title": {"en": "Plant a sapling and protect it with a tree guard", "hi": "एक पौधा लगाएँ और उसे ट्री गार्ड से बचाएँ", "mr": "एक रोप लावा आणि त्याला संरक्षक जाळी लावा"},
+      "why": {"en": "Shade and greener land for the village; the guard keeps goats away.", "hi": "गाँव को छाँव और हरियाली; गार्ड बकरियों से बचाता है।", "mr": "गावाला सावली आणि हिरवळ; जाळी शेळ्यांपासून वाचवते."},
+      "steps": [
+        {"en": "Ask the gram panchayat or school where a tree is needed", "hi": "ग्राम पंचायत या स्कूल से पूछें कि पेड़ कहाँ चाहिए", "mr": "ग्रामपंचायतीला किंवा शाळेला झाड कुठे हवे ते विचारा"},
+        {"en": "Plant a local sapling and water it", "hi": "एक स्थानीय पौधा लगाएँ और पानी दें", "mr": "एक स्थानिक रोप लावा आणि पाणी द्या"},
+        {"en": "Put a guard or fence around it and take a photo", "hi": "चारों ओर गार्ड या बाड़ लगाकर फ़ोटो लें", "mr": "भोवती जाळी किंवा कुंपण लावून फोटो काढा"}
+      ],
+      "skill": {"en": "Environment care", "hi": "पर्यावरण की देखभाल", "mr": "पर्यावरणाची काळजी"},
+      "photo_shows": "A newly planted sapling in the ground with a tree guard or fence around it.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 60
+    },
+    {
+      "id": "safe_upi_poster",
+      "title": {"en": "Make a poster on safe UPI payments for the panchayat board", "hi": "पंचायत बोर्ड के लिए सुरक्षित UPI भुगतान पर पोस्टर बनाएँ", "mr": "पंचायत फलकासाठी सुरक्षित UPI पेमेंटवर पोस्टर बनवा"},
+      "why": {"en": "Helps elders avoid payment frauds.", "hi": "बुज़ुर्गों को भुगतान धोखाधड़ी से बचाता है।", "mr": "ज्येष्ठांना पेमेंट फसवणुकीपासून वाचवते."},
+      "steps": [
+        {"en": "Write 3 rules: never share your PIN or OTP, check the name before paying, no PIN is needed to receive money", "hi": "3 नियम लिखें: PIN या OTP कभी न बताएँ, पैसे भेजने से पहले नाम जाँचें, पैसे पाने के लिए PIN नहीं लगता", "mr": "3 नियम लिहा: PIN किंवा OTP कधीही सांगू नका, पैसे पाठवण्यापूर्वी नाव तपासा, पैसे मिळवण्यासाठी PIN लागत नाही"},
+        {"en": "Draw it big and clear in your language", "hi": "अपनी भाषा में बड़ा और साफ़ बनाएँ", "mr": "तुमच्या भाषेत मोठे आणि स्पष्ट काढा"},
+        {"en": "Put it up on the board and take a photo", "hi": "बोर्ड पर लगाकर फ़ोटो लें", "mr": "फलकावर लावून फोटो काढा"}
+      ],
+      "skill": {"en": "Teaching digital safety", "hi": "डिजिटल सुरक्षा सिखाना", "mr": "डिजिटल सुरक्षितता शिकवणे"},
+      "photo_shows": "A handmade poster about safe digital or UPI payments, on paper or on a wall or notice board.",
+      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "funded_by": "CSR partner (demo)",
+      "minutes": 60
+    }
+  ]
+}

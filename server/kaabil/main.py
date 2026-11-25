@@ -42,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async with chat_runtime(app.state.db, settings) as chat:
                 app.state.chat = chat
                 app.state.voice = chat.voice if chat is not None else None
+                app.state.vision = chat.vision if chat is not None else None
                 yield
         finally:
             await client.close()
