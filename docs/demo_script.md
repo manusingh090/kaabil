@@ -1,9 +1,13 @@
 # Demo script
 
-From the Round 2 deck (slide 7). The demo student is **Rahul**: B.Com year 2 by distance learning, 85th percentile in Class 12, family income ₹3 lakh.
+From the Round 2 deck (slide 7). The demo student is **Rahul**: B.Com year 2 by distance learning, 85th percentile in Class 12, family income ₹3 lakh. Setup and login are in the [README](../README.md#run-it-locally) (any phone, code `1234`).
 
-1. **Pick a language:** मराठी, हिंदी or English.
-2. **Know me:** speak about daily life. Kaabil reads the profile back, then saves it (waiting for the teacher check).
-3. **Plan my path:** every career that fits, with cost, time and income as ranges with source and date.
-4. **Find money:** each criterion judged with its clause, missing documents listed. The Central Sector Scholarship is vetoed by the "regular course only" rule, so Rahul sees "not eligible" with the clause, then the schemes he does qualify for.
-5. **Go offline:** the message is queued, then sent and answered on reconnect.
+1. **Pick a language:** मराठी, हिंदी or English on the login screen. It can be switched later from Home.
+2. **Know me:** say your name, age, what and where you study, then answer up to 5 questions about daily life by voice (or type). Kaabil reads the profile back. On Yes, it saves the profile and the Kaabil Card, which waits for the teacher check.
+3. **Plan my path:** Kaabil asks only what it still needs, reads it back, then shows every career that fits, with time, cost and pay as ranges with sources, and first steps. It takes about 20 seconds.
+4. **Find money:** consent for private details, then one short question per turn with tap answers. Each scheme is checked rule by rule with the official clause. The Central Sector Scholarship is vetoed by the "regular course only" rule, so Rahul sees "not eligible" with the clause, then the schemes he does qualify for.
+5. **Teacher check:** log in with the teacher phone from `server/scripts/seed_users.example.json`, make a class, have the student join with the code, then verify the profile. The student's Kaabil Card now shows "verified".
+6. **Village Missions:** the student opens Village Missions, takes on "Check the village water tank" (₹100 from a CSR partner: ₹70 to the student, ₹10 to the teacher, ₹20 to Kaabil) and sends the photo. The teacher sees it under "Missions to sign" with the Proof Checker's advice (shows the task? taken after accepting? location? reused?) and approves. The Kaabil Card now shows a Proof of Skill: Field survey. Seed first: `uv run --env-file .env python -m scripts.seed_missions`.
+
+Coming next (see [ROADMAP.md](ROADMAP.md)):
+- **Go offline:** the message is queued on the phone, then sent and answered on reconnect. Today a failed send keeps the answer and retries with the same message id; the full outbox is P0.

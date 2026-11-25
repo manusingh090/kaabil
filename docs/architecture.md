@@ -2,6 +2,12 @@
 
 The full picture is in [KAABIL.md](KAABIL.md). The images are from the Round 2 deck. The implemented Guide/Profile flow and current runtime setup are in [PROFILE_FLOW.md](PROFILE_FLOW.md) and [server/LANGGRAPH.md](../server/LANGGRAPH.md).
 
+## The app today
+
+![App screens](images/app_screens.png)
+
+Login, Home, Know me, My paths and My scholarships, from the student app (`app/lib/main_profile.dart`).
+
 ## System
 
 ![System architecture](images/system_architecture.png)

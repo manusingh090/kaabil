@@ -1,5 +1,7 @@
 # Kaabil Partner Portal
 
+> **Status: old, kept for reference.** This portal was built for the first proof of concept (SQL backend, older module names). It does not talk to the current `server/`. A new partner and CSR impact view is planned in [docs/ROADMAP.md](../docs/ROADMAP.md).
+
 The Flutter web app for **panchayats, NGOs, employers and district admins**. Students and teachers use the Kaabil phone app instead.
 
 ## One portal, four experiences

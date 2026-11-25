@@ -1,5 +1,7 @@
 # Kaabil voice prototype and test rig
 
+> **Status: early prototype, reference only.** It holds the speech-model benchmarks behind our voice choices and the first Profile and Career agents. The current system uses Sarvam inside `server/`, and its agents were ported from here (see `CLAUDE.md` change log).
+
 A working prototype of Kaabil's voice profile loop, plus the benchmarks behind the
 model choices:
 
