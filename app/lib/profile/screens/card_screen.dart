@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../app.dart';
 import '../ui.dart';
 import 'profile_screen.dart';
+import 'mission_screens.dart';
 
 /// The Kaabil Card: shareable straight away, marked "verified" once the teacher checks it.
 class CardScreen extends StatelessWidget {
@@ -38,6 +39,26 @@ class CardScreen extends StatelessWidget {
                     children: [
                       _BlueCard(card: card, link: link),
                       const SizedBox(height: 16),
+                      if (app.profile?.proofs.isNotEmpty ?? false) ...[
+                        Container(
+                          key: const Key('skill-proofs'),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: K.surface,
+                            border: Border.all(color: K.line),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Bi('Proof of Skill', 'हुनर का सबूत', 'कौशल्याचा पुरावा', style: K.display(18)),
+                              const SizedBox(height: 8),
+                              for (final p in app.profile!.proofs) SkillProofTile(proof: p),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(

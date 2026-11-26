@@ -9,6 +9,7 @@ import '../app.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'money_screens.dart' show SchemeStatusChip;
+import 'mission_screens.dart';
 
 /// Teacher view: a dark header and a bottom bar with Home (profiles to check, alerts), Students (everyone in
 /// the teacher's classes, each opening a student page) and Class (join codes, new class).
@@ -68,6 +69,18 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
         _Empty(app.l('Nothing to check right now.', 'अभी जाँचने को कुछ नहीं।', 'आत्ता तपासण्यासारखे काही नाही.'))
       else
         for (final p in app.toCheck) ...[_ToCheckTile(item: p), const SizedBox(height: 10)],
+      const SizedBox(height: 16),
+      _SectionTitle(
+        en: 'Missions to sign',
+        hi: 'साइन करने के लिए काम',
+        mr: 'सही करायची कामे',
+        count: app.missionsToSign.length,
+      ),
+      const SizedBox(height: 8),
+      if (app.missionsToSign.isEmpty)
+        _Empty(app.l('No mission photos waiting.', 'कोई काम की फ़ोटो बाकी नहीं।', 'कोणत्याही कामाचा फोटो बाकी नाही.'))
+      else
+        for (final m in app.missionsToSign) ...[_MissionToSignTile(item: m), const SizedBox(height: 10)],
       const SizedBox(height: 16),
       _SectionTitle(en: 'Alerts', hi: 'अलर्ट', mr: 'सूचना', count: app.alerts.length),
       const SizedBox(height: 8),
@@ -896,6 +909,23 @@ class _ToCheckTile extends StatelessWidget {
   }
 }
 
+class _MissionToSignTile extends StatelessWidget {
+  const _MissionToSignTile({required this.item});
+
+  final MissionReviewData item;
+
+  @override
+  Widget build(BuildContext context) => HomeTile(
+    key: Key('sign-${item.taskId}'),
+    icon: item.flags.isEmpty ? Icons.handyman_outlined : Icons.warning_amber_rounded,
+    tint: K.amberTint,
+    ink: K.amber,
+    title: '${item.studentName} · ${item.title}',
+    subtitle: item.flags.isEmpty ? item.className : item.flags.first,
+    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MissionSignScreen(item: item))),
+  );
+}
+
 class _AlertCard extends StatefulWidget {
   const _AlertCard({required this.item, this.onDone});
 
@@ -940,6 +970,12 @@ class _AlertCardState extends State<_AlertCard> {
         K.amberTint,
         K.amber,
         app.l('Profile to check', 'प्रोफ़ाइल जाँचें', 'प्रोफाइल तपासा'),
+      ),
+      'mission_to_sign' => (
+        Icons.handyman_outlined,
+        K.amberTint,
+        K.amber,
+        app.l('Mission to sign', 'काम साइन करें', 'काम सही करा'),
       ),
       _ => (
         Icons.currency_rupee,

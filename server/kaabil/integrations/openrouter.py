@@ -7,6 +7,7 @@ Provider calls are traced as redacted copies; credentials never enter a span.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 from typing import Any, Literal, Protocol
@@ -34,8 +35,9 @@ class OpenRouterRefusal(OpenRouterError):
         super().__init__("The model declined this request", retryable=False)
 
 
-AgentRole = Literal["profile", "career"]
-"""Which model list a structured call uses: Know me's (and translation's), or Plan my path's."""
+AgentRole = Literal["profile", "career", "vision"]
+"""Which model list a structured call uses: Know me's (and translation's), Plan my path's, or the
+Proof Checker's (a model that can see photos)."""
 DEFAULT_MAX_TOKENS = 2500
 
 
@@ -84,6 +86,7 @@ class OpenRouterClient:
         profile_model: str,
         fallback_model: str | None = None,
         career_model: str | None = None,
+        vision_model: str | None = None,
         base_url: str = "https://openrouter.ai",
         timeout_s: float = 30.0,
         max_retries: int = 1,
@@ -96,6 +99,8 @@ class OpenRouterClient:
         self.role_models: dict[AgentRole, tuple[str, ...]] = {
             "profile": self.models,
             "career": tuple(dict.fromkeys(m for m in (career_model or profile_model, fallback_model) if m)),
+            # The fallback may not see images; the profile model (Nemotron VL) can.
+            "vision": tuple(dict.fromkeys(m for m in (vision_model, profile_model) if m)),
         }
         self._max_retries = max_retries
         self._http = httpx.AsyncClient(
@@ -185,10 +190,28 @@ class OpenRouterClient:
             trace_output(span, result.model_dump(mode="json"))
             return result
 
+    async def see[T: Model](self, system: str, context: str, image_jpeg: bytes, schema: type[T]) -> T:
+        """A structured answer about one photo (Proof Checker). The photo is sent as a data URL."""
+        url = "data:image/jpeg;base64," + base64.b64encode(image_jpeg).decode("ascii")
+        content: list[dict[str, Any]] = [
+            {"type": "text", "text": context},
+            {"type": "image_url", "image_url": {"url": url}},
+        ]
+        with trace_span(
+            "openrouter.see",
+            inputs={
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]
+            },
+            metadata={"task": schema.__name__, "agent_role": "vision"},
+        ) as span:
+            result = await self._structured(system, content, schema, role="vision", max_tokens=600)
+            trace_output(span, result.model_dump(mode="json"))
+            return result
+
     async def _structured[T: Model](
         self,
         system: str,
-        context: str,
+        context: str | list[dict[str, Any]],
         schema: type[T],
         *,
         role: AgentRole,

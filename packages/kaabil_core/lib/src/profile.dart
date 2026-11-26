@@ -7,6 +7,7 @@ import 'dart:math';
 import 'career.dart';
 import 'models.dart' show Json;
 import 'money.dart';
+import 'village_missions.dart' show SkillProofData;
 
 final _random = Random.secure();
 
@@ -212,6 +213,7 @@ class ProfileData {
     this.card,
     this.teacherNote,
     this.updatedAt,
+    this.proofs = const [],
   });
 
   factory ProfileData.fromJson(Json j) => ProfileData(
@@ -222,6 +224,7 @@ class ProfileData {
         card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
         teacherNote: j['teacher_note'] as String?,
         updatedAt: _date(j['updated_at']),
+        proofs: ((j['proofs'] as List?) ?? const []).cast<Json>().map(SkillProofData.fromJson).toList(),
       );
 
   final String studentId;
@@ -231,6 +234,9 @@ class ProfileData {
   final KaabilCardData? card;
   final String? teacherNote;
   final DateTime? updatedAt;
+
+  /// Teacher-signed Proofs of Skill from Village Missions, oldest first.
+  final List<SkillProofData> proofs;
 
   bool get verified => status == 'verified';
 }

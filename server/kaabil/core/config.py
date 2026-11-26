@@ -38,6 +38,8 @@ class OpenRouterSettings:
     fallback_model: str | None = "qwen/qwen3-30b-a3b-instruct-2507"
     career_model: str | None = None
     """Plan my path's model; None uses profile_model. The fallback model is shared."""
+    vision_model: str | None = "qwen/qwen2.5-vl-72b-instruct"
+    """Proof Checker's model for mission photos; the profile model (a vision model) is its fallback."""
     career_max_tokens: int = 4500
     """Upper limit for each Plan my path call (the choice, and each card's explanation)."""
     timeout_s: float = 30.0
@@ -121,6 +123,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             profile_model=e.get("OPENROUTER_PROFILE_MODEL", od.profile_model),
             fallback_model=e.get("OPENROUTER_FALLBACK_MODEL", od.fallback_model) or None,
             career_model=e.get("OPENROUTER_CAREER_MODEL") or None,
+            vision_model=e.get("OPENROUTER_VISION_MODEL", od.vision_model) or None,
             career_max_tokens=int(e.get("OPENROUTER_CAREER_MAX_TOKENS", od.career_max_tokens)),
             timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),

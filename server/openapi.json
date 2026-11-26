@@ -3202,6 +3202,731 @@
         ]
       }
     },
+    "/missions": {
+      "get": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "List Missions",
+        "description": "The student's own missions first (redo, then in progress, waiting, done), then open ones, with\nwhat each pays and the student's recorded earnings. Missions need a class (`in_class`).",
+        "operationId": "list_missions_missions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language of the mission texts",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language of the mission texts"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/missions/{mission_id}/accept": {
+      "post": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "Accept Mission",
+        "description": "Take the mission on (\"I'll do it\"). 409 `join_class_first` without a class. Safe to repeat.",
+        "operationId": "accept_mission_missions__mission_id__accept_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Mission Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language of the mission texts",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language of the mission texts"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/missions/{mission_id}/proof": {
+      "post": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "Send Proof",
+        "description": "Send the photo. The Proof Checker reads its location and time, flags a reused photo, and the AI\nsays whether it shows the task; then the teacher approves or asks for a new photo. Sending the same\nphoto again while it waits is a safe retry.",
+        "operationId": "send_proof_missions__mission_id__proof_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Mission Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_proof_missions__mission_id__proof_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofSent"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/missions/tasks/{task_id}/photo": {
+      "get": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "Proof Photo",
+        "description": "The proof photo: only for the student who sent it and the teacher of their class (404 otherwise).",
+        "operationId": "proof_photo_missions_tasks__task_id__photo_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The proof photo",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/missions": {
+      "get": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "Missions To Sign",
+        "description": "Mission photos from the teacher's students that wait for a decision, oldest first, each with the\nProof Checker's advice and the reasons to look closely.",
+        "operationId": "missions_to_sign_teacher_missions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissionReviewOut"
+                  },
+                  "type": "array",
+                  "title": "Response Missions To Sign Teacher Missions Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "teacher"
+        ]
+      }
+    },
+    "/teacher/missions/{task_id}/decide": {
+      "post": {
+        "tags": [
+          "village missions"
+        ],
+        "summary": "Decide Mission",
+        "description": "Approve (the student gets a Proof of Skill on the Kaabil Card; the CSR money is recorded: student,\nteacher, Kaabil) or ask for a new photo with a note. 409 if it no longer waits for this teacher.",
+        "operationId": "decide_mission_teacher_missions__task_id__decide_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionDecisionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "teacher"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -3244,7 +3969,8 @@
             "enum": [
               "distress",
               "profile_to_verify",
-              "eligibility_check"
+              "eligibility_check",
+              "mission_to_sign"
             ],
             "title": "Kind"
           },
@@ -3426,6 +4152,21 @@
           "lang"
         ],
         "title": "Body_chat_turn_chat_turn_post"
+      },
+      "Body_send_proof_missions__mission_id__proof_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "The proof photo (JPEG or PNG, at most 8 MB)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_send_proof_missions__mission_id__proof_post"
       },
       "CareerCard": {
         "properties": {
@@ -4483,6 +5224,33 @@
         ],
         "title": "DocumentNeeded"
       },
+      "EarningsOut": {
+        "properties": {
+          "approved": {
+            "type": "integer",
+            "title": "Approved",
+            "default": 0
+          },
+          "owed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Owed",
+            "description": "Whole rupees",
+            "default": 0
+          },
+          "held_for_guardian": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Held For Guardian",
+            "description": "Kept for a guardian: the student is not known to be 18+",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EarningsOut",
+        "description": "The student's share of approved missions. Prototype: recorded, not paid out."
+      },
       "EligibilityOut": {
         "properties": {
           "lang": {
@@ -5000,6 +5768,342 @@
         ],
         "title": "Link"
       },
+      "MissionDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "redo"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Needed when asking for a new photo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "MissionDecisionIn",
+        "description": "approve: the student gets the Proof of Skill and the money is recorded. redo: a new photo is needed."
+      },
+      "MissionDecisionOut": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Task Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "submitted",
+              "approved",
+              "redo"
+            ],
+            "title": "Status"
+          },
+          "student_rupees": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Student Rupees",
+            "description": "Whole rupees",
+            "default": 0
+          },
+          "teacher_rupees": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Teacher Rupees",
+            "description": "Whole rupees",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "status"
+        ],
+        "title": "MissionDecisionOut"
+      },
+      "MissionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "pay": {
+            "$ref": "#/components/schemas/MissionPay",
+            "description": "The CSR money for this mission and where it goes"
+          },
+          "funded_by": {
+            "type": "string",
+            "title": "Funded By"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$",
+                "examples": [
+                  "665f1c2ab3e4d5f6a7b8c9d0"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id",
+            "description": "The student's task, once accepted"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "submitted",
+                  "approved",
+                  "redo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "None until the student accepts it"
+          },
+          "teacher_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Note",
+            "description": "Why the teacher asked for a new photo"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "why",
+          "steps",
+          "skill",
+          "pay",
+          "funded_by",
+          "minutes"
+        ],
+        "title": "MissionOut"
+      },
+      "MissionPay": {
+        "properties": {
+          "student": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Student",
+            "description": "Whole rupees"
+          },
+          "teacher": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Teacher",
+            "description": "Whole rupees"
+          },
+          "kaabil": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Kaabil",
+            "description": "Whole rupees"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student",
+          "teacher",
+          "kaabil"
+        ],
+        "title": "MissionPay",
+        "description": "Where one mission's CSR money goes. Payouts are recorded in the ledger; nothing is sent yet."
+      },
+      "MissionReviewOut": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Task Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "student_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Student Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "student_name": {
+            "type": "string",
+            "title": "Student Name"
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
+          "mission_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Mission Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "photo_shows": {
+            "type": "string",
+            "title": "Photo Shows",
+            "description": "What the photo should show"
+          },
+          "pay": {
+            "$ref": "#/components/schemas/MissionPay"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "check": {
+            "$ref": "#/components/schemas/ProofCheck"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "Reasons to look closely, most serious first; empty if all looks fine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "student_id",
+          "student_name",
+          "class_name",
+          "mission_id",
+          "title",
+          "photo_shows",
+          "pay",
+          "submitted_at",
+          "attempts",
+          "check",
+          "flags"
+        ],
+        "title": "MissionReviewOut",
+        "description": "A photo the teacher has to sign. The checks are advice; the teacher decides."
+      },
+      "MissionsOut": {
+        "properties": {
+          "in_class": {
+            "type": "boolean",
+            "title": "In Class",
+            "description": "Missions need a teacher: join a class first"
+          },
+          "earnings": {
+            "$ref": "#/components/schemas/EarningsOut"
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/MissionOut"
+            },
+            "type": "array",
+            "title": "Missions",
+            "description": "The student's own missions first, then open ones"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "in_class",
+          "earnings",
+          "missions"
+        ],
+        "title": "MissionsOut"
+      },
       "MoneyCounts": {
         "properties": {
           "eligible": {
@@ -5320,6 +6424,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/SkillProofOut"
+            },
+            "type": "array",
+            "title": "Proofs",
+            "description": "Teacher-signed Proofs of Skill from Village Missions"
           }
         },
         "additionalProperties": false,
@@ -5491,10 +6603,249 @@
         ],
         "title": "Progress"
       },
+      "ProofCheck": {
+        "properties": {
+          "shows_task": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "not_sure"
+            ],
+            "title": "Shows Task",
+            "description": "The AI's view: does the photo show the task?"
+          },
+          "what_it_shows": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "What It Shows",
+            "description": "The AI's short description of the photo",
+            "default": ""
+          },
+          "faces_present": {
+            "type": "boolean",
+            "title": "Faces Present",
+            "default": false
+          },
+          "ai_checked": {
+            "type": "boolean",
+            "title": "Ai Checked",
+            "description": "False when the AI check was unavailable",
+            "default": false
+          },
+          "reused": {
+            "type": "boolean",
+            "title": "Reused",
+            "description": "The same or a near-identical photo was sent before",
+            "default": false
+          },
+          "gps": {
+            "type": "string",
+            "enum": [
+              "present",
+              "missing"
+            ],
+            "title": "Gps",
+            "default": "missing"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At",
+            "description": "From the photo's own record, when present"
+          },
+          "time": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "not_sure"
+            ],
+            "title": "Time",
+            "description": "Taken after the mission was accepted?",
+            "default": "not_sure"
+          },
+          "camera": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera",
+            "description": "Camera make and model from the metadata"
+          },
+          "software": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Software",
+            "description": "The Software tag, if any"
+          },
+          "edited_with": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited With",
+            "description": "An editing app the metadata names"
+          },
+          "content_credentials": {
+            "type": "boolean",
+            "title": "Content Credentials",
+            "description": "C2PA Content Credentials are in the file",
+            "default": false
+          },
+          "ai_tool": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Tool",
+            "description": "An AI tool the metadata names"
+          },
+          "ai_size": {
+            "type": "boolean",
+            "title": "Ai Size",
+            "description": "The exact size of an AI image generator",
+            "default": false
+          },
+          "looks_ai_made": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "not_sure"
+            ],
+            "title": "Looks Ai Made",
+            "description": "The vision model's view: visible signs of an AI image tool?",
+            "default": "not_sure"
+          },
+          "ai_clues": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Ai Clues",
+            "default": ""
+          },
+          "ai_generated": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "possible",
+              "no_signs"
+            ],
+            "title": "Ai Generated",
+            "description": "Made by AI? Strong only when the file itself says so; everything else is a hint.",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shows_task",
+          "ai_generated"
+        ],
+        "title": "ProofCheck",
+        "description": "What the Proof Checker found. GPS, time, reuse and metadata are checked in code; the picture by\nthe AI. Advice for the teacher only: it never approves or rejects on its own."
+      },
+      "ProofSent": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Task Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "submitted",
+              "approved",
+              "redo"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "What happens next, in plain words"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "status",
+          "note"
+        ],
+        "title": "ProofSent"
+      },
       "PublicCardOut": {
         "properties": {
           "card": {
             "$ref": "#/components/schemas/KaabilCard"
+          },
+          "proofs": {
+            "items": {
+              "$ref": "#/components/schemas/SkillProofOut"
+            },
+            "type": "array",
+            "title": "Proofs"
           }
         },
         "additionalProperties": false,
@@ -5503,7 +6854,7 @@
           "card"
         ],
         "title": "PublicCardOut",
-        "description": "What anyone with the share link sees: first name only, and whether a teacher verified it."
+        "description": "What anyone with the share link sees: first name only, whether a teacher verified it, and the\nProofs of Skill a teacher signed (never the photos)."
       },
       "RouteForMe": {
         "properties": {
@@ -6072,6 +7423,42 @@
         ],
         "title": "SchemeSummaryOut",
         "description": "One scheme in the list: enough to decide whether to open it."
+      },
+      "SkillProofOut": {
+        "properties": {
+          "mission_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Mission Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "verified_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Verified On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mission_id",
+          "title",
+          "skill",
+          "verified_on"
+        ],
+        "title": "SkillProofOut",
+        "description": "A teacher-signed Proof of Skill on the Kaabil Card."
       },
       "Source": {
         "properties": {

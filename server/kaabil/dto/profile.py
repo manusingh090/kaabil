@@ -6,6 +6,7 @@ from datetime import datetime
 
 from pydantic import Field
 
+from kaabil.dto.missions import SkillProofOut
 from kaabil.shared.common import Model, ObjectIdStr
 from kaabil.shared.domain import Fact, FactKey, FactValue, KaabilCard, ProfileFields, ProfileStatus, Studies
 
@@ -20,6 +21,9 @@ class ProfileOut(Model):
     teacher_note: str | None = None
     verified_at: datetime | None = None
     updated_at: datetime
+    proofs: list[SkillProofOut] = Field(
+        default_factory=list, description="Teacher-signed Proofs of Skill from Village Missions"
+    )
 
 
 class ProfileUpdate(Model):
@@ -41,6 +45,8 @@ class FactsConfirm(Model):
 
 
 class PublicCardOut(Model):
-    """What anyone with the share link sees: first name only, and whether a teacher verified it."""
+    """What anyone with the share link sees: first name only, whether a teacher verified it, and the
+    Proofs of Skill a teacher signed (never the photos)."""
 
     card: KaabilCard
+    proofs: list[SkillProofOut] = Field(default_factory=list)

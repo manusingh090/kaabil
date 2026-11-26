@@ -1,6 +1,6 @@
 # Kaabil server
 
-FastAPI backend, layered as controller, service, repository. Login, account endpoints and the **Guide + Profile LangGraph workflow** work. Remaining endpoints answer `501 not_implemented`. Agent calls use OpenRouter; text works with one OpenRouter key, and optional Sarvam provides voice. See [LANGGRAPH.md](LANGGRAPH.md) for setup and an end-to-end walkthrough.
+FastAPI backend, layered as controller, service, repository. Login and accounts, the **Guide, Profile (Know me), Career (Plan my path) and Eligibility (Find money) LangGraph workflows**, the teacher view, and **Village Missions with the Proof Checker** work. Door Openers and the partner view are next (see [docs/ROADMAP.md](../docs/ROADMAP.md)). Agent calls use OpenRouter; text works with one OpenRouter key, and optional Sarvam provides voice. See [LANGGRAPH.md](LANGGRAPH.md) for setup and an end-to-end walkthrough.
 
 ## Layout: controller, service, repository
 
@@ -36,7 +36,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | six application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 14 application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login
@@ -47,7 +47,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback. The rest still answer 501.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 

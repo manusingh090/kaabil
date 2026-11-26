@@ -11,6 +11,7 @@ import 'card_screen.dart';
 import 'career_screens.dart';
 import 'money_screens.dart';
 import 'know_me_screen.dart';
+import 'mission_screens.dart';
 import 'profile_screen.dart';
 
 /// Home: greeting, a big blue card with the main action, and the three student tiles.
@@ -188,6 +189,22 @@ class HomeScreen extends StatelessWidget {
                             (app.lang == 'en' ? '' : ' · Your scholarships')
                       : en('Find money · scholarships'),
                   onTap: () => _findMoney(context),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('missions'),
+                  icon: Icons.handyman_outlined,
+                  tint: K.amberTint,
+                  ink: K.amber,
+                  title: app.l('Village Missions', 'गाँव के काम', 'गावातील कामे'),
+                  subtitle:
+                      app.l(
+                        'Real work, Proof of Skill, ₹70',
+                        'असली काम, हुनर का सबूत, ₹70',
+                        'खरे काम, कौशल्याचा पुरावा, ₹70',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Village Missions'),
+                  onTap: () => _open(context, const MissionsScreen()),
                 ),
                 if (profile != null) ...[
                   const SizedBox(height: 16),

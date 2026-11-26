@@ -11,6 +11,7 @@ import 'money.dart';
 import 'profile.dart';
 import 'student.dart';
 import 'teacher.dart';
+import 'village_missions.dart';
 
 /// Every non-2xx response. [code] is the server's error code, e.g. "invalid_code", "forbidden", "no_account".
 class ApiException implements Exception {
@@ -482,6 +483,47 @@ class KaabilApi {
   /// One of the teacher's students in full: profile, paths, scholarship statuses, open alerts.
   Future<ClassStudentDetail> teacherStudent(String studentId) async =>
       ClassStudentDetail.fromJson(await _getObj('/teacher/students/$studentId'));
+
+  // ---------------------------------------------------------------- new backend: Village Missions
+
+  /// Missions: the student's own first, then open ones, with what each pays and the student's earnings.
+  Future<VillageMissionsData> villageMissions({String? lang}) async =>
+      VillageMissionsData.fromJson(await _getObj('/missions', _lang(lang)));
+
+  /// Take a mission on. Throws 409 join_class_first when the student has no class yet.
+  Future<VillageMission> acceptVillageMission(String missionId, {String? lang}) async => VillageMission.fromJson(
+      (await _send('POST', '/missions/$missionId/accept', body: {}, query: _lang(lang))) as Json);
+
+  /// Send the proof photo. The Proof Checker reads it, then the teacher approves or asks for a new one.
+  Future<ProofSentData> sendMissionProof(String missionId, List<int> photo, {String filename = 'proof.jpg'}) async =>
+      ProofSentData.fromJson(
+          (await _multipart('/missions/$missionId/proof', {}, fileBytes: photo, fileField: 'photo', filename: filename))
+              as Json);
+
+  /// The proof photo (JPEG): only for the student who sent it and their teacher.
+  Future<List<int>> missionPhoto(String taskId) async {
+    final http.Response res;
+    try {
+      final req = http.Request('GET', _uri('/missions/tasks/$taskId/photo'));
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      throw ApiException(0, 'network', 'Cannot reach the Kaabil server at $baseUrl. Is it running?');
+    }
+    if (res.statusCode >= 300) throw _error(res.statusCode, _decode(utf8.decode(res.bodyBytes, allowMalformed: true)));
+    return res.bodyBytes;
+  }
+
+  /// Teachers: mission photos from their students that wait for a decision, with the Proof Checker's advice.
+  Future<List<MissionReviewData>> missionsToSign() async =>
+      (await _getList('/teacher/missions')).map(MissionReviewData.fromJson).toList();
+
+  /// Approve (Proof of Skill and money recorded) or ask for a new photo: [note] is then required.
+  Future<MissionDecisionData> decideMission(String taskId, {required bool approve, String? note}) async =>
+      MissionDecisionData.fromJson(await _post('/teacher/missions/$taskId/decide', {
+        'decision': approve ? 'approve' : 'redo',
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      }));
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

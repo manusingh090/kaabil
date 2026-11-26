@@ -73,6 +73,9 @@ def sanitize(value: Any) -> Any:
     if isinstance(value, bytes):
         return {"bytes": len(value)}
     if isinstance(value, str):
+        if value.startswith("data:"):
+            # Photos sent to a vision model: keep the size, never the picture.
+            return {"data_url_chars": len(value)}
         # Model prompts and structured answers often embed another JSON document.
         if value.lstrip().startswith(("{", "[")):
             try:
