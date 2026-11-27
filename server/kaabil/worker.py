@@ -15,7 +15,7 @@ import signal
 from kaabil.core.config import Settings, load_settings
 from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.services.job_service import Clock, JobRunner, make_job_runner
-from kaabil.services.notification_service import make_notification_service, push_client
+from kaabil.services.notification_service import make_notification_service
 from kaabil.shared.common import utcnow
 
 log = logging.getLogger("kaabil.worker")
@@ -40,13 +40,10 @@ async def run_worker(settings: Settings, stop: asyncio.Event, *, clock: Clock = 
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        async with push_client(settings.fcm) as push:
-            if push is None:
-                log.info("FCM is not configured: push notifications are skipped")
-            runner = make_job_runner(db, make_notification_service(db, push), clock=clock)
-            await runner.schedule_recurring()
-            log.info("worker started")
-            await work(runner, stop)
+        runner = make_job_runner(db, make_notification_service(db), clock=clock)
+        await runner.schedule_recurring()
+        log.info("worker started")
+        await work(runner, stop)
     finally:
         await client.close()
         log.info("worker stopped")

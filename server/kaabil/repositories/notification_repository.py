@@ -1,4 +1,4 @@
-"""Notifications (stored once per key) and the devices that receive push."""
+"""Notifications, stored once per key."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from datetime import datetime
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from kaabil.models import Device, Notification
-from kaabil.repositories.mongo import Db, new_id, to_mongo
+from kaabil.models import Notification
+from kaabil.repositories.mongo import Db, to_mongo
 from kaabil.shared.common import utcnow
-from kaabil.shared.notifications import DevicePlatform, NotificationStatus
+from kaabil.shared.notifications import NotificationStatus
 
 
 class NotificationRepository:
@@ -68,38 +68,3 @@ class NotificationRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Notification.model_validate(raw) if raw else None
-
-
-class DeviceRepository:
-    def __init__(self, db: Db) -> None:
-        self._devices = db[Device.collection]
-
-    async def register(self, user_id: str, token: str, platform: DevicePlatform) -> Device:
-        """Save the token for this user. A token seen before moves to this user (same device, new login)."""
-        now = utcnow()
-        update = {
-            "$set": {"user_id": user_id, "platform": platform, "last_seen": now, "updated_at": now},
-            "$setOnInsert": {"_id": new_id(), "created_at": now},
-        }
-        try:
-            raw = await self._devices.find_one_and_update(
-                {"token": token}, update, upsert=True, return_document=ReturnDocument.AFTER
-            )
-        except DuplicateKeyError:  # two calls inserted the same new token at once; the other one won
-            raw = await self._devices.find_one_and_update(
-                {"token": token}, {"$set": update["$set"]}, return_document=ReturnDocument.AFTER
-            )
-        return Device.model_validate(raw)
-
-    async def remove(self, user_id: str, token: str) -> bool:
-        """Remove one of the user's tokens; False when it is not theirs."""
-        result = await self._devices.delete_one({"token": token, "user_id": user_id})
-        return result.deleted_count == 1
-
-    async def forget(self, token: str) -> None:
-        """Remove a token FCM no longer knows, whoever it belonged to."""
-        await self._devices.delete_one({"token": token})
-
-    async def for_user(self, user_id: str) -> list[Device]:
-        cursor = self._devices.find({"user_id": user_id}).sort("last_seen", -1)
-        return [Device.model_validate(raw) async for raw in cursor]

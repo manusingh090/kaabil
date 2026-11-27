@@ -1,4 +1,4 @@
-"""Notifications the signed-in person sees in the app, and the phones that receive push."""
+"""Notifications the signed-in person sees in the app."""
 
 from __future__ import annotations
 
@@ -9,21 +9,10 @@ from pydantic import Field
 from kaabil.shared.common import Model, ObjectIdStr
 from kaabil.shared.notifications import (
     Channel,
-    DevicePlatform,
     NotificationStatus,
     NotificationValues,
     TextKey,
 )
-
-
-class DeviceIn(Model):
-    token: str = Field(min_length=1, max_length=4096, description="The FCM registration token on this device")
-    platform: DevicePlatform
-
-
-class DeviceOut(Model):
-    platform: DevicePlatform
-    last_seen: datetime
 
 
 class NotificationOut(Model):

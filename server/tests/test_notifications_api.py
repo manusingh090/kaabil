@@ -1,4 +1,4 @@
-"""Devices and the in-app notification list over HTTP: each person sees and changes only their own."""
+"""The in-app notification list over HTTP: each person sees and changes only their own."""
 
 import asyncio
 from collections.abc import Iterator
@@ -41,7 +41,7 @@ def notify_in_app(settings: Settings, user_id: str, keys: list[str]) -> None:
     async def run() -> None:
         mongo = connect(settings.mongo_url)
         try:
-            service = make_notification_service(mongo[settings.mongo_db], None)
+            service = make_notification_service(mongo[settings.mongo_db])
             for key in keys:
                 await service.notify(
                     key=key, kind="mission", channel="in_app", text_key="mission.new", user_id=user_id
@@ -50,34 +50,6 @@ def notify_in_app(settings: Settings, user_id: str, keys: list[str]) -> None:
             await mongo.close()
 
     asyncio.run(run())
-
-
-def devices(settings: Settings) -> list[dict[str, Any]]:
-    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
-        return list(mongo[settings.mongo_db]["devices"].find({}, {"_id": 0, "user_id": 1, "token": 1}))
-
-
-def test_register_device_is_idempotent_and_moves_a_token_to_the_new_login(
-    client: TestClient, settings: Settings
-) -> None:
-    rahul, rahul_auth = login(client, RAHUL)
-    priya, priya_auth = login(client, PRIYA)
-    for _ in range(2):
-        response = client.post(
-            "/devices", json={"token": "tok:shared-phone", "platform": "android"}, headers=rahul_auth
-        )
-        assert response.status_code == 200, response.text
-        assert response.json()["platform"] == "android"
-    assert devices(settings) == [{"user_id": rahul, "token": "tok:shared-phone"}]
-
-    client.post("/devices", json={"token": "tok:shared-phone", "platform": "android"}, headers=priya_auth)
-    assert devices(settings) == [{"user_id": priya, "token": "tok:shared-phone"}]
-
-    assert client.delete("/devices/tok:shared-phone", headers=rahul_auth).status_code == 404, (
-        "not Rahul's now"
-    )
-    assert client.delete("/devices/tok:shared-phone", headers=priya_auth).status_code == 204
-    assert devices(settings) == []
 
 
 def test_each_person_lists_and_reads_only_their_own_notifications(
@@ -116,10 +88,6 @@ def test_roles_and_login_are_checked(client: TestClient, settings: Settings) -> 
     with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
         mongo[settings.mongo_db]["users"].update_one({"_id": partner_id}, {"$set": {"role": "partner"}})
     assert client.get("/notifications", headers=partner_auth).status_code == 403
-    assert (
-        client.post("/devices", json={"token": "t", "platform": "web"}, headers=partner_auth).status_code
-        == 403
-    )
     _, rahul_auth = login(client, RAHUL)
     assert client.get("/notifications?limit=0", headers=rahul_auth).status_code == 422
     assert client.get("/notifications?before=nope", headers=rahul_auth).status_code == 422

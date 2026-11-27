@@ -1,4 +1,4 @@
-"""Notifications, the phones that receive push, and the background jobs the worker runs."""
+"""Notifications shown in the app (or sent to parents on WhatsApp) and the jobs the worker runs."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from kaabil.models.base import Document, Index, UserDoc
 from kaabil.shared.common import ObjectIdStr, utcnow
 from kaabil.shared.notifications import (
     Channel,
-    DevicePlatform,
     JobKind,
     JobStatus,
     NotificationKey,
@@ -63,22 +62,6 @@ class Notification(UserDoc):
         if self.phone_hash is not None and self.channel != "whatsapp":
             raise ValueError("A phone without an account can only get WhatsApp")
         return self
-
-
-class Device(UserDoc):
-    """A phone or browser that receives push. An FCM token belongs to one device, so it is unique:
-    when another account logs in on the same device, the token moves to that account."""
-
-    collection: ClassVar[str] = "devices"
-    indexes: ClassVar[tuple[Index, ...]] = (
-        Index(name="token_unique", keys=(("token", 1),), unique=True),
-        Index(name="user", keys=(("user_id", 1),)),
-    )
-
-    user_id: ObjectIdStr
-    token: str = Field(min_length=1, max_length=4096, repr=False)
-    platform: DevicePlatform
-    last_seen: datetime = Field(default_factory=utcnow)
 
 
 class Job(Document):

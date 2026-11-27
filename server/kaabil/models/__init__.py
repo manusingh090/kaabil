@@ -9,7 +9,7 @@ from kaabil.models.files import StoredFile
 from kaabil.models.learning import Message, Profile, Thread
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
-from kaabil.models.notifications import Device, Job, Notification
+from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
 from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
@@ -31,7 +31,6 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     LedgerEntry,
     StoredFile,
     Notification,
-    Device,
     Job,
     WhatsAppInbound,
     WhatsAppStatus,
@@ -44,7 +43,6 @@ __all__ = [
     "Career",
     "CareerFeedback",
     "CareerPlan",
-    "Device",
     "Document",
     "EligibilityCheck",
     "Embedding",

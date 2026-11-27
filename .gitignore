@@ -21,7 +21,6 @@ CLAUDE.local.md
 *.jks
 *.keystore
 key.properties
-server/secrets/
 
 # Dart / Flutter
 .dart_tool/

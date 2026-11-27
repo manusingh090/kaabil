@@ -49,11 +49,11 @@ def run_db(name: str, work_fn: Callable[[Db], Awaitable[None]]) -> None:
 
 def runner(db: Db, clock: FakeClock, handlers: dict[str, Handler], **kwargs: float) -> JobRunner:
     if not kwargs:
-        return make_job_runner(db, make_notification_service(db, None), clock=clock, handlers=handlers)
+        return make_job_runner(db, make_notification_service(db), clock=clock, handlers=handlers)
     return JobRunner(
         JobRepository(db),
         handlers,
-        lambda now: JobContext(db=db, notifications=make_notification_service(db, None), now=now),
+        lambda now: JobContext(db=db, notifications=make_notification_service(db), now=now),
         clock=clock,
         **kwargs,
     )

@@ -57,7 +57,7 @@ def get_profile_service(request: Request) -> ProfileService:
 
 
 def get_notification_service(request: Request) -> NotificationService:
-    return make_notification_service(request.app.state.db, getattr(request.app.state, "push", None))
+    return make_notification_service(request.app.state.db)
 
 
 def get_whatsapp_service(request: Request) -> WhatsAppService:

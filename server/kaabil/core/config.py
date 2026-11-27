@@ -80,20 +80,6 @@ def check_file_key(value: str) -> None:
 
 
 @dataclass(frozen=True)
-class FcmSettings:
-    """Firebase Cloud Messaging (push). Both values set turn push on; otherwise push is skipped."""
-
-    project_id: str | None = None
-    service_account_file: str | None = None
-    """Path to the Firebase service-account JSON key (keep it out of git, like .env)."""
-    timeout_s: float = 10.0
-
-    @property
-    def configured(self) -> bool:
-        return bool(self.project_id and self.service_account_file)
-
-
-@dataclass(frozen=True)
 class WhatsAppSettings:
     """Meta WhatsApp Business Cloud API. Sending needs the token and phone number id; the webhook
     needs the app secret (signature check) and the verify token (Meta's handshake). Unset = off."""
@@ -124,7 +110,6 @@ class Settings:
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
     openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
     embeddings: EmbeddingSettings = field(default_factory=EmbeddingSettings)
-    fcm: FcmSettings = field(default_factory=FcmSettings)
     whatsapp: WhatsAppSettings = field(default_factory=WhatsAppSettings)
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
     chat_timeout_s: float = 120.0
@@ -151,8 +136,6 @@ class Settings:
             raise ValueError("GRAPH_CHECKPOINTER must be mongo or memory")
         if self.chat_timeout_s <= 0 or self.openrouter.timeout_s <= 0:
             raise ValueError("Chat and OpenRouter timeouts must be positive")
-        if self.fcm.timeout_s <= 0:
-            raise ValueError("FCM_TIMEOUT_S must be positive")
         if not 0 <= self.openrouter.max_retries <= 2:
             raise ValueError("OPENROUTER_MAX_RETRIES must be between 0 and 2")
         if self.embeddings.dim != 1024:
@@ -235,11 +218,6 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
         ),
         embeddings=embeddings,
-        fcm=FcmSettings(
-            project_id=e.get("FCM_PROJECT_ID") or None,
-            service_account_file=e.get("FCM_SERVICE_ACCOUNT_FILE") or None,
-            timeout_s=float(e.get("FCM_TIMEOUT_S", FcmSettings().timeout_s)),
-        ),
         whatsapp=whatsapp,
         graph_checkpointer="mongo" if checkpointer == "mongo" else "memory",
         chat_timeout_s=float(e.get("CHAT_TIMEOUT_S", d2.chat_timeout_s)),
