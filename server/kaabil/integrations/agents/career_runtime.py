@@ -70,10 +70,10 @@ MAX_CARDS = 8
 SHORTLIST = 14
 SEARCH_LIMIT = 30
 """Paths asked from vector search; the rules then drop the ones the student cannot take."""
-RULE_POINT = 0.02
-"""What one of the rule points below adds to a vector score (Atlas cosine score, 0 to 1). Small on
-purpose: the points reorder paths that are about as close in meaning, but cannot lift an unrelated
-path over a clearly closer one."""
+RULE_POINT = 0.005
+"""What one of the rule points below adds to a vector score (Atlas cosine score, 0 to 1). Live BGE-M3
+scores for the 30 closest paths sit close together (about 0.73 to 0.81, measured 2026-11-28), so a
+point is kept small: meaning leads, and the points (degree +2 = 0.01) only break near-ties."""
 NAMED_POINTS = 4
 MIN_NON_STEM = 2
 PARALLEL_EXPLAIN = 8

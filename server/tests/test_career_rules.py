@@ -160,15 +160,19 @@ def test_vector_score_leads_and_rule_points_only_reorder_close_paths() -> None:
     agent = CareerAgent(None, None)  # type: ignore[arg-type]
     catalogue = list(CAREERS.values())
     # Mobile repair (a Class 8 or 10 entry route: -1 for a degree student) is far closer in meaning
-    # than the rest, so it still leads. Bank clerk (needs a degree: +2) is a little less close than
+    # than the rest, so it still leads. Bank clerk (needs a degree: +2) is a hair less close than
     # accountant (Class 12 entry), so the degree route is nudged above it.
-    scores = {"mobile_repair": 0.9, "accountant": 0.705, "bank_clerk": 0.7}
+    scores = {"mobile_repair": 0.9, "accountant": 0.702, "bank_clerk": 0.7}
     search = RankedSearch(catalogue, scores=scores)
     fields = ProfileFields(skills=["fixing phone screens"])
     short = asyncio.run(agent._shortlist(search, "s", rahul, fields, set(), catalogue))
     ids = [c.id for _, c, _ in short]
     assert ids[0] == "mobile_repair"
     assert ids[1:3] == ["bank_clerk", "accountant"], "the degree route is nudged above the Class 12 one"
+    # A clear gap in meaning (0.01, wider than the points can make up) is not overturned.
+    wider = RankedSearch(catalogue, scores=scores | {"accountant": 0.71})
+    short = asyncio.run(agent._shortlist(wider, "s", rahul, fields, set(), catalogue))
+    assert [c.id for _, c, _ in short][1:3] == ["accountant", "bank_clerk"]
 
 
 def test_search_is_filtered_to_levels_the_student_can_reach() -> None:
