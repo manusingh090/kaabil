@@ -45,6 +45,10 @@ class Profile(UserDoc):
     embedding: Embedding | None = Field(
         None, description="Optional BGE-M3 of profile text; populated when career retrieval is implemented"
     )
+    embedding_model: str | None = Field(None, max_length=100, description="Model that made `embedding`")
+    embedding_hash: str | None = Field(
+        None, pattern=r"^[0-9a-f]{64}$", description="text_hash of the embedded text; redo when it changes"
+    )
     version: int = Field(1, ge=1)
     last_message_id: ClientId | None = Field(None, description="Makes confirmation retry-safe")
 

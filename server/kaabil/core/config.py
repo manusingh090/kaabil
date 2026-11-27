@@ -50,6 +50,23 @@ class OpenRouterSettings:
         return bool(self.api_key)
 
 
+@dataclass(frozen=True)
+class EmbeddingSettings:
+    """An OpenAI-compatible `/embeddings` endpoint serving BGE-M3. No URL or no key: embeddings are off."""
+
+    api_url: str | None = "https://openrouter.ai/api/v1"
+    api_key: str | None = field(default=None, repr=False)
+    """EMBEDDING_API_KEY, or OPENROUTER_API_KEY when that is unset."""
+    model: str = "baai/bge-m3"
+    dim: int = 1024
+    batch_size: int = 32
+    timeout_s: float = 30.0
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_url and self.api_key)
+
+
 DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
@@ -58,6 +75,7 @@ DEV_PHONE_SALT = "dev-only-salt"
 class Settings:
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
     openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
+    embeddings: EmbeddingSettings = field(default_factory=EmbeddingSettings)
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
     chat_timeout_s: float = 120.0
     env: str = "dev"  # dev | test | prod
@@ -80,6 +98,10 @@ class Settings:
             raise ValueError("Chat and OpenRouter timeouts must be positive")
         if not 0 <= self.openrouter.max_retries <= 2:
             raise ValueError("OPENROUTER_MAX_RETRIES must be between 0 and 2")
+        if self.embeddings.dim != 1024:
+            raise ValueError("EMBEDDING_DIM must be 1024 (BGE-M3; the vector indexes use 1024)")
+        if not 1 <= self.embeddings.batch_size <= 256:
+            raise ValueError("EMBEDDING_BATCH_SIZE must be between 1 and 256")
         if self.env != "prod":
             return
         problems = []
@@ -109,6 +131,15 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         tts_speaker=e.get("SARVAM_TTS_SPEAKER", d.tts_speaker),
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),
     )
+    ed = EmbeddingSettings()
+    embeddings = EmbeddingSettings(
+        api_url=e.get("EMBEDDING_API_URL", ed.api_url) or None,
+        api_key=e.get("EMBEDDING_API_KEY") or e.get("OPENROUTER_API_KEY") or None,
+        model=e.get("EMBEDDING_MODEL", ed.model),
+        dim=int(e.get("EMBEDDING_DIM", ed.dim)),
+        batch_size=int(e.get("EMBEDDING_BATCH_SIZE", ed.batch_size)),
+        timeout_s=float(e.get("EMBEDDING_TIMEOUT_S", ed.timeout_s)),
+    )
     d2 = Settings()
     od = OpenRouterSettings()
     checkpointer = e.get("GRAPH_CHECKPOINTER", d2.graph_checkpointer)
@@ -128,6 +159,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
         ),
+        embeddings=embeddings,
         graph_checkpointer="mongo" if checkpointer == "mongo" else "memory",
         chat_timeout_s=float(e.get("CHAT_TIMEOUT_S", d2.chat_timeout_s)),
         env=e.get("ENV", d2.env),
