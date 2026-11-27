@@ -50,6 +50,28 @@ class OpenRouterSettings:
         return bool(self.api_key)
 
 
+@dataclass(frozen=True)
+class WhatsAppSettings:
+    """Meta WhatsApp Business Cloud API. Sending needs the token and phone number id; the webhook
+    needs the app secret (signature check) and the verify token (Meta's handshake). Unset = off."""
+
+    token: str | None = field(default=None, repr=False)
+    phone_number_id: str | None = None
+    app_secret: str | None = field(default=None, repr=False)
+    verify_token: str | None = field(default=None, repr=False)
+    api_version: str = "v23.0"
+    base_url: str = "https://graph.facebook.com"
+    timeout_s: float = 15.0
+
+    @property
+    def can_send(self) -> bool:
+        return bool(self.token and self.phone_number_id)
+
+    @property
+    def can_receive(self) -> bool:
+        return bool(self.app_secret)
+
+
 DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
@@ -58,6 +80,7 @@ DEV_PHONE_SALT = "dev-only-salt"
 class Settings:
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
     openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
+    whatsapp: WhatsAppSettings = field(default_factory=WhatsAppSettings)
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
     chat_timeout_s: float = 120.0
     env: str = "dev"  # dev | test | prod
@@ -80,6 +103,8 @@ class Settings:
             raise ValueError("Chat and OpenRouter timeouts must be positive")
         if not 0 <= self.openrouter.max_retries <= 2:
             raise ValueError("OPENROUTER_MAX_RETRIES must be between 0 and 2")
+        if self.whatsapp.timeout_s <= 0:
+            raise ValueError("WHATSAPP_TIMEOUT_S must be positive")
         if self.env != "prod":
             return
         problems = []
@@ -91,6 +116,8 @@ class Settings:
             problems.append("DEV_OTP (must be empty)")
         if self.graph_checkpointer != "mongo":
             problems.append("GRAPH_CHECKPOINTER (must be mongo)")
+        if self.whatsapp.can_send and not self.whatsapp.can_receive:
+            problems.append("WHATSAPP_APP_SECRET (needed with WHATSAPP_TOKEN, to check the webhook)")
         if problems:
             raise RuntimeError("ENV=prod needs real values for: " + ", ".join(problems))
 
@@ -108,6 +135,16 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         tts_model=e.get("SARVAM_TTS_MODEL", d.tts_model),
         tts_speaker=e.get("SARVAM_TTS_SPEAKER", d.tts_speaker),
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),
+    )
+    wd = WhatsAppSettings()
+    whatsapp = WhatsAppSettings(
+        token=e.get("WHATSAPP_TOKEN") or None,
+        phone_number_id=e.get("WHATSAPP_PHONE_NUMBER_ID") or None,
+        app_secret=e.get("WHATSAPP_APP_SECRET") or None,
+        verify_token=e.get("WHATSAPP_VERIFY_TOKEN") or None,
+        api_version=e.get("WHATSAPP_API_VERSION") or wd.api_version,
+        base_url=e.get("WHATSAPP_BASE_URL") or wd.base_url,
+        timeout_s=float(e.get("WHATSAPP_TIMEOUT_S", wd.timeout_s)),
     )
     d2 = Settings()
     od = OpenRouterSettings()
@@ -128,6 +165,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
         ),
+        whatsapp=whatsapp,
         graph_checkpointer="mongo" if checkpointer == "mongo" else "memory",
         chat_timeout_s=float(e.get("CHAT_TIMEOUT_S", d2.chat_timeout_s)),
         env=e.get("ENV", d2.env),
