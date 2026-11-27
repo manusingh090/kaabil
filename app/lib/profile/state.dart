@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:kaabil_core/kaabil_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'location.dart';
 
 const _defineApi = String.fromEnvironment('KAABIL_API');
 
@@ -20,11 +24,15 @@ class ProfileState extends ChangeNotifier {
     : api = api ?? KaabilApi(baseUrl: _prefs.getString(_kServer) ?? profileServer()) {
     this.api.token ??= _prefs.getString(_kToken);
     lang = _prefs.getString(_kLang) ?? 'hi';
+    _restoreNearMe();
   }
 
   static const _kServer = 'kaabil.profile.server';
   static const _kToken = 'kaabil.profile.token';
   static const _kLang = 'kaabil.profile.lang';
+  static const _kNearMe = 'kaabil.nearme.last';
+  static const _kLocation = 'kaabil.nearme.location';
+  static const _kSpot = 'kaabil.nearme.spot';
 
   final SharedPreferences _prefs;
   final KaabilApi api;
@@ -55,6 +63,51 @@ class ProfileState extends ChangeNotifier {
 
   bool get signedIn => me != null && api.token != null;
   bool get isTeacher => me?.isTeacher ?? false;
+  bool get isMentor => me?.role == 'mentor';
+
+  /// The last Near me map, kept on the phone so the map opens at once next time.
+  NearMeData? nearMe;
+
+  /// The student allowed the device's location for Near me; [lastSpot] is where it was last.
+  bool get locationAllowed => _prefs.getBool(_kLocation) ?? false;
+  Spot? get lastSpot {
+    final saved = _prefs.getString(_kSpot);
+    if (saved == null) return null;
+    final parts = saved.split(',').map(double.tryParse).toList();
+    return parts.length == 2 && parts[0] != null && parts[1] != null ? (lat: parts[0]!, lon: parts[1]!) : null;
+  }
+
+  Future<void> setLocationAllowed(bool allowed, {Spot? spot}) async {
+    await _prefs.setBool(_kLocation, allowed);
+    if (spot != null) await _prefs.setString(_kSpot, '${spot.lat},${spot.lon}');
+    if (!allowed) await _prefs.remove(_kSpot);
+    notifyListeners();
+  }
+
+  /// One light request for the map; the result is kept for the next opening (not for a single path).
+  Future<NearMeData> loadNearMe({Spot? at, String? career}) async {
+    final data = await api.nearMe(lat: at?.lat, lon: at?.lon, career: career, lang: lang);
+    if (career == null) {
+      nearMe = data;
+      await _prefs.setString(_kNearMe, jsonEncode(data.toJson()));
+    }
+    return data;
+  }
+
+  /// Fetch the map in the background when Home opens, so Near me shows at once.
+  void prefetchNearMe() {
+    loadNearMe(at: locationAllowed ? lastSpot : null).then((_) => notifyListeners(), onError: (Object _) {});
+  }
+
+  void _restoreNearMe() {
+    final saved = _prefs.getString(_kNearMe);
+    if (saved == null) return;
+    try {
+      nearMe = NearMeData.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+    } catch (_) {
+      nearMe = null;
+    }
+  }
 
   /// The label in the student's language.
   String l(String en, String hi, String mr) => switch (lang) {
@@ -95,16 +148,16 @@ class ProfileState extends ChangeNotifier {
     final result = await api.login(phone, lang: lang);
     me = result.user;
     await _prefs.setString(_kToken, result.token);
-    if (!result.user.isStudent && !result.user.isTeacher) {
-      // Students and teachers for now; partners and mentors get their own views later.
+    if (!result.user.isStudent && !result.user.isTeacher && result.user.role != 'mentor') {
+      // Students, teachers and mentors for now; partners get their own view later.
       await signOut();
       throw ApiException(
         403,
         'role_not_ready',
         l(
-          'This app is for students and teachers.',
-          'यह ऐप छात्रों और टीचरों के लिए है।',
-          'हे ॲप विद्यार्थी आणि शिक्षकांसाठी आहे.',
+          'This app is for students, teachers and mentors.',
+          'यह ऐप छात्रों, टीचरों और मेंटरों के लिए है।',
+          'हे ॲप विद्यार्थी, शिक्षक आणि मार्गदर्शकांसाठी आहे.',
         ),
       );
     }
@@ -117,6 +170,7 @@ class ProfileState extends ChangeNotifier {
       await refreshTeacher();
       return;
     }
+    if (isMentor) return; // the mentor screens load their own cohorts and chats
     await refreshProfile();
     await _loadCareerPlan();
     await _loadEligibility();
@@ -205,7 +259,9 @@ class ProfileState extends ChangeNotifier {
     alerts = const [];
     students = const [];
     missionsToSign = const [];
+    nearMe = null;
     await _prefs.remove(_kToken);
+    await _prefs.remove(_kNearMe);
     notifyListeners();
   }
 

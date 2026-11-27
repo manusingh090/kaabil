@@ -115,6 +115,13 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Near me and Mentors in the app (Nikunj). Home gets two tiles:
+  - **Near me** (`profile/screens/near_me_screens.dart`): an OpenStreetMap map with `flutter_map`; four big filters with counts; pins and a list; a tap card with Directions, Details and read-aloud; an institute page with net cost per path. It opens at once from the last saved map (prefetched when Home opens) and the student's district; after the student says yes it moves to the device's position (`geolocator`: GPS on phones, the browser's location on localhost or https, Windows location).
+  - **Mentors** (`profile/screens/mentor_screens.dart`): cohorts with Kaabil's reasons; join; members with numbers and Call (`tel:`); group and one-to-one chat with voice notes, polled every 4 s; "show original".
+  - Mentors log in to `MentorHomeScreen`: cohorts, join requests, announce-only, pin, student page with Call, Message, Vouch for a skill, Refer.
+  - `kaabil_core` `src/near_me.dart`, `src/mentors.dart`.
+  - Server: voice-note links play without a login header (`roles("public")`, unguessable ids; demo build), and the audio type comes from the file name when the app sends octet-stream; `GET /places/{id}` works out costs in parallel (1.6 s to 0.25 s).
+  - New app dependencies: flutter_map, latlong2, geolocator.
 - 2026-11-28: Near me map (Nikunj), features 4.3 and 4.9 of `docs/PLAN_NEXT.md`.
   - New collections `places` (institutes, 2dsphere `point`, `career_ids`) and `districts` (Maharashtra district centres with aliases) in `models/places.py`, seeded by `scripts/seed_places.py` from `scripts/data/places.json` (16 real institutes in Satara, Pune and Nashik; approximate locations, to confirm on DGT/AICTE/AISHE) and `districts.json`.
   - Endpoints:

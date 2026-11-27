@@ -12,14 +12,30 @@ import 'career_screens.dart';
 import 'money_screens.dart';
 import 'form_screens.dart';
 import 'know_me_screen.dart';
+import 'mentor_screens.dart';
 import 'mission_screens.dart';
+import 'near_me_screens.dart';
 import 'profile_screen.dart';
 
 /// Home: greeting, a big blue card with the main action, and the three student tiles.
 /// Before the profile exists the main action is "Know me"; after, it is the Kaabil Card.
 /// "Plan my path" and "Find money" are shown as coming soon until their agents exist.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Near me opens at once: its one light request starts now, in the background.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.profileState.me?.isStudent == true) context.profileState.prefetchNearMe();
+    });
+  }
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -190,6 +206,34 @@ class HomeScreen extends StatelessWidget {
                             (app.lang == 'en' ? '' : ' · Your scholarships')
                       : en('Find money · scholarships'),
                   onTap: () => _findMoney(context),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('near-me'),
+                  icon: Icons.near_me_outlined,
+                  tint: K.greenTint,
+                  ink: K.green,
+                  title: app.l('Near me', 'मेरे पास', 'माझ्या जवळ'),
+                  subtitle: app.l(
+                    'Colleges, ITIs, mentors and work around you',
+                    'आपके पास कॉलेज, ITI, मेंटर और काम',
+                    'तुमच्या जवळ कॉलेज, ITI, मार्गदर्शक आणि काम',
+                  ),
+                  onTap: () => _open(context, const NearMeScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('mentors'),
+                  icon: Icons.groups_outlined,
+                  tint: K.peach,
+                  ink: K.peachInk,
+                  title: app.l('Mentors', 'मेंटर', 'मार्गदर्शक'),
+                  subtitle: app.l(
+                    'Join a group, chat and call your mentor',
+                    'ग्रुप से जुड़ें, मेंटर से बात करें',
+                    'गटात सामील व्हा, मार्गदर्शकाशी बोला',
+                  ),
+                  onTap: () => _open(context, const MentorsScreen()),
                 ),
                 const SizedBox(height: 10),
                 HomeTile(

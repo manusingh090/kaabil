@@ -8,6 +8,8 @@ moves to the exact spot when the location arrives."""
 
 from __future__ import annotations
 
+import asyncio
+
 from kaabil.core.http import ApiError
 from kaabil.dto.map import CareerNearby, JobCounts, MapCentre, MapItem, MapOut, PlaceCareer, PlaceOut
 from kaabil.repositories.career_repository import CareerRepository
@@ -214,26 +216,30 @@ class MapService:
             raise ApiError(404, "place_not_found", "No place with this id")
         wanted = set(await self._wanted(me, None))
         titles = await self._careers.titles(institute.career_ids, lang)
-        careers = []
-        for career_id in institute.career_ids:
+
+        async def row_for(career_id: str) -> PlaceCareer:
             row = PlaceCareer(
                 career_id=career_id,
                 title=titles.get(career_id, career_id),
                 in_my_plan=career_id in wanted,
                 has_cost=False,
             )
-            if self._costs is not None:
-                try:
-                    cost = await self._costs.cost(me.id, career_id, lang=lang)
-                except ApiError:
-                    cost = None
-                if cost is not None and cost.available and cost.routes:
-                    first = cost.routes[0]
-                    pay = first.payback_typical_pay
-                    row.has_cost = True
-                    row.net_low, row.net_high = first.net_low, first.net_high
-                    row.payback_month = pay.month if pay else None
-            careers.append(row)
+            if self._costs is None:
+                return row
+            try:
+                cost = await self._costs.cost(me.id, career_id, lang=lang)
+            except ApiError:
+                return row
+            if cost.available and cost.routes:
+                first = cost.routes[0]
+                pay = first.payback_typical_pay
+                row.has_cost = True
+                row.net_low, row.net_high = first.net_low, first.net_high
+                row.payback_month = pay.month if pay else None
+            return row
+
+        # One cost per path, worked out side by side so the page opens quickly.
+        careers = list(await asyncio.gather(*(row_for(c) for c in institute.career_ids)))
         careers.sort(key=lambda c: (not c.in_my_plan, c.title))
         return PlaceOut(
             id=institute.id,

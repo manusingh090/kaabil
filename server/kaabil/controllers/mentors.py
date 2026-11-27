@@ -34,6 +34,24 @@ MENTOR = roles("mentor")
 Id = Annotated[str, Path(pattern=r"^[0-9a-f]{24}$")]
 TextLang = Annotated[Lang, Query(description="Language to show texts and messages in")]
 MAX_VOICE_BYTES = 5 * 1024 * 1024
+AUDIO_TYPES = {
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+    ".opus": "audio/ogg",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/mp4",
+    ".mp4": "audio/mp4",
+    ".wav": "audio/wav",
+    ".mp3": "audio/mpeg",
+}
+
+
+def audio_type(filename: str | None, declared: str | None) -> str:
+    """Apps often send audio as application/octet-stream; then the file name's extension decides."""
+    if declared and declared.startswith("audio/"):
+        return declared
+    ext = "." + (filename or "").rsplit(".", 1)[-1].lower() if "." in (filename or "") else ""
+    return AUDIO_TYPES.get(ext, declared or "audio/webm")
 
 
 # ---------------------------------------------------------------- cohorts
@@ -189,7 +207,7 @@ async def send(
         lang=lang,
         audio=clip,
         filename=(audio.filename or "voice.webm") if audio else "voice.webm",
-        content_type=(audio.content_type or "audio/webm") if audio else "audio/webm",
+        content_type=audio_type(audio.filename, audio.content_type) if audio else "audio/webm",
     )
 
 
@@ -197,9 +215,11 @@ async def send(
     "/conversations/{conversation_id}/audio/{message_id}",
     response_class=Response,
     responses={200: {"content": {"audio/webm": {}}, "description": "The voice note"}},
-    openapi_extra=PEOPLE,
+    openapi_extra=roles("public"),
 )
-async def voice_note(conversation_id: Id, message_id: Id, me: SignedIn, mentors: Mentors) -> Response:
+async def voice_note(conversation_id: Id, message_id: Id, mentors: Mentors) -> Response:
+    """Play a voice note. A plain link (both ids are unguessable) so the app's audio player can open it
+    without a login header; demo build, open by design."""
     data, content_type = await mentors.audio(conversation_id, message_id)
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, max-age=300"})
 

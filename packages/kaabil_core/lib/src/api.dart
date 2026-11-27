@@ -8,8 +8,10 @@ import 'package:http/http.dart' as http;
 import 'career.dart';
 import 'career_money.dart';
 import 'forms.dart';
+import 'mentors.dart';
 import 'models.dart';
 import 'money.dart';
+import 'near_me.dart';
 import 'profile.dart';
 import 'student.dart';
 import 'teacher.dart';
@@ -589,6 +591,112 @@ class KaabilApi {
           fileBytes: bytes, fileField: 'file', filename: filename)) as Json);
 
   Future<void> deleteDocument(String documentId) async => _send('DELETE', '/documents/$documentId');
+
+  // ---------------------------------------------------------------- near me (map)
+
+  /// Everything for the Near me map in one light request. Pass [lat]/[lon] once the student allowed
+  /// location; without them the server centres on the student's district.
+  Future<NearMeData> nearMe({double? lat, double? lon, double radiusKm = 40, String? career, String? lang}) async =>
+      NearMeData.fromJson(await _getObj('/map', {
+        if (lat != null) 'lat': lat.toStringAsFixed(5),
+        if (lon != null) 'lon': lon.toStringAsFixed(5),
+        'radius_km': radiusKm.toStringAsFixed(0),
+        if (career != null) 'career': career,
+        if (lang != null) 'lang': lang,
+      }));
+
+  Future<PlaceData> place(String placeId, {String? lang}) async =>
+      PlaceData.fromJson(await _getObj('/places/$placeId', _lang(lang)));
+
+  // ---------------------------------------------------------------- mentors and cohorts
+
+  /// Cohorts ranked for the student, each with why Kaabil suggested it.
+  Future<List<CohortData>> findCohorts({String? career, double? lat, double? lon, String? lang}) async =>
+      (await _getList('/cohorts', {
+        if (career != null) 'career': career,
+        if (lat != null) 'lat': lat.toStringAsFixed(5),
+        if (lon != null) 'lon': lon.toStringAsFixed(5),
+        if (lang != null) 'lang': lang,
+      }))
+          .map(CohortData.fromJson)
+          .toList();
+
+  Future<List<CohortData>> myCohorts({String? lang}) async =>
+      (await _getList('/cohorts/mine', _lang(lang))).map(CohortData.fromJson).toList();
+
+  Future<CohortData> cohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson(await _getObj('/cohorts/$cohortId', _lang(lang)));
+
+  Future<CohortData> joinCohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson((await _send('POST', '/cohorts/$cohortId/join', body: {}, query: _lang(lang))) as Json);
+
+  Future<CohortData> leaveCohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson((await _send('POST', '/cohorts/$cohortId/leave', body: {}, query: _lang(lang))) as Json);
+
+  /// Mentors: accept, add or remove a student.
+  Future<CohortData> decideMember(String cohortId, String studentId, String action) async =>
+      CohortData.fromJson(await _post('/cohorts/$cohortId/members/$studentId', {'action': action}));
+
+  /// Mentors: announce-only and the pinned note ('' clears it).
+  Future<CohortData> updateCohort(String cohortId, {bool? announceOnly, String? pinned, bool? open}) async =>
+      CohortData.fromJson((await _send('PATCH', '/cohorts/$cohortId', body: {
+        if (announceOnly != null) 'announce_only': announceOnly,
+        if (pinned != null) 'pinned': pinned,
+        if (open != null) 'open': open,
+      })) as Json);
+
+  Future<MentorData> mentor(String mentorId, {String? lang}) async =>
+      MentorData.fromJson(await _getObj('/mentors/$mentorId', _lang(lang)));
+
+  Future<StudentPageData> mentorStudent(String studentId, {String? lang}) async =>
+      StudentPageData.fromJson(await _getObj('/mentor/students/$studentId', _lang(lang)));
+
+  Future<List<ConversationData>> conversations({String? lang}) async =>
+      (await _getList('/conversations', _lang(lang))).map(ConversationData.fromJson).toList();
+
+  /// The one-to-one chat with [userId] (a mentor for a student, a student for a mentor).
+  Future<ConversationData> directChat(String userId) async =>
+      ConversationData.fromJson(await _post('/conversations/direct', {'user_id': userId}));
+
+  /// Messages oldest first in [lang]; poll with [after] = the last [MessagesData.serverTime].
+  Future<MessagesData> messages(String conversationId, {String? after, String? lang}) async =>
+      MessagesData.fromJson(await _getObj('/conversations/$conversationId/messages', {
+        if (after != null) 'after': after,
+        if (lang != null) 'lang': lang,
+      }));
+
+  Future<ChatMessageData> sendMessage(
+    String conversationId, {
+    String? text,
+    String? lang,
+    List<int>? audio,
+    String filename = 'voice.webm',
+  }) async =>
+      ChatMessageData.fromJson((await _multipart(
+        '/conversations/$conversationId/messages',
+        {if (text != null && text.trim().isNotEmpty) 'text': text.trim(), if (lang != null) 'lang': lang},
+        fileBytes: audio,
+        filename: filename,
+      )) as Json);
+
+  /// A plain link the audio player can open (no login header needed).
+  Uri voiceNoteUrl(String conversationId, String messageId) =>
+      _uri('/conversations/$conversationId/audio/$messageId');
+
+  Future<List<OpeningData>> openings({String? career}) async =>
+      (await _getList('/openings', career == null ? null : {'career': career})).map(OpeningData.fromJson).toList();
+
+  Future<EndorsementData> endorse(String studentId, String skill, {String note = ''}) async =>
+      EndorsementData.fromJson(await _post('/endorsements', {'student_id': studentId, 'skill': skill, 'note': note}));
+
+  Future<ReferralData> refer(String studentId, String openingId, {String note = ''}) async =>
+      ReferralData.fromJson(await _post('/referrals', {'student_id': studentId, 'opening_id': openingId, 'note': note}));
+
+  Future<List<ReferralData>> referrals() async =>
+      (await _getList('/referrals')).map(ReferralData.fromJson).toList();
+
+  Future<ReferralData> setReferral(String referralId, String status) async =>
+      ReferralData.fromJson((await _send('PATCH', '/referrals/$referralId', body: {'status': status})) as Json);
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

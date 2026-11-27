@@ -8320,12 +8320,8 @@
           "mentors and cohorts"
         ],
         "summary": "Voice Note",
+        "description": "Play a voice note. A plain link (both ids are unguessable) so the app's audio player can open it\nwithout a login header; demo build, open by design.",
         "operationId": "voice_note_conversations__conversation_id__audio__message_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "parameters": [
           {
             "name": "conversation_id",
@@ -8430,9 +8426,7 @@
           }
         },
         "x-roles": [
-          "student",
-          "mentor",
-          "teacher"
+          "public"
         ]
       }
     },
