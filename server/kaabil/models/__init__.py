@@ -10,6 +10,7 @@ from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
+from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
 ALL_DOCUMENTS: tuple[type[Document], ...] = (
     User,
@@ -26,6 +27,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Mission,
     MissionTask,
     LedgerEntry,
+    WhatsAppInbound,
+    WhatsAppStatus,
 )
 
 __all__ = [
@@ -49,4 +52,6 @@ __all__ = [
     "Thread",
     "User",
     "UserDoc",
+    "WhatsAppInbound",
+    "WhatsAppStatus",
 ]
