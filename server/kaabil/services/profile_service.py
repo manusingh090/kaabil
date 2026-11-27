@@ -5,14 +5,18 @@ from typing import get_args
 from kaabil.core.http import ApiError
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 from kaabil.integrations.embeddings import Embedder
+from kaabil.integrations.storage import GridFsStore
 from kaabil.models import Profile
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
+from kaabil.repositories.file_repository import FileRepository
+from kaabil.repositories.form_repository import FormRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
+from kaabil.services.file_service import FileService
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
@@ -97,10 +101,14 @@ class ProfileService:
         schemes: SchemeRepository | None = None,
         missions: MissionService | None = None,
         vectors: ProfileVectors | None = None,
+        forms: FormRepository | None = None,
+        files: FileService | None = None,
         mentors: MentorService | None = None,
     ) -> None:
         self._mentors = mentors
         self._profiles = profiles
+        self._forms = forms
+        self._files = files
         self._vectors = vectors
         self._missions = missions
         self._careers = careers
@@ -155,7 +163,8 @@ class ProfileService:
         return await self._out(profile, lang)
 
     async def delete(self, student_id: str) -> None:
-        """Delete the profile, its card and every conversation it came from. Safe to repeat."""
+        """Delete the profile, its card, every conversation it came from, and the student's form details,
+        documents, forms and their files. Safe to repeat."""
         if await self._chats.busy(student_id):
             raise ApiError(
                 409, "message_in_progress", "Wait for the current answer to finish, then try again"
@@ -167,6 +176,10 @@ class ProfileService:
             await self._schemes.delete_student(student_id)
         if self._missions is not None:
             await self._missions.forget(student_id)
+        if self._forms is not None:
+            await self._forms.forget(student_id)
+        if self._files is not None:
+            await self._files.delete_owner(student_id)  # documents, forms and filled forms
         if self._mentors is not None:
             await self._mentors.forget(student_id)
         await self._profiles.delete(student_id)
@@ -223,5 +236,7 @@ def make_profile_service(
         SchemeRepository(db),
         make_mission_service(db),
         ProfileVectors(profiles, embedder),
+        FormRepository(db),
+        FileService(FileRepository(db), GridFsStore(db), None),  # deleting needs no key
         make_mentor_service(db),
     )

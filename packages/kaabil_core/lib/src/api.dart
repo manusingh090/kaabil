@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'career.dart';
 import 'career_money.dart';
+import 'forms.dart';
 import 'models.dart';
 import 'money.dart';
 import 'profile.dart';
@@ -535,6 +536,59 @@ class KaabilApi {
         'decision': approve ? 'approve' : 'redo',
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       }));
+
+  // ---------------------------------------------------------------- new backend: Fill any form
+
+  /// The student's forms, newest first.
+  Future<List<FormSummaryData>> listForms() async =>
+      (await _getList('/forms')).map(FormSummaryData.fromJson).toList();
+
+  /// Upload a blank fillable PDF. Throws 422 form_not_fillable for a scan, photo or flat PDF.
+  Future<FormData> uploadForm(List<int> pdf, {String filename = 'form.pdf'}) async => FormData.fromJson(
+      (await _multipart('/forms', {}, fileBytes: pdf, fileField: 'file', filename: filename)) as Json);
+
+  Future<FormData> getForm(String formId) async => FormData.fromJson(await _getObj('/forms/$formId'));
+
+  /// Answer questions (saved for the next forms too), change single boxes ([fields]; null undoes a
+  /// change), or choose the documents to attach. A wrong answer throws 422 invalid_answer.
+  Future<FormData> editForm(
+    String formId, {
+    Map<String, String>? answers,
+    Map<String, Object?>? fields,
+    List<String>? documentIds,
+  }) async =>
+      FormData.fromJson((await _send('PATCH', '/forms/$formId', body: {
+        if (answers != null) 'answers': answers,
+        if (fields != null) 'fields': fields,
+        if (documentIds != null) 'document_ids': documentIds,
+      })) as Json);
+
+  /// Make the filled PDF (form, documents, checklist).
+  Future<FormData> fillForm(String formId) async =>
+      FormData.fromJson((await _send('POST', '/forms/$formId/fill', body: {})) as Json);
+
+  /// A signed five-minute link to the filled PDF, to open in a browser tab or share.
+  Future<Uri> formLink(String formId) async {
+    final body = (await _send('POST', '/forms/$formId/link', body: {})) as Json;
+    return Uri.parse('${body['url']}');
+  }
+
+  Future<void> deleteForm(String formId) async => _send('DELETE', '/forms/$formId');
+
+  /// A spoken English answer as text, for the student to check before sending it.
+  Future<String> hearFormAnswer(List<int> audio, {String filename = 'answer.m4a'}) async =>
+      '${((await _multipart('/forms/hear', {}, fileBytes: audio, filename: filename)) as Json)['text'] ?? ''}';
+
+  Future<List<StudentDocumentData>> listDocuments() async =>
+      (await _getList('/documents')).map(StudentDocumentData.fromJson).toList();
+
+  /// Upload a document (PDF, JPEG or PNG, at most 5 MB) of [type] (see [documentTypes]).
+  Future<StudentDocumentData> addDocument(List<int> bytes,
+          {required String type, required String title, String filename = 'document.pdf'}) async =>
+      StudentDocumentData.fromJson((await _multipart('/documents', {'type': type, 'title': title},
+          fileBytes: bytes, fileField: 'file', filename: filename)) as Json);
+
+  Future<void> deleteDocument(String documentId) async => _send('DELETE', '/documents/$documentId');
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 
