@@ -15,6 +15,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import jwt
+
 from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
 from kaabil.dto.forms import (
@@ -44,6 +46,8 @@ logger = logging.getLogger(__name__)
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_FORMS = 30
+LINK_SECONDS = 300
+"""How long a download link for a filled form works."""
 MAX_DOCUMENTS = 20
 FROM_PROFILE: tuple[DetailKey, ...] = (
     "age",
@@ -152,7 +156,9 @@ class FormService:
         files: FileService,
         api: AgentApi | None,
         voice: VoiceService | None,
+        link_secret: str = "",
     ) -> None:
+        self._link_secret = link_secret
         self._forms = forms
         self._profiles = profiles
         self._users = users
@@ -369,6 +375,40 @@ class FormService:
         _, data = await self._files.read(student_id, form.filled_file_id)
         return f"{form.title} filled.pdf", data
 
+    async def download_token(self, student_id: str, form_id: str) -> str:
+        """A five-minute link to this filled PDF, for a browser tab that cannot send the login token.
+        It names the exact file, so a later fill makes it stop working."""
+        form = await self._form(student_id, form_id)
+        if form.status != "filled" or form.filled_file_id is None:
+            raise ApiError(409, "not_filled_yet", "Make the filled form first")
+        claims = {
+            "purpose": "form_pdf",
+            "student_id": student_id,
+            "form_id": form_id,
+            "file_id": form.filled_file_id,
+            "exp": datetime.now(IST) + timedelta(seconds=LINK_SECONDS),
+        }
+        return jwt.encode(claims, self._link_secret, algorithm="HS256")
+
+    async def pdf_by_token(self, token: str) -> tuple[str, bytes]:
+        gone = ApiError(404, "link_expired", "This download link is invalid or expired")
+        try:
+            claims: dict[str, Any] = jwt.decode(
+                token,
+                self._link_secret,
+                algorithms=["HS256"],
+                options={"require": ["exp", "purpose", "student_id", "form_id", "file_id"]},
+            )
+        except jwt.PyJWTError as ex:
+            raise gone from ex
+        if claims["purpose"] != "form_pdf":
+            raise gone
+        form = await self._forms.form(claims["student_id"], claims["form_id"])
+        if form is None or form.filled_file_id is None or form.filled_file_id != claims["file_id"]:
+            raise gone
+        _, data = await self._files.read(claims["student_id"], form.filled_file_id)
+        return f"{form.title} filled.pdf", data
+
     async def delete(self, student_id: str, form_id: str) -> None:
         form = await self._form(student_id, form_id)
         for file_id in (form.blank_file_id, form.filled_file_id):
@@ -513,4 +553,5 @@ def make_form_service(
         make_file_service(db, settings),
         api,
         voice,
+        settings.jwt_secret,
     )

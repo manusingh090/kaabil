@@ -85,5 +85,10 @@ class FormEdit(Model):
     )
 
 
+class DownloadLink(Model):
+    url: str = Field(description="Opens the filled PDF without a login token; works for 5 minutes")
+    expires_in: int = Field(description="Seconds")
+
+
 class HeardOut(Model):
     text: str = Field(description="What the student said, to check before it is sent as an answer")

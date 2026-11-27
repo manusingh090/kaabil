@@ -5,11 +5,21 @@ from __future__ import annotations
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, Path, Response, UploadFile
+from fastapi import APIRouter, File, Form, Path, Request, Response, UploadFile
 
 from kaabil.controllers.deps import Forms, Student
 from kaabil.core.http import ERRORS, ApiError, roles
-from kaabil.dto.forms import DetailsIn, DetailsOut, DocumentOut, FormEdit, FormOut, FormSummary, HeardOut
+from kaabil.dto.forms import (
+    DetailsIn,
+    DetailsOut,
+    DocumentOut,
+    DownloadLink,
+    FormEdit,
+    FormOut,
+    FormSummary,
+    HeardOut,
+)
+from kaabil.services.form_service import LINK_SECONDS
 from kaabil.shared.files import FILE_RULES
 from kaabil.shared.forms import DocumentType
 
@@ -152,6 +162,27 @@ async def form_pdf(form_id: ObjectId, me: Student, forms: Forms) -> Response:
     """The filled PDF, only for its owner. 409 `not_filled_yet` before /fill."""
     name, data = await forms.pdf(me.id, form_id)
     return _download(name, "application/pdf", data, inline=False)
+
+
+@router.post("/forms/{form_id}/link", response_model=DownloadLink, openapi_extra=roles("student"))
+async def form_link(form_id: ObjectId, request: Request, me: Student, forms: Forms) -> DownloadLink:
+    """A signed five-minute link to the filled PDF, for opening it in a browser tab or sharing it on
+    the phone. It stops working when the form is filled again."""
+    token = await forms.download_token(me.id, form_id)
+    return DownloadLink(url=str(request.url_for("form_download", token=token)), expires_in=LINK_SECONDS)
+
+
+@router.get(
+    "/forms/download/{token}",
+    response_class=Response,
+    name="form_download",
+    responses={200: {"content": {"application/pdf": {}}, "description": "The filled form"}},
+    openapi_extra=roles("public"),
+)
+async def form_download(token: str, forms: Forms) -> Response:
+    """The filled PDF through its signed link (404 `link_expired` once it is old or replaced)."""
+    name, data = await forms.pdf_by_token(token)
+    return _download(name, "application/pdf", data, inline=True)
 
 
 @router.delete("/forms/{form_id}", status_code=204, openapi_extra=roles("student"))

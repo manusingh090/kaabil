@@ -403,3 +403,17 @@ def test_box_names_with_dots_work_in_the_preview(client: TestClient) -> None:
     form = client.post(f"/forms/{form['id']}/fill", headers=auth).json()
     pdf = client.get(f"/forms/{form['id']}/pdf", headers=auth).content
     assert filled_values(pdf)[name] == "First in family"
+
+
+def test_a_download_link_works_for_that_file_only(client: TestClient) -> None:
+    auth, _ = _student(client)
+    form = _upload(client, auth)
+    assert client.post(f"/forms/{form['id']}/link", headers=auth).status_code == 409
+    client.post(f"/forms/{form['id']}/fill", headers=auth)
+    link = client.post(f"/forms/{form['id']}/link", headers=auth).json()
+    assert link["expires_in"] == 300
+    pdf = client.get(link["url"])  # no login token
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert client.get(link["url"][:-3] + "abc").status_code == 404
+    client.post(f"/forms/{form['id']}/fill", headers=auth)  # a new filled file
+    assert client.get(link["url"]).json()["error"]["code"] == "link_expired"
