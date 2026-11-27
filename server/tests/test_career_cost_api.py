@@ -10,12 +10,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from kaabil.core.config import Settings
+from kaabil.integrations.embeddings import FakeEmbedder
 from kaabil.main import create_app
 from kaabil.models import CareerPlan, EligibilityCheck
 from kaabil.repositories.career_money_repository import CareerMoneyRepository
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.mongo import connect, ensure_indexes, new_id
 from kaabil.repositories.scheme_repository import SchemeRepository
+from kaabil.services.catalogue_service import seed_careers, seed_schemes
 from kaabil.shared.career_money import CareerMoney, MoneySource, RouteMoney
 from kaabil.shared.domain import CareerCard, CareerRouteCard
 from scripts.seed_career_money import read_money
@@ -52,8 +54,8 @@ async def _seed(settings: Settings) -> None:
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        await CareerRepository(db).replace_catalogue(read_catalogue())
-        await SchemeRepository(db).replace_catalogue(read_schemes())
+        await seed_careers(CareerRepository(db), read_catalogue(), FakeEmbedder())
+        await seed_schemes(SchemeRepository(db), read_schemes(), FakeEmbedder())
         money = read_money()
         money.careers.append(BTECH)
         await CareerMoneyRepository(db).replace_catalogue(money)
