@@ -8,6 +8,7 @@ from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.learning import Message, Profile, Thread
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
+from kaabil.models.notifications import Device, Job, Notification
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
 
@@ -26,6 +27,9 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Mission,
     MissionTask,
     LedgerEntry,
+    Notification,
+    Device,
+    Job,
 )
 
 __all__ = [
@@ -35,14 +39,17 @@ __all__ = [
     "Career",
     "CareerFeedback",
     "CareerPlan",
+    "Device",
     "Document",
     "EligibilityCheck",
     "Embedding",
     "Index",
+    "Job",
     "LedgerEntry",
     "Message",
     "Mission",
     "MissionTask",
+    "Notification",
     "Profile",
     "Scheme",
     "SchoolClass",
