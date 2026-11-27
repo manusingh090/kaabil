@@ -4610,6 +4610,2701 @@
         }
       }
     },
+    "/cohorts": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Find Cohorts",
+        "description": "Cohorts ranked for you: paths in your plan, your district, your language and (with `lat`/`lon`)\nhow near the mentor is. `why` lists the reasons, so you can see how Kaabil decided.",
+        "operationId": "find_cohorts_cohorts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "career",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Career"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CohortOut"
+                  },
+                  "title": "Response Find Cohorts Cohorts Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      },
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Create Cohort",
+        "description": "A new cohort and its group chat.",
+        "operationId": "create_cohort_cohorts_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "mentor"
+        ]
+      }
+    },
+    "/cohorts/mine": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "My Cohorts",
+        "description": "A mentor's own cohorts, or the cohorts a student is in (or asked to join).",
+        "operationId": "my_cohorts_cohorts_mine_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CohortOut"
+                  },
+                  "title": "Response My Cohorts Cohorts Mine Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Cohort",
+        "description": "One cohort with its mentor and members, each with their phone number, studies and paths.",
+        "operationId": "cohort_cohorts__cohort_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Update Cohort",
+        "description": "Rename, open or close, announce-only, pin a note. Only the cohort's mentor.",
+        "operationId": "update_cohort_cohorts__cohort_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "mentor"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/join": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Join Cohort",
+        "description": "Join (open cohort) or ask to join (the mentor accepts). Safe to repeat.",
+        "operationId": "join_cohort_cohorts__cohort_id__join_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/leave": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Leave Cohort",
+        "operationId": "leave_cohort_cohorts__cohort_id__leave_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/members/{student_id}": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Decide Member",
+        "description": "Accept a request, add a student, or remove one.",
+        "operationId": "decide_member_cohorts__cohort_id__members__student_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cohort_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "mentor"
+        ]
+      }
+    },
+    "/mentors/{mentor_id}": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Mentor",
+        "description": "A mentor: organisation, paths, languages, what they help with, phone number and cohorts.",
+        "operationId": "mentor_mentors__mentor_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mentor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Mentor Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/mentor/students/{student_id}": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Student Page",
+        "description": "Everything about a student for their mentor: profile, studies, facts, plan, phone, endorsements.",
+        "operationId": "student_page_mentor_students__student_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "mentor"
+        ]
+      }
+    },
+    "/conversations": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Conversations",
+        "description": "Your group and one-to-one chats, newest first, with unread counts.",
+        "operationId": "conversations_conversations_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationOut"
+                  },
+                  "title": "Response Conversations Conversations Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/conversations/direct": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Direct",
+        "description": "Open the one-to-one chat between a mentor and a student (made the first time).",
+        "operationId": "direct_conversations_direct_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor"
+        ]
+      }
+    },
+    "/conversations/{conversation_id}/messages": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Messages",
+        "description": "Messages oldest first, each in your language. Poll with `after` while the chat is open.",
+        "operationId": "messages_conversations__conversation_id__messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only messages after this (the last server_time)",
+              "title": "After"
+            },
+            "description": "Only messages after this (the last server_time)"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      },
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Send",
+        "description": "Send text or a voice note. It is translated once for every language in the chat; a voice note is\nalso written out as text.",
+        "operationId": "send_conversations__conversation_id__messages_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_conversations__conversation_id__messages_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/conversations/{conversation_id}/audio/{message_id}": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Voice Note",
+        "operationId": "voice_note_conversations__conversation_id__audio__message_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The voice note",
+            "content": {
+              "audio/webm": {}
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/openings": {
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Openings",
+        "description": "Jobs, internships and tasks from organisations; for a student, those on their plan's paths first.",
+        "operationId": "openings_openings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "career",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Career"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpeningOut"
+                  },
+                  "title": "Response Openings Openings Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/endorsements": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Endorse",
+        "description": "Vouch for a student's skill; it shows next to their Kaabil Card. Repeating updates the note.",
+        "operationId": "endorse_endorsements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndorsementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndorsementOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "mentor"
+        ]
+      }
+    },
+    "/referrals": {
+      "post": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Refer",
+        "description": "Refer a student to an opening.",
+        "operationId": "refer_referrals_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "mentor"
+        ]
+      },
+      "get": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Referrals",
+        "description": "A mentor's referrals, or the referrals a student got.",
+        "operationId": "referrals_referrals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferralOut"
+                  },
+                  "title": "Response Referrals Referrals Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor"
+        ]
+      }
+    },
+    "/referrals/{referral_id}": {
+      "patch": {
+        "tags": [
+          "mentors and cohorts"
+        ],
+        "summary": "Set Referral",
+        "description": "Update how a referral is going (seen, applied, selected, not selected).",
+        "operationId": "set_referral_referrals__referral_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "referral_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Referral Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language to show texts and messages in",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language to show texts and messages in"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -4835,6 +7530,53 @@
           "lang"
         ],
         "title": "Body_chat_turn_chat_turn_post"
+      },
+      "Body_send_conversations__conversation_id__messages_post": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "lang": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hi",
+                  "mr",
+                  "en"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lang"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio",
+            "description": "A voice note (webm, ogg, m4a, wav, mp3)"
+          }
+        },
+        "type": "object",
+        "title": "Body_send_conversations__conversation_id__messages_post"
       },
       "Body_send_proof_missions__mission_id__proof_post": {
         "properties": {
@@ -5816,6 +8558,458 @@
         "title": "Clause",
         "description": "A cited part of a scheme's official text."
       },
+      "CohortDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "mentor": {
+            "$ref": "#/components/schemas/MentorBrief"
+          },
+          "career_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Career Ids"
+          },
+          "career_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Career Titles"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ]
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "announce_only": {
+            "type": "boolean",
+            "title": "Announce Only"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "members_count": {
+            "type": "integer",
+            "title": "Members Count"
+          },
+          "my_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "member",
+                  "left"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Status",
+            "description": "The caller's membership, if any"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Conversation Id",
+            "description": "The group chat",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "How well it fits the student (higher first)",
+            "default": 0
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why",
+            "description": "How Kaabil decided: paths, place, language"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberOut"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "about",
+          "mentor",
+          "career_ids",
+          "career_titles",
+          "district",
+          "languages",
+          "open",
+          "announce_only",
+          "pinned",
+          "capacity",
+          "members_count",
+          "conversation_id",
+          "members"
+        ],
+        "title": "CohortDetailOut"
+      },
+      "CohortIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "About",
+            "default": ""
+          },
+          "career_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Career Ids"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ]
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "capacity": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Capacity",
+            "default": 30
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": true
+          },
+          "announce_only": {
+            "type": "boolean",
+            "title": "Announce Only",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CohortIn"
+      },
+      "CohortOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "mentor": {
+            "$ref": "#/components/schemas/MentorBrief"
+          },
+          "career_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Career Ids"
+          },
+          "career_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Career Titles"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ]
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "announce_only": {
+            "type": "boolean",
+            "title": "Announce Only"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "members_count": {
+            "type": "integer",
+            "title": "Members Count"
+          },
+          "my_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested",
+                  "member",
+                  "left"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Status",
+            "description": "The caller's membership, if any"
+          },
+          "conversation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Conversation Id",
+            "description": "The group chat",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "How well it fits the student (higher first)",
+            "default": 0
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why",
+            "description": "How Kaabil decided: paths, place, language"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "about",
+          "mentor",
+          "career_ids",
+          "career_titles",
+          "district",
+          "languages",
+          "open",
+          "announce_only",
+          "pinned",
+          "capacity",
+          "members_count",
+          "conversation_id"
+        ],
+        "title": "CohortOut"
+      },
+      "CohortPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "announce_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Announce Only"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned",
+            "description": "Empty string clears the pin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CohortPatch"
+      },
       "ConsentIn": {
         "properties": {
           "kind": {
@@ -5843,6 +9037,117 @@
           "kind"
         ],
         "title": "ConsentIn"
+      },
+      "ConversationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "group",
+              "direct"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "cohort_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$",
+                "examples": [
+                  "665f1c2ab3e4d5f6a7b8c9d0"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Direct chats: the other person, with their number"
+          },
+          "members_count": {
+            "type": "integer",
+            "title": "Members Count"
+          },
+          "can_post": {
+            "type": "boolean",
+            "title": "Can Post",
+            "description": "False in an announce-only group for students"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "last_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Text"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "cohort_id",
+          "members_count",
+          "can_post",
+          "last_message_at",
+          "last_text",
+          "unread"
+        ],
+        "title": "ConversationOut"
       },
       "CostPart": {
         "properties": {
@@ -6077,6 +9382,25 @@
         "type": "object",
         "title": "Deadline"
       },
+      "DirectIn": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "User Id",
+            "description": "The other person: a student (for a mentor) or a mentor",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "DirectIn"
+      },
       "DocumentNeeded": {
         "properties": {
           "document_id": {
@@ -6182,6 +9506,89 @@
           "updated_at"
         ],
         "title": "EligibilityOut"
+      },
+      "EndorsementIn": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Student Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "skill": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Skill"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "skill"
+        ],
+        "title": "EndorsementIn"
+      },
+      "EndorsementOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "mentor_name": {
+            "type": "string",
+            "title": "Mentor Name"
+          },
+          "organisation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organisation"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "skill",
+          "note",
+          "mentor_name",
+          "organisation",
+          "created_at"
+        ],
+        "title": "EndorsementOut",
+        "description": "A mentor vouches for one of the student's skills (Mentors, PLAN_NEXT 4.4)."
       },
       "ErrorBody": {
         "properties": {
@@ -6659,6 +10066,322 @@
           "url"
         ],
         "title": "Link"
+      },
+      "MemberDecisionIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "add",
+              "remove"
+            ],
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "MemberDecisionIn"
+      },
+      "MemberOut": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "member",
+              "left"
+            ],
+            "title": "Status"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "person",
+          "status",
+          "since"
+        ],
+        "title": "MemberOut"
+      },
+      "MentorBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "organisation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganisationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "title",
+          "organisation"
+        ],
+        "title": "MentorBrief"
+      },
+      "MentorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "organisation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganisationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "career_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Career Ids"
+          },
+          "career_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Career Titles"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ]
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "help_offered": {
+            "type": "string",
+            "title": "Help Offered"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/CohortOut"
+            },
+            "type": "array",
+            "title": "Cohorts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "title",
+          "organisation",
+          "career_ids",
+          "career_titles",
+          "languages",
+          "help_offered",
+          "district",
+          "state",
+          "cohorts"
+        ],
+        "title": "MentorOut"
+      },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "sender": {
+            "$ref": "#/components/schemas/SenderOut"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "In the reader's language when a translation exists"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original",
+            "description": "As written or heard"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang",
+            "description": "Language it was written or spoken in"
+          },
+          "translated": {
+            "type": "boolean",
+            "title": "Translated",
+            "description": "False when the reader sees the original because translation failed"
+          },
+          "has_voice": {
+            "type": "boolean",
+            "title": "Has Voice"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "sender",
+          "mine",
+          "text",
+          "original",
+          "lang",
+          "translated",
+          "has_voice",
+          "created_at"
+        ],
+        "title": "MessageOut"
+      },
+      "MessagesOut": {
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ConversationOut"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Time",
+            "description": "Send as `after` on the next poll"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "conversation",
+          "messages",
+          "server_time"
+        ],
+        "title": "MessagesOut"
       },
       "MissionDecisionIn": {
         "properties": {
@@ -7207,6 +10930,156 @@
         ],
         "title": "NotificationPage"
       },
+      "OpeningOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "job",
+              "internship",
+              "task"
+            ],
+            "title": "Kind"
+          },
+          "organisation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganisationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "career_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "examples": [
+                "central_sector_scholarship"
+              ]
+            },
+            "type": "array",
+            "title": "Career Ids"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "organisation",
+          "about",
+          "district",
+          "career_ids",
+          "skills",
+          "link",
+          "open_until"
+        ],
+        "title": "OpeningOut"
+      },
+      "OrganisationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ngo",
+              "company",
+              "csr"
+            ],
+            "title": "Kind"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "verified"
+        ],
+        "title": "OrganisationOut"
+      },
       "OtpRequest": {
         "properties": {
           "phone": {
@@ -7339,6 +11212,95 @@
           "month"
         ],
         "title": "Payback"
+      },
+      "PersonOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "teacher",
+              "partner",
+              "mentor",
+              "admin"
+            ],
+            "title": "Role"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "Full number, for the Call button"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang"
+          },
+          "studies": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies",
+            "description": "'Class 12' or 'B.Com, year 2'"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place",
+            "description": "District, state"
+          },
+          "careers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Careers",
+            "description": "Titles of the student's plan paths"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "lang"
+        ],
+        "title": "PersonOut"
       },
       "Place": {
         "properties": {
@@ -7542,6 +11504,14 @@
             "type": "array",
             "title": "Proofs",
             "description": "Teacher-signed Proofs of Skill from Village Missions"
+          },
+          "endorsements": {
+            "items": {
+              "$ref": "#/components/schemas/EndorsementOut"
+            },
+            "type": "array",
+            "title": "Endorsements",
+            "description": "Skills a mentor vouched for, shown next to the card"
           }
         },
         "additionalProperties": false,
@@ -7956,6 +11926,13 @@
             },
             "type": "array",
             "title": "Proofs"
+          },
+          "endorsements": {
+            "items": {
+              "$ref": "#/components/schemas/EndorsementOut"
+            },
+            "type": "array",
+            "title": "Endorsements"
           }
         },
         "additionalProperties": false,
@@ -7965,6 +11942,129 @@
         ],
         "title": "PublicCardOut",
         "description": "What anyone with the share link sees: first name only, whether a teacher verified it, and the\nProofs of Skill a teacher signed (never the photos)."
+      },
+      "ReferralIn": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Student Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "opening_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Opening Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "opening_id"
+        ],
+        "title": "ReferralIn"
+      },
+      "ReferralOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpeningOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "student": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mentor_name": {
+            "type": "string",
+            "title": "Mentor Name"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "seen",
+              "applied",
+              "selected",
+              "not_selected"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "opening",
+          "student",
+          "mentor_name",
+          "note",
+          "status",
+          "created_at"
+        ],
+        "title": "ReferralOut"
+      },
+      "ReferralStatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "seen",
+              "applied",
+              "selected",
+              "not_selected"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ReferralStatusIn"
       },
       "RouteCostOut": {
         "properties": {
@@ -8822,6 +12922,41 @@
         "title": "SchemeSummaryOut",
         "description": "One scheme in the list: enough to decide whether to open it."
       },
+      "SenderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "teacher",
+              "partner",
+              "mentor",
+              "admin"
+            ],
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "SenderOut"
+      },
       "SkillProofOut": {
         "properties": {
           "mission_id": {
@@ -9224,6 +13359,55 @@
         ],
         "title": "StudentOut",
         "description": "One student in the teacher's classes: where they are with Know me, Plan my path and Find money.\nNever private answers (income, gender): only class or course and place, and statuses."
+      },
+      "StudentPageOut": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cohorts": {
+            "items": {
+              "$ref": "#/components/schemas/CohortOut"
+            },
+            "type": "array",
+            "title": "Cohorts"
+          },
+          "endorsements": {
+            "items": {
+              "$ref": "#/components/schemas/EndorsementOut"
+            },
+            "type": "array",
+            "title": "Endorsements"
+          },
+          "referrals": {
+            "items": {
+              "$ref": "#/components/schemas/ReferralOut"
+            },
+            "type": "array",
+            "title": "Referrals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "person",
+          "profile",
+          "cohorts",
+          "endorsements",
+          "referrals"
+        ],
+        "title": "StudentPageOut",
+        "description": "What a mentor sees about a student (demo build: everything the profile holds)."
       },
       "Studies": {
         "properties": {

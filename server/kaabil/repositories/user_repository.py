@@ -39,7 +39,7 @@ class UserRepository:
     async def upsert_by_phone_hash(self, user: User) -> User:
         """Create the user, or set the role, name and partner type of an existing one (for seeding)."""
         doc = to_mongo(user)
-        keep = {k: doc.pop(k) for k in ("role", "name", "partner_type", "updated_at")}
+        keep = {k: doc.pop(k) for k in ("role", "name", "partner_type", "phone", "updated_at")}
         raw = await self._users.find_one_and_update(
             {"phone_hash": user.phone_hash},
             {"$set": keep, "$setOnInsert": doc},

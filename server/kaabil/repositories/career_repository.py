@@ -11,7 +11,7 @@ from kaabil.models import Career, CareerFeedback, CareerPlan
 from kaabil.repositories.mongo import Db, new_id, to_mongo
 from kaabil.shared.career_search import ScoredCareer
 from kaabil.shared.careers import CareerEntry, Catalogue, EntryLevel
-from kaabil.shared.common import utcnow
+from kaabil.shared.common import Lang, utcnow
 from kaabil.shared.vectors import TextVector
 
 VECTOR_INDEX = "careers_embedding"
@@ -46,6 +46,17 @@ class CareerRepository:
     async def get(self, career_id: str) -> CareerEntry | None:
         raw = await self._careers.find_one({"_id": career_id}, NO_VECTOR)
         return Career.model_validate(raw).entry if raw else None
+
+    async def titles(self, career_ids: list[str], lang: Lang = "en") -> dict[str, str]:
+        """Path titles by id in `lang` (English when the catalogue has none), for lists and chips."""
+        if not career_ids:
+            return {}
+        cursor = self._careers.find({"_id": {"$in": career_ids}}, {"entry.title": 1})
+        out = {}
+        async for raw in cursor:
+            title = raw.get("entry", {}).get("title", {})
+            out[raw["_id"]] = title.get(lang) or title.get("en") or raw["_id"]
+        return out
 
     async def vector_state(self) -> dict[str, tuple[str | None, str | None]]:
         """(embedding_hash, embedding_model) of each stored path that has a vector, by id."""

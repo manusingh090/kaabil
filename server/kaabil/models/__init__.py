@@ -8,6 +8,18 @@ from kaabil.models.career_money import CareerMoneyAssumptions, CareerMoneyDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.files import StoredFile
 from kaabil.models.learning import Message, Profile, Thread
+from kaabil.models.mentors import (
+    ChatMessage,
+    Cohort,
+    CohortMember,
+    Conversation,
+    ConversationRead,
+    Endorsement,
+    Mentor,
+    Opening,
+    Organisation,
+    Referral,
+)
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.notifications import Job, Notification
@@ -37,6 +49,16 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Job,
     WhatsAppInbound,
     WhatsAppStatus,
+    Organisation,
+    Mentor,
+    Cohort,
+    CohortMember,
+    Conversation,
+    ChatMessage,
+    ConversationRead,
+    Opening,
+    Endorsement,
+    Referral,
 )
 
 __all__ = [
@@ -48,17 +70,27 @@ __all__ = [
     "CareerMoneyAssumptions",
     "CareerMoneyDoc",
     "CareerPlan",
+    "ChatMessage",
+    "Cohort",
+    "CohortMember",
+    "Conversation",
+    "ConversationRead",
     "Document",
     "EligibilityCheck",
     "Embedding",
+    "Endorsement",
     "Index",
     "Job",
     "LedgerEntry",
+    "Mentor",
     "Message",
     "Mission",
     "MissionTask",
     "Notification",
+    "Opening",
+    "Organisation",
     "Profile",
+    "Referral",
     "Scheme",
     "SchoolClass",
     "StoredFile",

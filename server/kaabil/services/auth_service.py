@@ -61,12 +61,15 @@ class AuthService:
                     "role": "student",
                     "phone_hash": phone_hash,
                     "phone_last4": phone[-4:],
+                    "phone": phone,
                     "lang": lang,
                 }
             )
             return await self._users.insert(user), True
         if user.disabled:
             raise ApiError(403, "account_disabled", "This account is turned off")
+        if user.phone != phone:  # accounts made before numbers were kept, or seeded without one
+            user = await self._users.update(user.id, {"phone": phone}) or user
         return user, False
 
     def issue_token(self, user: User) -> tuple[str, datetime]:

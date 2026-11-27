@@ -1,0 +1,56 @@
+{
+  "_comment": "Demo mentor network (PLAN_NEXT 4.4). Organisations, their mentors (each gets a login with role mentor and one cohort), openings, and a few demo students placed in cohorts so member lists are not empty. Phones are fake (+91 98000 2xxxx). Load: uv run --env-file .env python -m scripts.seed_mentors",
+  "organisations": [
+    {"id": "gram_vikas_trust", "name": "Gram Vikas Trust", "kind": "ngo", "district": "Satara", "state": "Maharashtra", "about": "Rural skills and livelihoods NGO running ITI support and village tech clubs."},
+    {"id": "tata_strive", "name": "Skill Forward CSR (demo)", "kind": "csr", "district": "Pune", "state": "Maharashtra", "about": "Company CSR programme: apprenticeships in electrical, automotive and retail."},
+    {"id": "sahyadri_health", "name": "Sahyadri Rural Health (demo)", "kind": "company", "district": "Nashik", "state": "Maharashtra", "about": "Rural hospital network; trains nurses, lab technicians and care workers."}
+  ],
+  "mentors": [
+    {
+      "phone": "+919800020001", "name": "Ravi Patil", "organisation": "gram_vikas_trust",
+      "title": "Electrician, 12 years; runs a repair and solar shop in Satara",
+      "career_ids": ["iti_electrician", "solar_technician", "mobile_repair", "auto_mechanic"],
+      "languages": ["mr", "hi"], "district": "Satara", "state": "Maharashtra", "lat": 17.6805, "lon": 74.0183,
+      "help": "ITI admission, apprenticeships, starting a repair business, safe wiring practice.",
+      "cohort": {"name": "Satara wiring and repair crew", "about": "Students heading to ITI electrician, solar or repair work.", "open": true}
+    },
+    {
+      "phone": "+919800020002", "name": "Anita Deshmukh", "organisation": "sahyadri_health",
+      "title": "Senior nurse and ward in-charge",
+      "career_ids": ["nurse", "lab_technician", "pharmacist", "gda"],
+      "languages": ["mr", "hi", "en"], "district": "Nashik", "state": "Maharashtra", "lat": 19.9975, "lon": 73.7898,
+      "help": "Choosing between ANM, GNM and B.Sc Nursing; hospital internships; entrance preparation.",
+      "cohort": {"name": "Future health workers", "about": "Science students aiming for nursing, lab or pharmacy.", "open": true}
+    },
+    {
+      "phone": "+919800020003", "name": "Sameer Kulkarni", "organisation": "tata_strive",
+      "title": "Software lead; mentors first-generation coders",
+      "career_ids": ["software_developer", "data_analyst", "data_entry", "digital_marketing", "customer_support"],
+      "languages": ["hi", "en", "mr"], "district": "Pune", "state": "Maharashtra", "lat": 18.5204, "lon": 73.8567,
+      "help": "Learning to code for free, first laptop jobs, BCA vs B.Sc, building a portfolio.",
+      "cohort": {"name": "Digital jobs circle", "about": "Students who want computer and digital work.", "open": true}
+    },
+    {
+      "phone": "+919800020004", "name": "Meena Jadhav", "organisation": "gram_vikas_trust",
+      "title": "Bank officer; former MPSC topper coach",
+      "career_ids": ["bank_clerk", "bank_po", "accountant", "mpsc_state_services", "talathi", "ssc_chsl"],
+      "languages": ["mr", "hi"], "district": "Satara", "state": "Maharashtra", "lat": 17.6900, "lon": 74.0000,
+      "help": "Government and bank exam plans, free study material, accounts jobs near home.",
+      "cohort": {"name": "Sarkari naukri study group", "about": "Commerce and arts students preparing for bank and state exams.", "open": false}
+    }
+  ],
+  "openings": [
+    {"id": "gvt_electrician_apprentice", "organisation": "gram_vikas_trust", "title": "Electrician apprentice (Satara)", "kind": "internship", "district": "Satara", "state": "Maharashtra", "career_ids": ["iti_electrician", "solar_technician"], "skills": ["wiring", "safety"], "about": "6-month apprenticeship with stipend at partner workshops."},
+    {"id": "skillfwd_service_tech", "organisation": "tata_strive", "title": "Two-wheeler service technician trainee", "kind": "job", "district": "Pune", "state": "Maharashtra", "career_ids": ["auto_mechanic"], "skills": ["engines", "tools"], "about": "Trainee role at an authorised service centre."},
+    {"id": "skillfwd_support_exec", "organisation": "tata_strive", "title": "Customer support executive (Marathi/Hindi)", "kind": "job", "district": "Pune", "state": "Maharashtra", "career_ids": ["customer_support", "data_entry"], "skills": ["typing", "speaking"], "about": "Voice and chat support; training given."},
+    {"id": "sahyadri_ward_assistant", "organisation": "sahyadri_health", "title": "General duty assistant trainee", "kind": "internship", "district": "Nashik", "state": "Maharashtra", "career_ids": ["gda", "nurse"], "skills": ["patient care"], "about": "3-month hospital training with stipend."},
+    {"id": "gvt_village_survey", "organisation": "gram_vikas_trust", "title": "Village data survey (paid task)", "kind": "task", "district": "Satara", "state": "Maharashtra", "career_ids": ["data_entry", "rural_development"], "skills": ["phone", "forms"], "about": "Collect household survey data on a phone app for two weeks."}
+  ],
+  "students": [
+    {"phone": "+919800030001", "name": "Pooja Shinde", "lang": "mr", "cohort_of": "+919800020001"},
+    {"phone": "+919800030002", "name": "Rahul More", "lang": "hi", "cohort_of": "+919800020001"},
+    {"phone": "+919800030003", "name": "Sneha Pawar", "lang": "mr", "cohort_of": "+919800020002"},
+    {"phone": "+919800030004", "name": "Imran Shaikh", "lang": "hi", "cohort_of": "+919800020003"},
+    {"phone": "+919800030005", "name": "Kavya Gaikwad", "lang": "en", "cohort_of": "+919800020003"}
+  ]
+}

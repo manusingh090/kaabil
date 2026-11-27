@@ -134,6 +134,37 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - A path with no data answers 200 with `available: false` and a message; an unknown career or route is 404.
 - The data was drafted from public pages on 2026-11-27 and needs a person to check it before a pilot.
 
+## Mentors and cohorts
+
+PLAN_NEXT 4.4. Organisations (NGOs, companies, CSR) give mentors; each mentor runs **cohorts**: a group of students on related paths with one group chat, one-to-one chats with the mentor, endorsements and referrals to the organisation's openings.
+
+- **Demo build, open by design.**
+  - The full phone number is kept on `users.phone` (saved at login and by the seeds). It is shown on mentor pages, cohort member lists, one-to-one chats and the mentor's student page, so people can tap **Call**.
+  - Any signed-in user may look at cohorts and their members.
+  - Cohort suggestions say why they were made (`why`: shared plan paths, district, language, distance).
+  - Hiding numbers, consent and reporting are for a real pilot (PLAN_NEXT §9), not built now.
+- **Finding a cohort.** `GET /cohorts?career=&lat=&lon=` scores every cohort in code: shared plan paths, same district, the student's language and the mentor's distance. No LLM.
+  - Open cohorts take a student at once.
+  - A closed cohort makes a request; the mentor accepts it with `POST /cohorts/{id}/members/{student}`.
+- **Chats.**
+  - `conversations` hold one group per cohort (the mentor and its members) and one direct chat per mentor-student pair.
+  - Messages (`mentor_messages`) are translated once, when sent, into every language the chat's members use (Sarvam). Each reader gets their language with the original kept. If translation fails, the original is shown with `translated=false`.
+  - A voice note is stored encrypted (`FileService`, `voice_note`) and written out as text with Sarvam speech to text. It plays back through `GET /conversations/{id}/audio/{message}`.
+  - The app polls `GET /conversations/{id}/messages?after=<server_time>` while a chat is open (no push).
+  - New messages, join requests, acceptances, endorsements and referrals become in-app notifications. There is one alert per unread stretch of a chat, not one per message.
+  - In an announce-only group, only the mentor posts; the mentor can pin a note.
+- **Endorsements and referrals.**
+  - `POST /endorsements` adds a vouched skill, shown next to the Kaabil Card as `endorsements` on `GET /profile/me` and the public card.
+  - `POST /referrals` refers a student to an opening (`GET /openings`). The mentor or the student updates its status.
+- **Deleting a profile** also removes the student's memberships, direct chats, their messages, endorsements and referrals.
+- **Seeding the demo network** (`scripts/data/mentors.example.json`) adds:
+  - 3 organisations
+  - 4 mentors, each with a login and a cohort (Satara, Nashik, Pune)
+  - 5 openings
+  - 5 demo students placed in cohorts
+
+  Mentors log in with their phone (`+91980002000x`) and the development code.
+
 ## Reading the contract
 
 - **Who may call an endpoint:** `x-roles` on each operation (`public` = no token). Others need `Authorization: Bearer <token>` from `POST /auth/verify`.
