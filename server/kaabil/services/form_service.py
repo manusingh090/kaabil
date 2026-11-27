@@ -34,6 +34,7 @@ from kaabil.integrations.agents.form_mapper import match_fields
 from kaabil.integrations.openrouter import AgentApi
 from kaabil.integrations.pdf_forms import Attachment, PdfFormError, checklist_page, compose, fill, read_fields
 from kaabil.models import FormDoc, StudentDocument
+from kaabil.models.forms import FormStatus
 from kaabil.repositories.form_repository import FormRepository
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.repositories.profile_repository import ProfileRepository
@@ -272,8 +273,10 @@ class FormService:
         return _form_out(form, known)
 
     async def all_forms(self, student_id: str) -> list[FormSummary]:
+        """Each form with its status worked out now: answers saved on another form count here too."""
+        known = await self._known(student_id)
         return [
-            FormSummary(id=f.id, title=f.title, status=f.status, created_at=f.created_at)
+            FormSummary(id=f.id, title=f.title, status=_status(f, known), created_at=f.created_at)
             for f in await self._forms.forms(student_id)
         ]
 
@@ -508,11 +511,15 @@ def _missing(form: FormDoc, known: dict[DetailKey, tuple[str, ValueSource]]) -> 
     ]
 
 
+def _status(form: FormDoc, known: dict[DetailKey, tuple[str, ValueSource]]) -> FormStatus:
+    if form.status == "filled":
+        return "filled"
+    return "needs_answers" if _missing(form, known) else "ready"
+
+
 def _form_out(form: FormDoc, known: dict[DetailKey, tuple[str, ValueSource]]) -> FormOut:
     missing = _missing(form, known)
-    status = form.status
-    if status != "filled":
-        status = "needs_answers" if missing else "ready"
+    status = _status(form, known)
     return FormOut(
         id=form.id,
         title=form.title,

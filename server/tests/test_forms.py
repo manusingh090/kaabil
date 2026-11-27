@@ -348,6 +348,8 @@ def test_fill_a_form_end_to_end(client: TestClient, settings: Settings) -> None:
     # The next form reuses the answers.
     again = _upload(client, auth)
     assert again["missing"] == []
+    listed = {f["id"]: f["status"] for f in client.get("/forms", headers=auth).json()}
+    assert listed == {form["id"]: "filled", again["id"]: "ready"}
 
     # The model was shown the box labels only, never the student's data.
     seen = "".join(ai.contexts)
