@@ -16,6 +16,7 @@ from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.repositories.search_indexes import ensure_search_indexes
 from kaabil.services.chat_service import chat_runtime
 from kaabil.services.notification_service import push_client
+from kaabil.services.whatsapp_service import whatsapp_runtime
 from kaabil.shared.common import Model
 
 DESCRIPTION = """Kaabil backend. Every error is `{"error": {"code", "message"}}`.
@@ -42,11 +43,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             await ensure_indexes(app.state.db)
             await ensure_search_indexes(app.state.db)
-            async with chat_runtime(app.state.db, settings) as chat, push_client(settings.fcm) as push:
+            async with (
+                chat_runtime(app.state.db, settings) as chat,
+                push_client(settings.fcm) as push,
+                whatsapp_runtime(app.state.db, settings) as whatsapp,
+            ):
                 app.state.chat = chat
                 app.state.push = push
                 app.state.voice = chat.voice if chat is not None else None
                 app.state.vision = chat.vision if chat is not None else None
+                app.state.whatsapp = whatsapp
                 yield
         finally:
             await client.close()

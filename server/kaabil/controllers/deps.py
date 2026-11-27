@@ -17,6 +17,7 @@ from kaabil.services.notification_service import NotificationService, make_notif
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
 from kaabil.services.user_service import UserService, make_user_service
+from kaabil.services.whatsapp_service import WhatsAppService
 from kaabil.shared.common import Role
 
 
@@ -59,6 +60,11 @@ def get_notification_service(request: Request) -> NotificationService:
     return make_notification_service(request.app.state.db, getattr(request.app.state, "push", None))
 
 
+def get_whatsapp_service(request: Request) -> WhatsAppService:
+    service: WhatsAppService = request.app.state.whatsapp
+    return service
+
+
 async def current_user(
     credentials: Bearer, auth: Annotated[AuthService, Depends(get_auth_service)]
 ) -> Principal:
@@ -89,6 +95,7 @@ Profiles = Annotated[ProfileService, Depends(get_profile_service)]
 Teacher = Annotated[Principal, Depends(require("teacher"))]
 Teaching = Annotated[TeacherService, Depends(get_teacher_service)]
 Missions = Annotated[MissionService, Depends(get_mission_service)]
+WhatsApp = Annotated[WhatsAppService, Depends(get_whatsapp_service)]
 StudentOrTeacher = Annotated[Principal, Depends(require("student", "teacher"))]
 Notifiable = Annotated[Principal, Depends(require("student", "teacher", "mentor"))]
 Notifications = Annotated[NotificationService, Depends(get_notification_service)]

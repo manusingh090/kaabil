@@ -38,8 +38,9 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 18 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 20 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Stored files, embeddings, vector search | encrypted files, BGE-M3 vectors, search index setup | `kaabil/services/file_service.py`, `kaabil/integrations/embeddings.py`, `vector/` |
+| WhatsApp | client (text, template, buttons, list, audio, media), webhook, handler registry for bots | `kaabil/integrations/whatsapp.py`, `kaabil/services/whatsapp_service.py`; see [WHATSAPP.md](WHATSAPP.md) |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login
@@ -50,7 +51,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `POST /devices`, `DELETE /devices/{token}`, `GET /notifications`, `POST /notifications/{notification_id}/read`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `POST /devices`, `DELETE /devices/{token}`, `GET /notifications`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 
@@ -113,6 +114,12 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - Setup: `cp .env.example .env`, put your key in `SARVAM_API_KEY`. Without a key the server still starts; voice is just off.
 - Try it: `uv run --env-file .env python -m scripts.try_voice --audio answer.wav --lang hi` (writes the spoken reply to `reply.wav`).
 - Wired into `POST /chat/turn` when `SARVAM_API_KEY` is set. Replies have a five-minute signed audio link. Without Sarvam, Hindi/Marathi typed messages and replies are translated by OpenRouter; English skips translation. A speech-output failure falls back to a text reply.
+
+## WhatsApp
+
+- `GET /whatsapp/webhook` answers Meta's verify handshake (`hub.verify_token` must match `WHATSAPP_VERIFY_TOKEN`). `POST /whatsapp/webhook` takes messages and delivery statuses signed with `X-Hub-Signature-256` (401 on a bad signature, 503 without `WHATSAPP_APP_SECRET`). Both are public: Meta calls them.
+- Each message is handled once by its WhatsApp id (`whatsapp_inbound`), after the 200 goes back, by the first registered handler that matches the sender; the default replies "coming soon" when sending is set up. Senders are stored as phone hash plus last 4 digits only.
+- Setup with a Meta test number, a tunnel for local testing, the 24-hour window and opt-in: [WHATSAPP.md](WHATSAPP.md).
 
 ## Reading the contract
 

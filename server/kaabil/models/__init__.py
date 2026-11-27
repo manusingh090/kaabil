@@ -12,6 +12,7 @@ from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.notifications import Device, Job, Notification
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
+from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
 ALL_DOCUMENTS: tuple[type[Document], ...] = (
     User,
@@ -32,6 +33,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Notification,
     Device,
     Job,
+    WhatsAppInbound,
+    WhatsAppStatus,
 )
 
 __all__ = [
@@ -59,4 +62,6 @@ __all__ = [
     "Thread",
     "User",
     "UserDoc",
+    "WhatsAppInbound",
+    "WhatsAppStatus",
 ]
