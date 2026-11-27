@@ -43,7 +43,9 @@ class Profile(UserDoc):
     verified_at: datetime | None = None
     teacher_note: str | None = Field(None, max_length=300, description="Why the teacher asked for changes")
     embedding: Embedding | None = Field(
-        None, description="Optional BGE-M3 of profile text; populated when career retrieval is implemented"
+        None,
+        description="BGE-M3 of interests, skills, goals and daily life; made on save or edit, or by Plan my "
+        "path when missing or stale",
     )
     embedding_model: str | None = Field(None, max_length=100, description="Model that made `embedding`")
     embedding_hash: str | None = Field(

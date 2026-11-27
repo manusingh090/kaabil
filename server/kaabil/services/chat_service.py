@@ -41,7 +41,7 @@ from kaabil.services.auth_service import Principal
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.career_search import CatalogueSearch
 from kaabil.services.profile_service import card_from, save_facts
-from kaabil.services.profile_vectors import ProfileVectors
+from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
 from kaabil.shared.domain import AlertKind, Fact, FactKey, KaabilCard, Studies, merge_study_facts
@@ -93,8 +93,10 @@ class ChatService:
         voice: VoiceService | None = None,
         careers: CareerRepository | None = None,
         schemes: SchemeRepository | None = None,
+        vectors: ProfileVectors | None = None,
     ) -> None:
         self._chats = chats
+        self._vectors = vectors
         self._careers = careers
         self._schemes = schemes
         self._profiles = profiles
@@ -469,7 +471,10 @@ class ChatService:
                     [Fact(key="age", value=state.profile.age, confirmed=True)]
                     if state.profile.age is not None
                     else [],
+                    profile_text_hash(state.profile.fields),
                 )
+                if self._vectors is not None and profile is not None:
+                    await self._vectors.refresh(profile)  # never fails the save; Plan my path retries
             else:
                 profile = await self._profiles.get(user.id)
             if profile is not None and profile.card is not None:
@@ -627,6 +632,7 @@ async def chat_runtime(
                 voice,
                 careers,
                 schemes,
+                vectors,
             )
     finally:
         await api.aclose()
