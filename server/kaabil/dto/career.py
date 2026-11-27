@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import Field
 
 from kaabil.dto.career_money import CostSummary
+from kaabil.dto.map import CareerNearby
 from kaabil.shared.careers import Link, Pay, Source
 from kaabil.shared.common import Lang, Model, Slug
 from kaabil.shared.domain import CareerCard, RuledOut
@@ -27,6 +28,10 @@ class CareerPlanOut(Model):
     costs: list[CostSummary] = Field(
         default_factory=list,
         description="Net cost and payback for each card's route that has cost data (GET /careers/{id}/cost)",
+    )
+    nearby: list[CareerNearby] = Field(
+        default_factory=list,
+        description="Institutes, mentors and openings near the student for each card's path (GET /map)",
     )
 
 

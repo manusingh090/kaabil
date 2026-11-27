@@ -181,6 +181,13 @@ no text shaping), and Aadhaar and bank numbers are stored like other details. De
   before Accept; CSR missions behave exactly as before.
 
 ### 4.3 Map (defaults)
+**Built (2026-11-28, Nikunj), server side**:
+- `GET /map`, `GET /places/{id}`, `GET /jobs/counts` (4.9, from Kaabil's own data for now)
+- district centres for students without location
+- `nearby` on plan cards
+
+App: a Near me section on Home (`flutter_map`, district first, then the device's position once allowed). See `server/README.md`, Near me.
+
 - **What:** one map with filters: Institutes that fit the student's paths, Missions, Mentors, Jobs (4.9).
 - **How:** centred on the student's taluka from the profile; the phone's location only if the student allows it.
   MongoDB `2dsphere` "near" queries. Mentors shown by area, never an exact address.
@@ -190,7 +197,7 @@ no text shaping), and Aadhaar and bank numbers are stored like other details. De
 - **App:** `flutter_map` with OpenStreetMap tiles; markers by kind; tap for a card; list view below.
 
 ### 4.4 Mentors (CSR side)
-**Built (2026-11-28, Nikunj)**, as cohorts: each mentor runs groups with a group chat, one-to-one chats, endorsements and referrals. Demo build, open by design: phone numbers are shown between mentors and members (see `server/README.md`, Mentors and cohorts). The map and the app screens come next.
+**Built (2026-11-28, Nikunj)**, as cohorts: each mentor runs groups with a group chat, one-to-one chats, endorsements and referrals. Demo build, open by design: phone numbers are shown between mentors and members (see `server/README.md`, Mentors and cohorts). App: Mentors tile for students, and a mentor view (cohorts, chats with voice notes, Call, endorse, refer).
 
 - **What:** NGOs and companies give mentors who guide students and refer them to openings. This is the CSR side
   and the money model (organisations pay for verified, skill-proven students; no prices now).

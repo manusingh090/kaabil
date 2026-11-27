@@ -15,6 +15,7 @@ from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
 from kaabil.services.file_service import make_file_service
 from kaabil.services.form_service import FormService, make_form_service
+from kaabil.services.map_service import MapService, make_map_service
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.notification_service import NotificationService, make_notification_service
@@ -72,6 +73,10 @@ def get_form_service(request: Request) -> FormService:
     )
 
 
+def get_map_service(request: Request) -> MapService:
+    return make_map_service(request.app.state.db)
+
+
 def get_mentor_service(request: Request) -> MentorService:
     state = request.app.state
     return make_mentor_service(
@@ -127,3 +132,4 @@ Forms = Annotated[FormService, Depends(get_form_service)]
 SignedIn = Annotated[Principal, Depends(require("student", "teacher", "mentor", "partner", "admin"))]
 MentorRole = Annotated[Principal, Depends(require("mentor"))]
 Mentors = Annotated[MentorService, Depends(get_mentor_service)]
+Maps = Annotated[MapService, Depends(get_map_service)]

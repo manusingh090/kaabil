@@ -25,6 +25,7 @@ from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
+from kaabil.models.places import District, Institute
 from kaabil.models.teaching import Alert
 from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
@@ -63,6 +64,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Opening,
     Endorsement,
     Referral,
+    Institute,
+    District,
 )
 
 __all__ = [
@@ -79,6 +82,7 @@ __all__ = [
     "CohortMember",
     "Conversation",
     "ConversationRead",
+    "District",
     "Document",
     "EligibilityCheck",
     "Embedding",
@@ -86,6 +90,7 @@ __all__ = [
     "FormDetails",
     "FormDoc",
     "Index",
+    "Institute",
     "Job",
     "LedgerEntry",
     "Mentor",
