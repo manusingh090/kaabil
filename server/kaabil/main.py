@@ -52,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.chat = chat
                 app.state.voice = chat.voice if chat is not None else None
                 app.state.vision = chat.vision if chat is not None else None
+                app.state.agent_api = chat.api if chat is not None else None
                 app.state.whatsapp = whatsapp
                 yield
         finally:

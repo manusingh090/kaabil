@@ -7,6 +7,7 @@ from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDo
 from kaabil.models.career_money import CareerMoneyAssumptions, CareerMoneyDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.files import StoredFile
+from kaabil.models.forms import FormDetails, FormDoc, StudentDocument
 from kaabil.models.learning import Message, Profile, Thread
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
@@ -33,6 +34,9 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     MissionTask,
     LedgerEntry,
     StoredFile,
+    FormDetails,
+    StudentDocument,
+    FormDoc,
     Notification,
     Job,
     WhatsAppInbound,
@@ -51,6 +55,8 @@ __all__ = [
     "Document",
     "EligibilityCheck",
     "Embedding",
+    "FormDetails",
+    "FormDoc",
     "Index",
     "Job",
     "LedgerEntry",
@@ -62,6 +68,7 @@ __all__ = [
     "Scheme",
     "SchoolClass",
     "StoredFile",
+    "StudentDocument",
     "Thread",
     "User",
     "UserDoc",

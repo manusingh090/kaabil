@@ -16,6 +16,7 @@ dependencies = [
     "pydantic>=2.9",
     "pyjwt>=2.9",
     "pymongo>=4.10",
+    "pypdf>=6,<7",
     "python-multipart>=0.0.18",
     "uvicorn>=0.30",
 ]

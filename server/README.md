@@ -38,7 +38,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 21 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 24 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Stored files, embeddings, vector search | encrypted files, BGE-M3 vectors, search index setup | `kaabil/services/file_service.py`, `kaabil/integrations/embeddings.py`, `vector/` |
 | WhatsApp | client (text, template, buttons, list, audio, media), webhook, handler registry for bots | `kaabil/integrations/whatsapp.py`, `kaabil/services/whatsapp_service.py`; see [WHATSAPP.md](WHATSAPP.md) |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
@@ -133,6 +133,19 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
   - payback = the first month after starting work when pay since then covers `net_high`, at the low and the typical (midpoint) starting pay, with no pay rises; `null` when not within 10 years.
 - A path with no data answers 200 with `available: false` and a message; an unknown career or route is 404.
 - The data was drafted from public pages on 2026-11-27 and needs a person to check it before a pilot.
+
+## Fill any form
+
+English fillable PDF forms only, for the demo (decided 2026-11-28). Student endpoints:
+
+- `POST /forms` uploads a blank form (PDF, at most 5 MB). `integrations/pdf_forms.py` (pypdf) reads every box: name, label (its tooltip, or the name made readable), type (text, tick box, radio group, list), options, page, required, length. A flat or scanned PDF, a photo, an encrypted or broken file is refused with a clear code (`form_not_fillable`, `pdf_unreadable`...).
+- **Matching:** `integrations/agents/form_mapper.py` sends the model only the box labels, names, types and options, never the student's data, and gets a detail key per box (`DetailKey` in `kaabil/shared/forms.py`) or nothing. Code checks every answer (a real box, once; `when` only on a tick box). If the model is off or fails, a keyword matcher does it (`matched_by: keywords`).
+- **Values** come from code: the account name, the profile's confirmed facts (district, gender, income...), details typed for earlier forms (`form_details`, typed ones win), and worked-out ones (first and last name, today's date, place). A radio group or list gets the form's own option for the value ("female" picks "F").
+- `GET /forms/{id}` shows every box with its value and source, and `missing`: one question per detail still needed, in form order. `PATCH /forms/{id}` takes `answers` (checked and kept in a standard form, then saved for the next forms), `fields` (preview changes to single boxes; `null` undoes) and `document_ids`. `GET/PATCH /me/form-details` show and edit saved details. `POST /forms/hear` turns a spoken English answer into text to check.
+- `POST /documents` (PDF, JPEG or PNG; a type and title), `GET /documents`, `GET /documents/{id}/file`, `DELETE /documents/{id}`: stored encrypted with the phase 1 file storage (`FILE_ENCRYPTION_KEY` needed), owner only.
+- `POST /forms/{id}/fill` makes one PDF: the filled form (scripts, auto-run actions and XFA removed), the chosen documents as pages (an image becomes a page), and a checklist page (what is attached, boxes left blank, what to tick, sign). `GET /forms/{id}/pdf` downloads it.
+- New collections `form_details`, `documents`, `forms`. Deleting the profile deletes them and every file of the student.
+- **Demo limits:** Hindi and Marathi forms are not supported (pypdf does no text shaping); Aadhaar and bank numbers are stored like other details; any Aadhaar document is accepted.
 
 ## Reading the contract
 

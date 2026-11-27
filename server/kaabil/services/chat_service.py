@@ -113,6 +113,11 @@ class ChatService:
         return self._voice
 
     @property
+    def api(self) -> AgentApi:
+        """The OpenRouter client, shared with Fill any form for matching a form's boxes."""
+        return self._api
+
+    @property
     def vision(self) -> VisionApi | None:
         """The same OpenRouter client, for the Proof Checker's photo check (None if it cannot see)."""
         return cast(VisionApi, self._api) if callable(getattr(self._api, "see", None)) else None
