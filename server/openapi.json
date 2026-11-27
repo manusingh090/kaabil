@@ -9077,6 +9077,489 @@
         ]
       }
     },
+    "/map": {
+      "get": {
+        "tags": [
+          "near me (map)"
+        ],
+        "summary": "Near Me",
+        "description": "Everything for the Near me map in one light request: institutes (those that fit the student's\nplan first), mentors and openings near the centre, and counts. The centre is `lat`/`lon` when given,\nelse the student's district centre. At most 150 pins; details on tap.",
+        "operationId": "near_me_map_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The device's position, if the student allowed it",
+              "title": "Lat"
+            },
+            "description": "The device's position, if the student allowed it"
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 150,
+              "minimum": 1,
+              "description": "Search radius in km",
+              "default": 40,
+              "title": "Radius Km"
+            },
+            "description": "Search radius in km"
+          },
+          {
+            "name": "career",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Career"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/places/{place_id}": {
+      "get": {
+        "tags": [
+          "near me (map)"
+        ],
+        "summary": "Place",
+        "description": "An institute: courses, the paths it leads to (with net cost and payback for the student where the\ncost data exists), where its details come from, and a directions link.",
+        "operationId": "place_places__place_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Place Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
+    "/jobs/counts": {
+      "get": {
+        "tags": [
+          "near me (map)"
+        ],
+        "summary": "Job Counts",
+        "description": "Jobs, internships, tasks, mentors and institutes near the student (PLAN_NEXT 4.9).",
+        "operationId": "job_counts_jobs_counts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The device's position, if the student allowed it",
+              "title": "Lat"
+            },
+            "description": "The device's position, if the student allowed it"
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 150,
+              "minimum": 1,
+              "description": "Search radius in km",
+              "default": 40,
+              "title": "Radius Km"
+            },
+            "description": "Search radius in km"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "mentor",
+          "teacher"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -9773,6 +10256,75 @@
         ],
         "title": "CareerFeedbackOut"
       },
+      "CareerNearby": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "institutes": {
+            "type": "integer",
+            "title": "Institutes",
+            "description": "Institutes within the radius that lead to this path"
+          },
+          "nearest_institute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Institute"
+          },
+          "nearest_institute_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Institute Id"
+          },
+          "nearest_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Km"
+          },
+          "mentors": {
+            "type": "integer",
+            "title": "Mentors",
+            "default": 0
+          },
+          "openings": {
+            "type": "integer",
+            "title": "Openings",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "institutes"
+        ],
+        "title": "CareerNearby",
+        "description": "What is near the student for one plan path, worked out by code (no model): shown on the card with\na \"See on map\" link."
+      },
       "CareerPathOut": {
         "properties": {
           "career_id": {
@@ -9966,6 +10518,14 @@
             "type": "array",
             "title": "Costs",
             "description": "Net cost and payback for each card's route that has cost data (GET /careers/{id}/cost)"
+          },
+          "nearby": {
+            "items": {
+              "$ref": "#/components/schemas/CareerNearby"
+            },
+            "type": "array",
+            "title": "Nearby",
+            "description": "Institutes, mentors and openings near the student for each card's path (GET /map)"
           }
         },
         "additionalProperties": false,
@@ -12276,6 +12836,55 @@
         ],
         "title": "HeardOut"
       },
+      "JobCounts": {
+        "properties": {
+          "institutes": {
+            "type": "integer",
+            "title": "Institutes",
+            "default": 0
+          },
+          "institutes_fit": {
+            "type": "integer",
+            "title": "Institutes Fit",
+            "default": 0
+          },
+          "mentors": {
+            "type": "integer",
+            "title": "Mentors",
+            "default": 0
+          },
+          "jobs": {
+            "type": "integer",
+            "title": "Jobs",
+            "default": 0
+          },
+          "internships": {
+            "type": "integer",
+            "title": "Internships",
+            "default": 0
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks",
+            "default": 0
+          },
+          "missions": {
+            "type": "integer",
+            "title": "Missions",
+            "description": "Village Missions open to students (they are not tied to a place)",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": "Counts from Kaabil's own data; government and apprenticeship listings are being added."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "JobCounts",
+        "description": "Counts near the student by kind (PLAN_NEXT 4.9). Only from Kaabil's own data for now; government\nand apprenticeship portal counts wait until their terms of use are checked (PLAN_NEXT section 9)."
+      },
       "JoinClassIn": {
         "properties": {
           "join_code": {
@@ -12447,6 +13056,160 @@
           "url"
         ],
         "title": "Link"
+      },
+      "MapCentre": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "location",
+              "district",
+              "default"
+            ],
+            "title": "Source",
+            "description": "location: the phone or laptop's position; district: the student's district centre; default: no location and no district known"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What to show, e.g. 'Near you' or 'Satara district'"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "source",
+          "label"
+        ],
+        "title": "MapCentre"
+      },
+      "MapItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "institute",
+              "mentor",
+              "opening"
+            ],
+            "title": "Kind"
+          },
+          "sub_kind": {
+            "type": "string",
+            "title": "Sub Kind",
+            "description": "iti / polytechnic / college; job / internship / task; mentor"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle",
+            "default": ""
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "fits": {
+            "type": "boolean",
+            "title": "Fits",
+            "description": "Leads to (or helps with) a path in the student's plan"
+          },
+          "approximate": {
+            "type": "boolean",
+            "title": "Approximate",
+            "description": "Placed at an approximate spot (e.g. the district centre)",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "sub_kind",
+          "lat",
+          "lon",
+          "title",
+          "distance_km",
+          "fits"
+        ],
+        "title": "MapItem",
+        "description": "One pin: just what the pin and the list row need."
+      },
+      "MapOut": {
+        "properties": {
+          "centre": {
+            "$ref": "#/components/schemas/MapCentre"
+          },
+          "radius_km": {
+            "type": "number",
+            "title": "Radius Km"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MapItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Nearest first, fitting ones first within each kind; at most 150"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/JobCounts"
+          },
+          "careers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Careers",
+            "description": "Titles of the paths 'fits' was checked against"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "centre",
+          "radius_km",
+          "items",
+          "counts"
+        ],
+        "title": "MapOut"
       },
       "MemberDecisionIn": {
         "properties": {
@@ -13722,6 +14485,186 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Place"
+      },
+      "PlaceCareer": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "in_my_plan": {
+            "type": "boolean",
+            "title": "In My Plan"
+          },
+          "has_cost": {
+            "type": "boolean",
+            "title": "Has Cost"
+          },
+          "net_low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Low",
+            "description": "Rupees, after scholarships the student may get"
+          },
+          "net_high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net High"
+          },
+          "payback_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Month",
+            "description": "At typical starting pay"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "in_my_plan",
+          "has_cost"
+        ],
+        "title": "PlaceCareer"
+      },
+      "PlaceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "taluka": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taluka"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "approximate": {
+            "type": "boolean",
+            "title": "Approximate"
+          },
+          "courses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "careers": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceCareer"
+            },
+            "type": "array",
+            "title": "Careers"
+          },
+          "listing": {
+            "type": "string",
+            "title": "Listing"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "directions_url": {
+            "type": "string",
+            "title": "Directions Url",
+            "description": "Opens directions in a maps app"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "district",
+          "taluka",
+          "state",
+          "lat",
+          "lon",
+          "approximate",
+          "courses",
+          "careers",
+          "listing",
+          "source",
+          "checked_at",
+          "directions_url"
+        ],
+        "title": "PlaceOut"
       },
       "ProfileCardOut": {
         "properties": {

@@ -134,6 +134,29 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - A path with no data answers 200 with `available: false` and a message; an unknown career or route is 404.
 - The data was drafted from public pages on 2026-11-27 and needs a person to check it before a pilot.
 
+## Near me (map)
+
+PLAN_NEXT 4.3 and 4.9. One light request feeds the app's **Near me** section; details load on tap.
+
+- **Endpoint.** `GET /map?lat=&lon=&radius_km=40&career=` returns the centre, up to 150 pins (only what a pin and a list row need) and counts.
+  - **Institutes** come from `places` (2dsphere `$geoNear`), with the ones that lead to a path in the student's plan first (`fits`).
+  - **Mentors** are shown at the centre of the area they cover.
+  - **Openings** are placed at their district centre (`approximate`).
+  - No model calls; the test checks the payload and that the geo index exists.
+- **Centre.**
+  1. The device position (`lat`/`lon`), sent once the student allows location in the app (works on phones, in the browser and on Windows).
+  2. Otherwise the student's district centre from `districts`, a gazetteer of Maharashtra's 36 district headquarters with old names as aliases.
+  3. Otherwise a default.
+
+  The app shows the district straight away and moves to the exact spot when the location arrives.
+- **Place details.** `GET /places/{id}` gives an institute's courses and the paths it leads to, with the student's net cost and payback from the cost data (4.8) where it exists, plus where the details come from and a directions link.
+- **Job counts.** `GET /jobs/counts` and `counts` in `/map`: jobs, internships and tasks from organisations' openings, mentors, institutes, open Village Missions. These come from Kaabil's own data only; government and apprenticeship portal counts wait until their terms are checked (PLAN_NEXT §9).
+- **Plan my path link.** `GET /careers/me` adds `nearby` for each card: institutes near the student that lead to the path, the nearest one and its distance, and mentors and openings for it. Worked out by code from the same queries; the Career Agent and its graph are unchanged.
+- **Data.**
+  - `scripts/data/places.json`: 16 real institutes in Satara, Pune and Nashik. Locations are approximate and courses are the usual ones for the kind; each says which official listing to confirm it on (DGT/NCVT, AICTE, AISHE).
+  - `scripts/data/districts.json`
+  - Load both with `python -m scripts.seed_places`.
+
 ## Mentors and cohorts
 
 PLAN_NEXT 4.4. Organisations (NGOs, companies, CSR) give mentors; each mentor runs **cohorts**: a group of students on related paths with one group chat, one-to-one chats with the mentor, endorsements and referrals to the organisation's openings.

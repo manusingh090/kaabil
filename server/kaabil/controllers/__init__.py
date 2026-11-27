@@ -13,6 +13,7 @@ from kaabil.controllers import (
     careers,
     chat,
     forms,
+    map,
     mentors,
     missions,
     money,
@@ -34,4 +35,5 @@ ALL_ROUTERS: tuple[APIRouter, ...] = (
     notifications.router,
     whatsapp.router,
     mentors.router,
+    map.router,
 )

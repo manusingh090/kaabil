@@ -69,6 +69,7 @@ uv run --env-file .env python -m scripts.seed_careers   # load the career catalo
 uv run --env-file .env python -m scripts.seed_schemes   # load the scholarship catalogue with vectors, before starting the API
 uv run --env-file .env python -m scripts.seed_missions  # load the Village Missions catalogue
 uv run --env-file .env python -m scripts.seed_mentors   # demo mentor network: organisations, mentors, cohorts, openings
+uv run --env-file .env python -m scripts.seed_places    # map: institutes and district centres
 uv run --env-file .env python -m scripts.seed_career_money   # load cost, salary and payback data (after seed_careers)
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
@@ -114,6 +115,14 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Near me map (Nikunj), features 4.3 and 4.9 of `docs/PLAN_NEXT.md`.
+  - New collections `places` (institutes, 2dsphere `point`, `career_ids`) and `districts` (Maharashtra district centres with aliases) in `models/places.py`, seeded by `scripts/seed_places.py` from `scripts/data/places.json` (16 real institutes in Satara, Pune and Nashik; approximate locations, to confirm on DGT/AICTE/AISHE) and `districts.json`.
+  - Endpoints:
+    - `GET /map`: one light request; centre from the device's `lat`/`lon`, else the district; institutes that fit the plan first, then mentors and openings; at most 150 pins; no model calls
+    - `GET /places/{id}`: courses and paths, with net cost and payback from 4.8
+    - `GET /jobs/counts`: Kaabil's own openings, mentors and missions only, until external sources are cleared
+  - `GET /careers/me` gains `nearby` per card (nearest fitting institute, mentors, openings), computed in code; the Career Agent graph is unchanged.
+  - `MissionRepository.count_active`. No new dependencies.
 - 2026-11-28: Mentors and cohorts (Nikunj), feature 4.4 of `docs/PLAN_NEXT.md`. Organisations give mentors; each mentor runs cohorts with a group chat, one-to-one chats, endorsements and referrals. New collections `organisations`, `mentors` (2dsphere `point`), `cohorts`, `cohort_members`, `conversations`, `mentor_messages`, `conversation_reads`, `openings`, `endorsements`, `referrals` (`models/mentors.py`). Endpoints:
   - cohorts: `GET /cohorts` (scored in code with a `why`), `/cohorts/mine`, `/cohorts/{id}`, join, leave, create, patch (open, announce-only, pin), member decisions
   - people: `GET /mentors/{id}`, `GET /mentor/students/{id}`

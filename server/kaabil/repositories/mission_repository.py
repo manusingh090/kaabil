@@ -34,6 +34,9 @@ class MissionRepository:
         await self._missions.update_many({"_id": {"$nin": ids}}, {"$set": {"active": False}})
         return len(ids)
 
+    async def count_active(self) -> int:
+        return await self._missions.count_documents({"active": True})
+
     async def active(self) -> list[Mission]:
         cursor = self._missions.find({"active": True}).sort("_id", 1)
         return [Mission.model_validate(raw) async for raw in cursor]

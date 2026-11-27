@@ -181,6 +181,13 @@ no text shaping), and Aadhaar and bank numbers are stored like other details. De
   before Accept; CSR missions behave exactly as before.
 
 ### 4.3 Map (defaults)
+**Built (2026-11-28, Nikunj), server side**:
+- `GET /map`, `GET /places/{id}`, `GET /jobs/counts` (4.9, from Kaabil's own data for now)
+- district centres for students without location
+- `nearby` on plan cards
+
+The app's Near me section (`flutter_map`) comes next. See `server/README.md`, Near me.
+
 - **What:** one map with filters: Institutes that fit the student's paths, Missions, Mentors, Jobs (4.9).
 - **How:** centred on the student's taluka from the profile; the phone's location only if the student allows it.
   MongoDB `2dsphere` "near" queries. Mentors shown by area, never an exact address.
