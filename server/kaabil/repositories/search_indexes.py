@@ -7,6 +7,7 @@ build the index in the background.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass
@@ -74,6 +75,16 @@ async def search_supported(db: Db) -> bool:
     return True
 
 
+async def _wait_until_dropped(coll: Any, name: str, timeout_s: float = 60.0) -> None:
+    """A dropped search index lingers briefly; creating one with the same name before it is gone fails."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    while await (await coll.list_search_indexes(name)).to_list():
+        if loop.time() > deadline:
+            raise TimeoutError(f"search index {name} was not dropped within {timeout_s:g} s")
+        await asyncio.sleep(0.5)
+
+
 async def ensure_search_indexes(
     db: Db, specs: list[SearchIndexSpec] | None = None
 ) -> dict[str, SearchIndexResult]:
@@ -95,7 +106,11 @@ async def ensure_search_indexes(
             await coll.create_search_index(spec.model())
             results[key] = "created"
         elif _fields(found[0].get("latestDefinition")) != _fields(spec.definition):
-            await coll.update_search_index(spec.name, spec.definition)
+            # updateSearchIndex has no "type" field, and mongot then reads a vector definition as a
+            # text-search one ('"mappings" is required'). Drop it and create it again instead.
+            await coll.drop_search_index(spec.name)
+            await _wait_until_dropped(coll, spec.name)
+            await coll.create_search_index(spec.model())
             results[key] = "updated"
         else:
             results[key] = "unchanged"
