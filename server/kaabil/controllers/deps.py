@@ -9,6 +9,7 @@ from fastapi import Depends, Request
 
 from kaabil.core.http import ApiError, Bearer
 from kaabil.services.auth_service import AuthService, Principal, make_auth_service, unauthorized
+from kaabil.services.career_cost_service import CareerCostService, make_career_cost_service
 from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
@@ -38,6 +39,10 @@ def get_chat_service(request: Request) -> ChatService:
 
 def get_career_service(request: Request) -> CareerService:
     return make_career_service(request.app.state.db)
+
+
+def get_career_cost_service(request: Request) -> CareerCostService:
+    return make_career_cost_service(request.app.state.db)
 
 
 def get_eligibility_service(request: Request) -> EligibilityService:
@@ -90,6 +95,7 @@ Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
 Careers = Annotated[CareerService, Depends(get_career_service)]
+CareerCosts = Annotated[CareerCostService, Depends(get_career_cost_service)]
 Money = Annotated[EligibilityService, Depends(get_eligibility_service)]
 Profiles = Annotated[ProfileService, Depends(get_profile_service)]
 Teacher = Annotated[Principal, Depends(require("teacher"))]

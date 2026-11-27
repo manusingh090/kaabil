@@ -38,7 +38,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 19 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 21 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Stored files, embeddings, vector search | encrypted files, BGE-M3 vectors, search index setup | `kaabil/services/file_service.py`, `kaabil/integrations/embeddings.py`, `vector/` |
 | WhatsApp | client (text, template, buttons, list, audio, media), webhook, handler registry for bots | `kaabil/integrations/whatsapp.py`, `kaabil/services/whatsapp_service.py`; see [WHATSAPP.md](WHATSAPP.md) |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
@@ -51,7 +51,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `GET /notifications`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `GET /careers/{career_id}/cost`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `GET /notifications`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 
@@ -119,6 +119,19 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - `GET /whatsapp/webhook` answers Meta's verify handshake (`hub.verify_token` must match `WHATSAPP_VERIFY_TOKEN`). `POST /whatsapp/webhook` takes messages and delivery statuses signed with `X-Hub-Signature-256` (401 on a bad signature, 503 without `WHATSAPP_APP_SECRET`). Both are public: Meta calls them.
 - Each message is handled once by its WhatsApp id (`whatsapp_inbound`), after the 200 goes back, by the first registered handler that matches the sender; the default replies "coming soon" when sending is set up. Senders are stored as phone hash plus last 4 digits only.
 - Setup with a Meta test number, a tunnel for local testing, the 24-hour window and opt-in: [WHATSAPP.md](WHATSAPP.md).
+
+## Cost, payback and salary
+
+`GET /careers/{career_id}/cost` (student; optional `route_id`) answers, per route: cost, the student's scholarships, stipend, net cost, salary and payback month. `GET /careers/me` adds `costs`, a short summary (net cost range, payback month) for each card whose route has data.
+
+- **Data:** `scripts/data/career_money.json`, kept apart from `careers.json`; types in `kaabil/shared/career_money.py`. Per route: fees, exam fees, materials (each a range, for the whole route, a year or a month), months of study, stipend while training, and where the student lives (`district` = daily bus to the district town, `city` = hostel, others cost nothing extra), course level and whether it is a technical course (for scholarships). Per path: monthly salary at the start and after 3 to 5 years. One assumptions table: bus fare per 6 km stage, kilometres to the district town, study days a month, hostel per month; and how many years each scheme pays. Every figure has a source (name and link), a checked date and `official` or `estimate`. A missing figure is left out and listed in `missing`, never guessed. Seed with `uv run --env-file .env python -m scripts.seed_career_money` after `seed_careers`; it fails on a career or route id the catalogue does not have.
+- **Maths** (`kaabil/services/cost_math.py`, code only, unit-tested in `tests/test_cost_math.py`):
+  - cost = fees + exams + materials + travel or hostel over the months of study
+  - scholarships = schemes the student's latest Find money check found eligible that pay for the route's course level (the scheme's own `course_level` rule; AICTE Pragati only for technical courses), at the lowest amount the scheme names, times the years that apply (the scheme's limit or the route's length). "Not sure" or teacher-check schemes are listed as `need_checking` and not subtracted; a scheme paying a share of fees is `not_counted`.
+  - net cost = cost - scholarships - stipend, never below 0; `net_low` pairs the lowest cost with the most money in, `net_high` the highest with the least. The raw parts are returned too.
+  - payback = the first month after starting work when pay since then covers `net_high`, at the low and the typical (midpoint) starting pay, with no pay rises; `null` when not within 10 years.
+- A path with no data answers 200 with `available: false` and a message; an unknown career or route is 404.
+- The data was drafted from public pages on 2026-11-27 and needs a person to check it before a pilot.
 
 ## Reading the contract
 
