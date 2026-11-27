@@ -13,12 +13,13 @@ Other docs:
 - `docs/architecture.md`: system and agent diagrams from the Round 2 deck.
 - `docs/demo_script.md`: the 5-step demo.
 - `docs/ROADMAP.md`: what is built, the features and USPs still to build, in priority order.
+- `docs/PLAN_NEXT.md`: proposed design for the next features (fill any form, local jobs on WhatsApp, map, mentors, push, parent WhatsApp, cost and payback, vector search), with decisions, architecture, build order and owners. Draft for the team to comment on.
 
 ## Repo layout
 
 ```
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
-docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, ROADMAP.md, images/
+docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, ROADMAP.md, PLAN_NEXT.md, images/
 server/                        backend (FastAPI + MongoDB), controller / service / repository; see server/README.md
   kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money, teacher and missions work
   kaabil/services/             business logic (filled as each feature is built)

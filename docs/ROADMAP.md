@@ -2,6 +2,8 @@
 
 What is built today, what is missing, and the order we build the rest in. Written for the industry-expert review (2026-11-25). Project facts stay in [KAABIL.md](KAABIL.md); this file only tracks the work.
 
+A proposed design for the next features (fill any form, local jobs on WhatsApp, map, mentors, push, parent WhatsApp, cost and payback, vector search) is in [PLAN_NEXT.md](PLAN_NEXT.md), for the team to comment on.
+
 ## Where we stand
 
 | Area | Status | Notes |
