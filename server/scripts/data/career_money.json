@@ -18,19 +18,19 @@
       "source": {
         "name": "MSRTC fares from 25 January 2025: ₹11 for the first 6 km stage, ordinary bus (Free Press Journal)",
         "url": "https://www.freepressjournal.in/mumbai/maharashtra-msrtc-bus-fares-hiked-by-1495-from-january-25-sta-approves-eco-friendly-bs-6-buses-and-e-bus-color-schemes",
-        "checked": "2026-11-27",
-        "basis": "official",
-        "note": "Includes the accident relief fund. Student passes can cost less; not counted."
+        "checked": "2026-11-28",
+        "basis": "estimate",
+        "note": "Includes the accident relief fund. Student passes can cost less; not counted. MSRTC's own fare page (msrtc.maharashtra.gov.in) gives a per-stage rate without a clear date, so ₹11 is not confirmed there."
       }
     },
     "bus_stage_km": {
       "value": 6,
       "source": {
-        "name": "MSRTC fares from 25 January 2025: ₹11 for the first 6 km stage, ordinary bus (Free Press Journal)",
-        "url": "https://www.freepressjournal.in/mumbai/maharashtra-msrtc-bus-fares-hiked-by-1495-from-january-25-sta-approves-eco-friendly-bs-6-buses-and-e-bus-color-schemes",
-        "checked": "2026-11-27",
+        "name": "MSRTC: bus fares and fare structure",
+        "url": "https://msrtc.maharashtra.gov.in/index.php/node/index/92",
+        "checked": "2026-11-28",
         "basis": "official",
-        "note": "Includes the accident relief fund. Student passes can cost less; not counted."
+        "note": "One stage is 6 km."
       }
     },
     "district_km_one_way": {
@@ -166,11 +166,11 @@
             "high": 500,
             "per": "total",
             "source": {
-              "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
-              "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
-              "checked": "2026-11-27",
+              "name": "RRB Centralised Employment Notice No. 08/2024 (Level 1)",
+              "url": "https://wcr.indianrailways.gov.in/wcr-view/HQ/Head%20Quarter/1771596254046-CEN_%2008_2024_English.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹500, of which ₹400 is refunded after sitting the computer test (₹250, fully refunded, for SC, ST, EWS, women and others). Low is what is kept after the refund."
+              "note": "₹500 (₹400 refunded after sitting the first CBT); ₹250 for concession categories, refunded after the CBT. Net ₹100 or ₹0."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -253,9 +253,9 @@
             "source": {
               "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
               "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
-              "checked": "2026-11-27",
-              "basis": "official",
-              "note": "₹100; women, SC, ST, PwBD and ex-servicemen pay nothing. SSC uses the same fee for CHSL and GD; check each year's notice on ssc.gov.in."
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹100; women, SC, ST, PwBD and ex-servicemen pay nothing. SSC uses the same fee for CHSL and GD; check each year's notice on ssc.gov.in. The GD notice itself was not found on ssc.gov.in; ₹100 is SSC's fee in its CGL and CHSL notices."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -336,11 +336,11 @@
             "high": 100,
             "per": "total",
             "source": {
-              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
-              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
-              "checked": "2026-11-27",
+              "name": "SSC notice: Combined Higher Secondary (10+2) Level Examination, 2025",
+              "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹100; women, SC, ST, PwBD and ex-servicemen pay nothing. SSC uses the same fee for CHSL and GD; check each year's notice on ssc.gov.in."
+              "note": "Fee ₹100; women, SC, ST, PwBD and ex-servicemen eligible for reservation pay nothing."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -421,11 +421,11 @@
             "high": 100,
             "per": "total",
             "source": {
-              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
-              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
-              "checked": "2026-11-27",
+              "name": "SSC notice: Combined Graduate Level Examination",
+              "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2025.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹100; women, SC, ST, PwBD and ex-servicemen pay nothing. SSC uses the same fee for CHSL and GD; check each year's notice on ssc.gov.in."
+              "note": "Fee ₹100; women, SC, ST, PwBD and ex-servicemen eligible for reservation pay nothing."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -506,11 +506,11 @@
             "high": 500,
             "per": "total",
             "source": {
-              "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
-              "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
-              "checked": "2026-11-27",
-              "basis": "official",
-              "note": "₹500, of which ₹400 is refunded after sitting the computer test (₹250, fully refunded, for SC, ST, EWS, women and others). Low is what is kept after the refund."
+              "name": "RRB CEN 08/2024 fee rule, assumed the same for NTPC",
+              "url": "https://wcr.indianrailways.gov.in/wcr-view/HQ/Head%20Quarter/1771596254046-CEN_%2008_2024_English.pdf",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹500, of which ₹400 is refunded after sitting the computer test (₹250, fully refunded, for SC, ST, EWS, women and others). Low is what is kept after the refund. Taken from the RRB Level 1 notice (CEN 08/2024) fee rule; the NTPC notice itself was not read."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -591,11 +591,11 @@
             "high": 300,
             "per": "total",
             "source": {
-              "name": "UPSC Civil Services 2026 notification: fee (Free Press Journal report)",
-              "url": "https://www.freepressjournal.in/amp/education/upsc-cse-ifs-2026-notification-out-at-upscgovin-check-dates-eligibility-and-fees",
-              "checked": "2026-11-27",
+              "name": "UPSC Examination Notice No. 05/2026-CSE (4 February 2026)",
+              "url": "https://www.upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Prelims ₹100 (women, SC, ST, PwBD exempt). High adds the ₹200 Mains fee, which one source lists and was not confirmed on upsc.gov.in."
+              "note": "Prelims ₹100, Mains ₹200; women, SC, ST and PwBD pay nothing."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -676,11 +676,11 @@
             "high": 200,
             "per": "total",
             "source": {
-              "name": "UPSC CDS application fee (Careers360)",
-              "url": "https://competition.careers360.com/articles/cds-application-form",
-              "checked": "2026-11-27",
+              "name": "UPSC notice: Combined Defence Services Examination-II, 2026",
+              "url": "https://www.upsc.gov.in/sites/default/files/Notif-CDS-II-2026-Engl-200526.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹200; women, SC and ST candidates exempt."
+              "note": "Fee ₹200; women, SC and ST pay nothing. Not refunded."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted.",
@@ -690,11 +690,11 @@
               "high": 56100,
               "per": "month",
               "source": {
-                "name": "Pay and allowances of gentleman cadets (SSBCrack)",
-                "url": "https://www.ssbcrack.com/2024/02/pay-and-allowances-of-gentleman-cadet.html",
-                "checked": "2026-11-27",
+                "name": "UPSC notice: Combined Defence Services Examination-II, 2026 (pay and allowances)",
+                "url": "https://www.upsc.gov.in/sites/default/files/Notif-CDS-II-2026-Engl-200526.pdf",
+                "checked": "2026-11-28",
                 "basis": "official",
-                "note": "Fixed stipend of ₹56,100 a month for direct-entry cadets during training at IMA and OTA, as reported; one source mentions a ₹5,000 a month premium deducted, not counted here."
+                "note": "Stipend to officer cadets during training at IMA, INA, AFA and OTA: ₹56,100 a month (starting pay in Level 10)."
               }
             },
             "months": 18
@@ -730,9 +730,9 @@
             "source": {
               "name": "AFCAT 1 2026 application fee (CollegeDekho)",
               "url": "https://www.collegedekho.com/news/afcat-1-2026-application-form-releasing-today-check-fee-details-last-date-74167",
-              "checked": "2026-11-27",
-              "basis": "official",
-              "note": "₹550 plus GST; high includes 18% GST."
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹550 plus GST; high includes 18% GST. Not found on afcat.cdac.in or another official page."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -747,11 +747,11 @@
           "high": 24050,
           "sources": [
             {
-              "name": "IBPS Clerk: starting basic pay (Careers360, from past IBPS notices)",
-              "url": "https://competition.careers360.com/articles/ibps-clerk-2027",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Basic pay ₹24,050; scale 24,050-1,340/3-28,070-1,650/3-33,020 (12th Bipartite Settlement). Fee ₹850 (₹175 for SC, ST, PwBD) as for IBPS PO."
+              "note": "Basic scale ₹24,050-1,340/3-28,070-1,650/3-33,020-2,000/4-41,020 and up."
             }
           ]
         },
@@ -760,11 +760,11 @@
           "high": 31370,
           "sources": [
             {
-              "name": "IBPS Clerk: starting basic pay (Careers360, from past IBPS notices)",
-              "url": "https://competition.careers360.com/articles/ibps-clerk-2027",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Basic pay ₹24,050; scale 24,050-1,340/3-28,070-1,650/3-33,020 (12th Bipartite Settlement). Fee ₹850 (₹175 for SC, ST, PwBD) as for IBPS PO."
+              "note": "Basic scale ₹24,050-1,340/3-28,070-1,650/3-33,020-2,000/4-41,020 and up."
             }
           ]
         },
@@ -799,11 +799,11 @@
             "high": 850,
             "per": "total",
             "source": {
-              "name": "IBPS Clerk: starting basic pay (Careers360, from past IBPS notices)",
-              "url": "https://competition.careers360.com/articles/ibps-clerk-2027",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Basic pay ₹24,050; scale 24,050-1,340/3-28,070-1,650/3-33,020 (12th Bipartite Settlement). Fee ₹850 (₹175 for SC, ST, PwBD) as for IBPS PO."
+              "note": "₹850 including GST; ₹175 for SC, ST, PwBD and ESM/DESM."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -818,11 +818,11 @@
           "high": 48480,
           "sources": [
             {
-              "name": "IBPS PO/MT 2025 notification: fee and pay (Oliveboard summary of the IBPS notice)",
-              "url": "https://www.oliveboard.in/ibps-po-notification/",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Fee ₹850 (₹175 for SC, ST, PwBD). Basic pay ₹48,480-2000/7-62,480 (12th Bipartite Settlement)."
+              "note": "Basic scale ₹48,480-2,000/7-62,480-2,340/2-67,160 and up."
             }
           ]
         },
@@ -831,11 +831,11 @@
           "high": 58480,
           "sources": [
             {
-              "name": "IBPS PO/MT 2025 notification: fee and pay (Oliveboard summary of the IBPS notice)",
-              "url": "https://www.oliveboard.in/ibps-po-notification/",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Fee ₹850 (₹175 for SC, ST, PwBD). Basic pay ₹48,480-2000/7-62,480 (12th Bipartite Settlement)."
+              "note": "Basic scale ₹48,480-2,000/7-62,480-2,340/2-67,160 and up."
             }
           ]
         },
@@ -870,11 +870,11 @@
             "high": 850,
             "per": "total",
             "source": {
-              "name": "IBPS PO/MT 2025 notification: fee and pay (Oliveboard summary of the IBPS notice)",
-              "url": "https://www.oliveboard.in/ibps-po-notification/",
-              "checked": "2026-11-27",
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Fee ₹850 (₹175 for SC, ST, PwBD). Basic pay ₹48,480-2000/7-62,480 (12th Bipartite Settlement)."
+              "note": "₹850 including GST; ₹175 for SC, ST and PwBD."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -941,11 +941,11 @@
             "high": 250,
             "per": "total",
             "source": {
-              "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
-              "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
-              "checked": "2026-11-27",
+              "name": "Indian Army recruitment notification (Zonal Recruiting Office Shillong)",
+              "url": "https://www.joinindianarmy.nic.in/writereaddata/Portal/BRAVO_NotificationPDF/WOMEN_MP_NOTFN.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹250 for every category."
+              "note": "Online exam fee ₹250 plus bank charges. This notice is from the 2024-25 intake; check the current year's notice."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -978,11 +978,11 @@
             "high": 250,
             "per": "total",
             "source": {
-              "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
-              "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
-              "checked": "2026-11-27",
+              "name": "Indian Army recruitment notification (Zonal Recruiting Office Shillong)",
+              "url": "https://www.joinindianarmy.nic.in/writereaddata/Portal/BRAVO_NotificationPDF/WOMEN_MP_NOTFN.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "₹250 for every category."
+              "note": "Online exam fee ₹250 plus bank charges. This notice is from the 2024-25 intake; check the current year's notice."
             }
           },
           "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
@@ -999,9 +999,9 @@
           "months_source": {
             "name": "Apprenticeship (Amendment) Rules 2025, G.S.R. 610(E), minimum stipend (SGCMS summary)",
             "url": "https://www.sgcms.com/regulatory-updates/apprenticeship-amendment-rules-2025/",
-            "checked": "2026-11-27",
-            "basis": "official",
-            "note": "NATS training is 6 to 12 months."
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "NATS training is 6 to 12 months. One year of training is usual under NATS; not read on an official page."
           },
           "where": "local",
           "fees": {
@@ -1021,11 +1021,11 @@
               "high": 12300,
               "per": "month",
               "source": {
-                "name": "Apprenticeship (Amendment) Rules 2025, G.S.R. 610(E), minimum stipend (SGCMS summary)",
-                "url": "https://www.sgcms.com/regulatory-updates/apprenticeship-amendment-rules-2025/",
-                "checked": "2026-11-27",
+                "name": "Apprenticeship (Amendment) Rules 2025, Gazette notification (circular of 29 October 2025)",
+                "url": "https://boatwr.education.gov.in/wp-content/uploads/2023/08/Circular-29-10-2025_Gazette.pdf",
+                "checked": "2026-11-28",
                 "basis": "official",
-                "note": "In force from 11 September 2025. Graduate ₹12,300, diploma ₹10,900, Class 12 or vocational certificate ₹9,600 a month (first year). The DGT circular could not be opened here; a person should confirm on apprenticeshipindia.gov.in."
+                "note": "Minimum stipend for graduate or degree apprentices ₹12,300 a month (was ₹9,000)."
               }
             },
             "months": 12
@@ -1081,11 +1081,11 @@
             "high": 7500,
             "per": "total",
             "source": {
-              "name": "ICAI exam fees, September 2026 (Physics Wallah fee chart)",
-              "url": "https://www.pw.live/ca/exams/icai-exam-fee-chart",
-              "checked": "2026-11-27",
+              "name": "ICAI exam fees for Indian centres (Fee Details, January 2027 forms)",
+              "url": "https://resource.cdn.icai.org/94454exam-aps6448-fc-jan2027.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "One attempt each: Foundation ₹1,500, Intermediate both groups ₹2,700, Final both groups ₹3,300."
+              "note": "Foundation ₹1,500 and Intermediate both groups ₹2,700 from this table; Final both groups ₹3,300 from ICAI's May 2026 exam notice (resource.cdn.icai.org/89856exam-aps3493.pdf). One attempt each."
             }
           },
           "stipend": {
@@ -1096,9 +1096,9 @@
               "source": {
                 "name": "ICAI articleship stipend, Regulation 48 as amended in June 2023 (Taxscan)",
                 "url": "https://www.taxscan.in/good-news-to-ca-students-icai-doubles-ca-articleship-stipend/292362",
-                "checked": "2026-11-27",
-                "basis": "official",
-                "note": "Minimum a month: towns under 5 lakh people ₹2,000 then ₹3,000; cities of 20 lakh and more ₹4,000 then ₹5,000. Averaged over the two years of articleship. A higher rate was proposed in 2026 (draft)."
+                "checked": "2026-11-28",
+                "basis": "estimate",
+                "note": "Minimum a month: towns under 5 lakh people ₹2,000 then ₹3,000; cities of 20 lakh and more ₹4,000 then ₹5,000. Averaged over the two years of articleship. A higher rate was proposed in 2026 (draft). ICAI Regulation 48 (icai.org/post/781) still lists ₹1,000 to ₹3,000; a revised two-year rate was reported but not confirmed on an ICAI notification."
               }
             },
             "months": 24
@@ -1129,9 +1129,9 @@
             "source": {
               "name": "ICSI revised CS course fees (Careers360)",
               "url": "https://news.careers360.com/icsi-revises-cseet-cs-course-fee-structure-registration-exam-fees-hiked/amp",
-              "checked": "2026-11-27",
-              "basis": "official",
-              "note": "Graduates join Executive directly: ₹22,000 (2024-25; ₹23,900 from February 2025 as reported by Taxguru). Professional ₹20,000. Exam fee per group: Executive ₹1,500, Professional ₹1,800; two groups each."
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Graduates join Executive directly: ₹22,000 (2024-25; ₹23,900 from February 2025 as reported by Taxguru). Professional ₹20,000. Exam fee per group: Executive ₹1,500, Professional ₹1,800; two groups each. ICSI's own fee schedule (w.e.f. 15 April 2026) could not be opened (the link gives 404)."
             }
           },
           "exams": {
@@ -1139,11 +1139,11 @@
             "high": 6600,
             "per": "total",
             "source": {
-              "name": "ICSI revised CS course fees (Careers360)",
-              "url": "https://news.careers360.com/icsi-revises-cseet-cs-course-fee-structure-registration-exam-fees-hiked/amp",
-              "checked": "2026-11-27",
+              "name": "ICSI important announcement for June 2026 examination",
+              "url": "https://www.icsi.edu/media/webmodules/STUDENT_SERVICE/Instructions_June_2026.pdf",
+              "checked": "2026-11-28",
               "basis": "official",
-              "note": "Graduates join Executive directly: ₹22,000 (2024-25; ₹23,900 from February 2025 as reported by Taxguru). Professional ₹20,000. Exam fee per group: Executive ₹1,500, Professional ₹1,800; two groups each."
+              "note": "Executive ₹1,500 a group and Professional ₹1,800 a group: two groups each, ₹6,600 in all."
             }
           },
           "note": "Online classes; coaching and practical training stipend are not counted."
