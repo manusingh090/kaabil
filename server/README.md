@@ -27,6 +27,8 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | repositories | models, core, shared, vector |
 | dto, models, integrations | shared only |
 
+`worker.py` is a second process next to the API (see Notifications and the worker below).
+
 `chat_service.py` runs an authenticated turn and commits its result. `chat_repository.py` owns conversation leases, cached replies and teacher alerts. `profile_repository.py` saves a confirmed profile once. The MongoDB checkpointer has its own client in `repositories/checkpoints.py`.
 
 ## Who uses what
@@ -36,7 +38,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 14 application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 17 application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login
@@ -47,7 +49,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `POST /devices`, `DELETE /devices/{token}`, `GET /notifications`, `POST /notifications/{notification_id}/read`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 
@@ -66,6 +68,16 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 - `GET /teacher/profiles` lists profiles waiting for a check from the teacher's own students. `POST /teacher/profiles/{student_id}/verify` with `decision: verify` marks the profile and the Kaabil Card verified (`verified_on`, `verified_by`); `request_changes` needs a `note`, which the student sees as `teacher_note`. Either closes the "profile to verify" alert. A student's edit sends the profile back to waiting.
 - `GET /teacher/alerts` lists open alerts (distress, profile to verify, eligibility check) about students still in the teacher's classes; `POST /teacher/alerts/{id}/close` closes one.
 - A teacher never sees or checks another teacher's students (404).
+
+## Notifications and the worker
+
+- **One call notifies a person:** `NotificationService.notify(key=..., kind=..., channel=..., text_key=..., values=..., user_id=...)` (`services/notification_service.py`). A parent without an account is addressed by phone hash and last 4 digits instead of `user_id` (WhatsApp only).
+- **Never twice:** `key` is unique in `notifications` (for example `deadline:central_sector_scholarship:<student>:7d`). The same key again returns the stored notification and sends nothing, also after a restart or from two workers at once.
+- **Words per language:** a notification stores `text_key` and `values`, not text. The app writes the words in the reader's language. `values` never hold private answers (income, caste, gender).
+- **Channels:** `in_app` is stored only (shown as sent). `push` goes through FCM HTTP v1 (`integrations/fcm.py`) to every device the user registered; a token FCM reports as unregistered is removed; push is data only (`notification_id`, `kind`, `text_key`, `values` as JSON). `whatsapp` waits as `queued` until the WhatsApp integration gives the service a sender. A failed send is saved as `failed` with the error, never raised.
+- **Push setup:** set `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_FILE` (a Firebase service-account JSON key, kept in the git-ignored `server/secrets/`). The server signs a short JWT with the key (RS256) and exchanges it for an access token, reused until shortly before it expires. Without these settings push is skipped and recorded as failed ("push is not configured"); a set but unreadable key file stops the start.
+- **API:** `POST /devices` saves the device's FCM token (a token already saved for another account moves to the new login); `DELETE /devices/{token}`; `GET /notifications?limit=20&before=<id>` lists your notifications on every channel, newest first (pass `next_before` for older ones); `POST /notifications/{id}/read`. Students, teachers and mentors; each sees only their own (404 otherwise).
+- **Worker:** `uv run --env-file .env python -m kaabil.worker` runs background jobs from the `jobs` collection (`services/job_service.py`). A worker claims a due job with one atomic update and a lease (5 minutes; a job's time limit is 4), so two workers never run the same job, and a late result after the lease ran out is not saved. A failed run is retried after 30 s, 60 s, 120 s... (at most an hour), up to `max_attempts` (5), then marked `failed` with `last_error`. A job with `every_s` repeats on its own rhythm (missed turns are skipped, not run in a burst) and is scheduled under a stable id, so scheduling it again changes nothing. Ctrl+C or SIGTERM lets the running job finish, then the worker stops. Only a `heartbeat` job (every 5 minutes, one log line) is registered now; deadline alerts and other jobs are added to `HANDLERS` and `RECURRING` in `job_service.py`.
 
 ## Voice (Sarvam)
 
@@ -115,6 +127,7 @@ uv run ruff check . && uv run ruff format --check .   # lint
 uv run mypy                                    # strict type check
 docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
 uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://localhost:8000/docs
+uv run --env-file .env python -m kaabil.worker          # background jobs (a second process; Ctrl+C stops it)
 uv run --env-file .env python -m scripts.try_profile     # English console; no MongoDB needed
 uv run --env-file .env python -m scripts.show_traces     # recent LangSmith traces (see LANGSMITH.md)
 uv run pytest -q                               # tests (warnings are errors)
