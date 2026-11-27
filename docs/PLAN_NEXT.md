@@ -120,7 +120,7 @@ mentors, openings). Employers use WhatsApp only and never log in.
 ### 4.0 Vector search for careers
 **Built (2026-11-27).** Seeds embed careers and schemes; Know me embeds the profile on save and edit; Plan my
 path searches with `$vectorSearch` (filters `active` and reachable `levels`) and reads the catalogue every turn.
-Details and the list of Career Agent changes for Nikunj: `server/LANGGRAPH.md`.
+Details and the list of changes to the Career Agent: `server/LANGGRAPH.md`.
 
 - **What:** careers matched by meaning, so "I like fixing phones" finds "electronics repair". Fixes ranking today
   (exact word match on tags, catalogue loaded once at startup).
@@ -129,8 +129,8 @@ Details and the list of Career Agent changes for Nikunj: `server/LANGGRAPH.md`.
   on those results, then the LLM picks and explains as now. The tag word count and the startup load go.
 - **Changes:** `career_repository.py`, `career_runtime.py`, `chat_service.py`, `seed_careers.py`, `seed_schemes.py`,
   `profile_repository.py`; `docker-compose.yml` and CI to `mongodb/mongodb-atlas-local`.
-- **Done when:** a re-seed shows at once without a restart; a test shows a synonym match; Nikunj reviewed (his
-  Career Agent).
+- **Done when:** a re-seed shows at once without a restart; a test shows a synonym match; a live check with BGE-M3
+  finds mobile repair for "fixing phones" (done 2026-11-28).
 
 ### 4.1 Fill any form
 - **What:** the student uploads a blank fillable PDF form from any scheme, college or office; Kaabil returns it
@@ -289,7 +289,7 @@ the browser.
 | Part | Owner |
 |---|---|
 | Shared pieces (phase 1) | |
-| 4.0 vector search (touches the Career Agent) | Nikunj to review |
+| 4.0 vector search (touches the Career Agent) | Jagdeep Singh (built) |
 | 4.1 fill any form | |
 | 4.2 local jobs bot, 4.5 face blurring | Manjeet to review (built missions) |
 | 4.3 map, 4.9 job counts | |
