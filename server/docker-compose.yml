@@ -1,12 +1,23 @@
-# Local MongoDB for development and tests:  docker compose up -d   (from server/)
-# Data stays in the "kaabil-mongo" volume until you run: docker compose down -v
+# Local MongoDB with Atlas Search (vector search) for development and tests:  docker compose up -d   (from server/)
+# The image is about 1 GB. Connect with mongodb://localhost:27017/?directConnection=true (it runs a one-node
+# replica set; directConnection keeps the driver from looking up the container's own host name).
+# Data stays in the "kaabil-atlas-*" volumes (new names, so the old mongo:8 volume is not opened by the new image) until you run: docker compose down -v
 services:
   mongo:
-    image: mongo:8
+    image: mongodb/mongodb-atlas-local:8.0.38
+    hostname: mongo
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
-      - kaabil-mongo:/data/db
+      - kaabil-atlas-data:/data/db
+      - kaabil-atlas-config:/data/configdb
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/runner", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
 
 volumes:
-  kaabil-mongo:
+  kaabil-atlas-data:
+  kaabil-atlas-config:
