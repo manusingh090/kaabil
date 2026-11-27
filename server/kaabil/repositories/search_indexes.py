@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -25,6 +26,7 @@ log = logging.getLogger(__name__)
 VECTOR_DIR = Path(__file__).resolve().parents[2] / "vector"
 
 NAMESPACE_NOT_FOUND = 26
+POLL_S = 0.25
 
 SearchIndexResult = Literal["created", "updated", "unchanged", "skipped"]
 
@@ -116,3 +118,49 @@ async def ensure_search_indexes(
             results[key] = "unchanged"
         log.info("search index %s: %s", key, results[key])
     return results
+
+
+async def _poll[T](
+    probe: Callable[[], Awaitable[T]], done: Callable[[T], bool], what: str, timeout_s: float
+) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    while not done(await probe()):
+        if loop.time() > deadline:
+            raise TimeoutError(f"timed out after {timeout_s:g} s waiting for {what}")
+        await asyncio.sleep(POLL_S)
+
+
+async def ensure_searchable(db: Db, collection: str, timeout_s: float = 120.0) -> bool:
+    """Create `collection`'s vector index if needed and wait until every document with a vector is
+    searchable, so a seed is usable the moment it finishes, even before the API has ever started.
+    Returns False (and waits for nothing) on a MongoDB without search."""
+    if not await search_supported(db):
+        log.info("MongoDB has no search support; %s is stored but not searchable", collection)
+        return False
+    spec = next(s for s in load_specs() if s.collection == collection)
+    await ensure_search_indexes(db, [spec])
+    coll = db[collection]
+    expected = await coll.count_documents({"embedding": {"$type": "array"}})
+
+    async def listed() -> list[Mapping[str, Any]]:
+        return await (await coll.list_search_indexes(spec.name)).to_list()
+
+    await _poll(listed, lambda found: bool(found) and bool(found[0].get("queryable")), spec.name, timeout_s)
+    sample = await coll.find_one({"embedding": {"$type": "array"}}, {"embedding": 1})
+    if sample is None:
+        return True
+
+    async def hits() -> int:
+        query = {
+            "index": spec.name,
+            "path": "embedding",
+            "queryVector": sample["embedding"],
+            "numCandidates": max(100, expected * 2),
+            "limit": max(1, expected),
+        }
+        found = await (await coll.aggregate([{"$vectorSearch": query}, {"$project": {"_id": 1}}])).to_list()
+        return len(found)
+
+    await _poll(hits, lambda n: n == expected, f"{expected} {collection} in {spec.name}", timeout_s)
+    return True

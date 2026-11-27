@@ -21,6 +21,7 @@ from kaabil.core.config import load_settings
 from kaabil.integrations.embeddings import Embedder
 from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.repositories.scheme_repository import SchemeRepository
+from kaabil.repositories.search_indexes import ensure_searchable
 from kaabil.services.catalogue_service import SeedResult, seed_schemes
 from kaabil.services.embedding_service import make_embedder
 from kaabil.shared.schemes import SchemeCatalogue
@@ -50,7 +51,9 @@ async def seed(path: Path = DEFAULT, embedder: Embedder | None = None) -> SeedRe
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        return await seed_schemes(SchemeRepository(db), catalogue, embedder)
+        result = await seed_schemes(SchemeRepository(db), catalogue, embedder)
+        await ensure_searchable(db, "schemes")  # usable at once, even before the API has started
+        return result
     finally:
         await client.close()
         if own:

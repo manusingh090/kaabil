@@ -15,7 +15,9 @@ One JSON file per Atlas Vector Search index. `kaabil/repositories/search_indexes
   and `levels` in the levels the student can reach, optionally `entry.stem`. `schemes_embedding` and
   `profiles_embedding` are filled but not queried yet.
 - An index answers queries a moment after it is created, and a write reaches it a moment after it is
-  stored. Tests poll until it does (`tests/search_wait.py`) instead of sleeping.
+  stored. `search_indexes.ensure_searchable` creates the index if needed and polls until every stored
+  vector is searchable; the career and scheme seeds call it, so search works on a fresh database before
+  the API has ever started, and tests use it too (`tests/search_wait.py`) instead of sleeping.
 - Plain `mongo:8` has no search: the indexes are skipped with one log line. `docker compose up -d`
   runs `mongodb/mongodb-atlas-local`, which has search, as does Atlas.
 - Change a file and restart the server: the index is updated in place and rebuilt in the background.

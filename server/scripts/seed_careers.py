@@ -7,7 +7,8 @@ Every path is validated first (kaabil/shared/careers.py); one bad entry stops th
 database never holds half a catalogue. Each path is then embedded with BGE-M3 (`EMBEDDING_*` settings,
 the OpenRouter key by default) for Plan my path's vector search; only paths whose text changed are
 embedded again, and every vector is made before anything is written. Without an embedder the seed stops
-with a message and writes nothing. Paths missing from the file are removed. No restart needed: Plan my
+with a message and writes nothing. After writing, it creates the vector index if needed and waits until every
+entry is searchable. Paths missing from the file are removed. No restart needed: Plan my
 path reads the catalogue on every suggestion.
 """
 
@@ -22,6 +23,7 @@ from kaabil.core.config import load_settings
 from kaabil.integrations.embeddings import Embedder
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.mongo import connect, ensure_indexes
+from kaabil.repositories.search_indexes import ensure_searchable
 from kaabil.services.catalogue_service import SeedResult, seed_careers
 from kaabil.services.embedding_service import make_embedder
 from kaabil.shared.careers import Catalogue
@@ -53,7 +55,9 @@ async def seed(path: Path = DEFAULT, embedder: Embedder | None = None) -> SeedRe
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        return await seed_careers(CareerRepository(db), catalogue, embedder)
+        result = await seed_careers(CareerRepository(db), catalogue, embedder)
+        await ensure_searchable(db, "careers")  # usable at once, even before the API has started
+        return result
     finally:
         await client.close()
         if own:
