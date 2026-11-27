@@ -15,6 +15,7 @@ from kaabil.integrations.tracing import flush_traces
 from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.repositories.search_indexes import ensure_search_indexes
 from kaabil.services.chat_service import chat_runtime
+from kaabil.services.embedding_service import embedding_runtime
 from kaabil.services.whatsapp_service import whatsapp_runtime
 from kaabil.shared.common import Model
 
@@ -43,9 +44,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await ensure_indexes(app.state.db)
             await ensure_search_indexes(app.state.db)
             async with (
-                chat_runtime(app.state.db, settings) as chat,
+                embedding_runtime(settings.embeddings) as embedder,
+                chat_runtime(app.state.db, settings, embedder) as chat,
                 whatsapp_runtime(app.state.db, settings) as whatsapp,
             ):
+                app.state.embedder = embedder
                 app.state.chat = chat
                 app.state.voice = chat.voice if chat is not None else None
                 app.state.vision = chat.vision if chat is not None else None

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from kaabil.integrations.agents.career_rules import check, evaluate, situation
@@ -119,9 +121,15 @@ def test_no_studies_known_means_a_step_first() -> None:
     assert check(career("small_business").routes[0], s).status == "now"
 
 
-def test_a_degree_student_is_shown_degree_routes_first() -> None:
+def test_a_degree_student_is_shown_degree_routes_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With every path equally close in meaning (flat vector scores, and the search returning all of
+    them), the rule points decide: degree routes +2, Class 10 entry routes -1, as before vector search."""
+    from kaabil.integrations.agents import career_runtime
     from kaabil.integrations.agents.career_runtime import CareerAgent
+
+    monkeypatch.setattr(career_runtime, "SEARCH_LIMIT", len(CAREERS))
     from kaabil.shared.domain import ProfileFields
+    from tests.career_fakes import RankedSearch
 
     rahul = situation(
         Studies(course_level="ug", course_name="B.Com", year_of_study=2, district="Satara"),
@@ -130,10 +138,49 @@ def test_a_degree_student_is_shown_degree_routes_first() -> None:
     fields = ProfileFields(
         skills=["keeping shop accounts", "fixing phone screens"], goals=["a secure government job"]
     )
-    short = CareerAgent(None, list(CAREERS.values()))._shortlist(rahul, fields, set())  # type: ignore[arg-type]
+    agent = CareerAgent(None, None)  # type: ignore[arg-type]
+    catalogue = list(CAREERS.values())
+    search = RankedSearch(catalogue, flat=True)
+    short = asyncio.run(agent._shortlist(search, "s", rahul, fields, set(), catalogue))
     top = [c.id for _, c, _ in short[:6]]
     assert all(c.route(r.id) for _, c, ev in short for r in ([ev.route] if ev.route else []))
     assert sum(1 for _, c, ev in short[:6] if ev.route is not None and ev.route.from_ == "graduate") >= 4, top
     assert "ssc_gd" not in top and "railway_group_d" not in top, "Class 10 entry jobs no longer lead"
-    # Quick-earning paths stay on the shortlist.
-    assert {"mobile_repair", "accountant"} & {c.id for _, c, _ in short}
+
+
+def test_vector_score_leads_and_rule_points_only_reorder_close_paths() -> None:
+    from kaabil.integrations.agents.career_runtime import CareerAgent
+    from kaabil.shared.domain import ProfileFields
+    from tests.career_fakes import RankedSearch
+
+    rahul = situation(
+        Studies(course_level="ug", course_name="B.Com", year_of_study=2, district="Satara"),
+        {"age": 19, "can_relocate": "district"},
+    )
+    agent = CareerAgent(None, None)  # type: ignore[arg-type]
+    catalogue = list(CAREERS.values())
+    # Mobile repair (a Class 8 or 10 entry route: -1 for a degree student) is far closer in meaning
+    # than the rest, so it still leads. Bank clerk (needs a degree: +2) is a little less close than
+    # accountant (Class 12 entry), so the degree route is nudged above it.
+    scores = {"mobile_repair": 0.9, "accountant": 0.705, "bank_clerk": 0.7}
+    search = RankedSearch(catalogue, scores=scores)
+    fields = ProfileFields(skills=["fixing phone screens"])
+    short = asyncio.run(agent._shortlist(search, "s", rahul, fields, set(), catalogue))
+    ids = [c.id for _, c, _ in short]
+    assert ids[0] == "mobile_repair"
+    assert ids[1:3] == ["bank_clerk", "accountant"], "the degree route is nudged above the Class 12 one"
+
+
+def test_search_is_filtered_to_levels_the_student_can_reach() -> None:
+    from kaabil.integrations.agents.career_rules import reachable_levels
+
+    commerce_grad = situation(Studies(course_level="ug", course_name="B.Com", year_of_study=3), {})
+    levels = reachable_levels(commerce_grad)
+    assert "class_12_pcb" not in levels and "class_12_science" not in levels
+    assert {"any", "class_10", "class_12", "class_12_commerce", "graduate"} <= set(levels)
+    # A Class 9 student has not chosen a stream: every level stays open ("with a step").
+    assert len(reachable_levels(situation(Studies(course_level="school", class_level=9), {}))) == 9
+    # The filter never hides a path the rules would allow.
+    for c in CAREERS.values():
+        if evaluate(c, commerce_grad).eligible:
+            assert {r.from_ for r in c.routes} & set(levels), c.id

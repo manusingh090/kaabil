@@ -87,6 +87,7 @@ Building blocks for forms, documents, proof photos and voice notes; no endpoint 
 - Defaults: OpenRouter (`https://openrouter.ai/api/v1`, model `baai/bge-m3`), with `EMBEDDING_API_KEY` or else `OPENROUTER_API_KEY`. Set `EMBEDDING_API_URL` empty to turn embeddings off.
 - Save each vector with `embedding_model` and `embedding_hash = text_hash(text)`; `is_current(hash, model, text, model)` says whether to embed again. `FakeEmbedder` gives deterministic vectors for tests.
 - `vector/*.json` define the vector indexes for `careers`, `schemes` and `profiles` (`embedding`, 1024, cosine, plus filter fields). `repositories/search_indexes.py` creates or updates them at startup when the server has search. Geo indexes are declared like any other: `Index(name="point_geo", keys=(("point", "2dsphere"),))`.
+- Plan my path finds careers by meaning: `scripts/seed_careers.py` and `seed_schemes.py` embed every entry (only changed text again; with no embedder set up they stop and write nothing), Know me embeds the profile on save and edit (`services/profile_vectors.py`; a failure never stops the save), and `CareerRepository.search` runs `$vectorSearch` on `careers_embedding` with `active` and `levels` filters. The catalogue is read on every suggestion, so a re-seed needs no restart. Details: `LANGGRAPH.md`.
 
 ## Notifications and the worker
 
@@ -156,7 +157,7 @@ uv run --env-file .env python -m scripts.try_profile     # English console; no M
 uv run --env-file .env python -m scripts.show_traces     # recent LangSmith traces (see LANGSMITH.md)
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
-uv run --env-file .env python -m scripts.seed_careers   # the 59-path career catalogue (before starting the API)
+uv run --env-file .env python -m scripts.seed_careers   # the 59-path career catalogue with vectors (needs the embeddings key)
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
 uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is stale
 ```

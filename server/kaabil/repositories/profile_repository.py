@@ -11,12 +11,22 @@ from kaabil.models import Profile
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.shared.common import Lang, utcnow
 from kaabil.shared.domain import CardText, Fact, KaabilCard, ProfileFields, Studies, merge_study_facts
+from kaabil.shared.vectors import TextVector
 
 SHARE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, easy to read aloud
 
 
 def new_share_code() -> str:
     return "".join(secrets.choice(SHARE_ALPHABET) for _ in range(8))
+
+
+def _vector_changes(keep_hash: str | None) -> dict[str, Any]:
+    """Keep the stored vector only when it was made from the same text (`keep_hash`), else clear it."""
+    names = ("embedding", "embedding_model", "embedding_hash")
+    if keep_hash is None:
+        return dict.fromkeys(names)
+    same = {"$eq": [{"$ifNull": ["$embedding_hash", ""]}, {"$literal": keep_hash}]}
+    return {name: {"$cond": [same, f"${name}", None]} for name in names}
 
 
 class ProfileRepository:
@@ -39,7 +49,9 @@ class ProfileRepository:
         message_id: str,
         studies: Studies | None = None,
         facts: list[Fact] | None = None,
+        text_hash: str | None = None,
     ) -> Profile:
+        """`text_hash`: hash of the new fields' embedding text; a stored vector of the same text is kept."""
         previous = await self.get(student_id)
         if previous is not None and previous.last_message_id == message_id:
             return previous
@@ -70,7 +82,7 @@ class ProfileRepository:
             "verified_by": None,
             "verified_at": None,
             "teacher_note": None,
-            "embedding": None,
+            **_vector_changes(text_hash),
             "version": {"$add": [{"$ifNull": ["$version", 0]}, 1]},
             "last_message_id": {"$literal": message_id},
         }
@@ -91,8 +103,10 @@ class ProfileRepository:
         fields: ProfileFields,
         card: KaabilCard,
         facts: list[Fact] | None = None,
+        text_hash: str | None = None,
     ) -> Profile | None:
-        """Student edit: new fields (and facts, if given) and card (same share code), back to the teacher."""
+        """Student edit: new fields (and facts, if given) and card (same share code), back to the teacher.
+        `text_hash`: hash of the new fields' embedding text; a stored vector of the same text is kept."""
         changes: dict[str, Any] = {"fields": {"$literal": fields.model_dump(mode="json")}}
         if facts is not None:
             changes["facts"] = {"$literal": [f.model_dump(mode="json") for f in facts]}
@@ -112,7 +126,7 @@ class ProfileRepository:
                         "verified_by": None,
                         "verified_at": None,
                         "teacher_note": None,
-                        "embedding": None,
+                        **_vector_changes(text_hash),
                         "version": {"$add": ["$version", 1]},
                         "updated_at": utcnow(),
                     }
@@ -138,6 +152,13 @@ class ProfileRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Profile.model_validate(raw) if raw else None
+
+    async def save_embedding(self, student_id: str, version: int, vector: TextVector) -> bool:
+        """Store the profile's vector, only if the profile is still at `version` (not edited since)."""
+        result = await self._profiles.update_one(
+            {"student_id": student_id, "version": version}, {"$set": vector.fields()}
+        )
+        return result.matched_count == 1
 
     async def save_card_text(self, student_id: str, lang: Lang, text: CardText) -> None:
         """Keep the card's words in [lang] so it is translated only once (until the card changes)."""
