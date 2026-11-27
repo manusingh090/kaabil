@@ -4,6 +4,7 @@
 """
 
 from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDoc
+from kaabil.models.career_money import CareerMoneyAssumptions, CareerMoneyDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.files import StoredFile
 from kaabil.models.learning import Message, Profile, Thread
@@ -24,6 +25,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Career,
     CareerPlan,
     CareerFeedback,
+    CareerMoneyDoc,
+    CareerMoneyAssumptions,
     Scheme,
     EligibilityCheck,
     Mission,
@@ -42,6 +45,8 @@ __all__ = [
     "Alert",
     "Career",
     "CareerFeedback",
+    "CareerMoneyAssumptions",
+    "CareerMoneyDoc",
     "CareerPlan",
     "Document",
     "EligibilityCheck",
