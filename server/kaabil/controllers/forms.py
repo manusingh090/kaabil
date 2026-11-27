@@ -20,7 +20,7 @@ from kaabil.dto.forms import (
     HeardOut,
 )
 from kaabil.services.form_service import LINK_SECONDS
-from kaabil.shared.files import FILE_RULES
+from kaabil.shared.files import FILE_RULES, normalise_content_type, sniff
 from kaabil.shared.forms import DocumentType
 
 router = APIRouter(tags=["fill any form"], responses=ERRORS)
@@ -36,6 +36,15 @@ async def _read(upload: UploadFile, limit: int, what: str) -> bytes:
     if not data:
         raise ApiError(422, "empty_file", f"{what} is empty")
     return data
+
+
+def _type(upload: UploadFile, data: bytes) -> str:
+    """The declared type; a generic one (what many clients send) is replaced by what the first bytes
+    show. The file service still checks the type is allowed for this kind of file."""
+    declared = normalise_content_type(upload.content_type or "")
+    if declared in ("", "application/octet-stream"):
+        return sniff(data) or declared or "application/octet-stream"
+    return declared
 
 
 def _download(name: str, content_type: str, data: bytes, inline: bool) -> Response:
@@ -80,9 +89,7 @@ async def add_document(
     """Upload a document once (marksheet, income certificate, photo...) to attach to any form. Stored
     encrypted; only the student can read it."""
     data = await _read(file, FILE_RULES["document"].max_bytes, "A document")
-    return await forms.add_document(
-        me.id, type, title, file.filename or title, file.content_type or "application/octet-stream", data
-    )
+    return await forms.add_document(me.id, type, title, file.filename or title, _type(file, data), data)
 
 
 @router.get("/documents", response_model=list[DocumentOut], openapi_extra=roles("student"))
@@ -121,9 +128,7 @@ async def upload_form(
     """Upload a blank form. Its boxes are read and matched to the student's details (the AI sees only the
     box labels, never the student's data). 422 `form_not_fillable` for a scan, photo or flat PDF."""
     data = await _read(file, FILE_RULES["form"].max_bytes, "The form")
-    return await forms.upload(
-        me.id, file.filename or "form.pdf", file.content_type or "application/pdf", data
-    )
+    return await forms.upload(me.id, file.filename or "form.pdf", _type(file, data), data)
 
 
 @router.get("/forms", response_model=list[FormSummary], openapi_extra=roles("student"))

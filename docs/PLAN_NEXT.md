@@ -133,7 +133,7 @@ Details and the list of changes to the Career Agent: `server/LANGGRAPH.md`.
   finds mobile repair for "fixing phones" (done 2026-11-28).
 
 ### 4.1 Fill any form
-**Built for the demo, server side (2026-11-28):** English fillable PDFs only; no Hindi or Marathi (pypdf does
+**Built for the demo, server and app (2026-11-28):** English fillable PDFs only; no Hindi or Marathi (pypdf does
 no text shaping), and Aadhaar and bank numbers are stored like other details. Details: `server/README.md`.
 
 - **What:** the student uploads a blank fillable PDF form from any scheme, college or office; Kaabil returns it

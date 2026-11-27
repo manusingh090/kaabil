@@ -10,6 +10,7 @@ import '../ui.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
 import 'money_screens.dart';
+import 'form_screens.dart';
 import 'know_me_screen.dart';
 import 'mission_screens.dart';
 import 'profile_screen.dart';
@@ -205,6 +206,20 @@ class HomeScreen extends StatelessWidget {
                       ) +
                       (app.lang == 'en' ? '' : ' · Village Missions'),
                   onTap: () => _open(context, const MissionsScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('fill-form'),
+                  icon: Icons.edit_document,
+                  tint: K.blueTint,
+                  ink: K.blue,
+                  title: app.l('Fill a form', 'फ़ॉर्म भरो', 'फॉर्म भरा'),
+                  subtitle: app.l(
+                    'Scholarship or college form, filled for you',
+                    'छात्रवृत्ति या कॉलेज फ़ॉर्म, आपके लिए भरा',
+                    'शिष्यवृत्ती किंवा कॉलेज फॉर्म, तुमच्यासाठी भरलेला',
+                  ),
+                  onTap: () => _open(context, const FormsScreen()),
                 ),
                 if (profile != null) ...[
                   const SizedBox(height: 16),

@@ -417,3 +417,11 @@ def test_a_download_link_works_for_that_file_only(client: TestClient) -> None:
     assert client.get(link["url"][:-3] + "abc").status_code == 404
     client.post(f"/forms/{form['id']}/fill", headers=auth)  # a new filled file
     assert client.get(link["url"]).json()["error"]["code"] == "link_expired"
+
+
+def test_a_generic_upload_type_is_read_from_the_file(client: TestClient) -> None:
+    auth, _ = _student(client)
+    sent = ("form.pdf", scholarship_form(), "application/octet-stream")
+    assert client.post("/forms", headers=auth, files={"file": sent}).status_code == 201
+    fake = ("form.pdf", _png(), "application/octet-stream")
+    assert client.post("/forms", headers=auth, files={"file": fake}).status_code == 415
