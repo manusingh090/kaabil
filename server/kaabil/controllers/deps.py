@@ -53,7 +53,8 @@ def get_mission_service(request: Request) -> MissionService:
 
 
 def get_profile_service(request: Request) -> ProfileService:
-    return make_profile_service(request.app.state.db, getattr(request.app.state, "voice", None))
+    state = request.app.state
+    return make_profile_service(state.db, getattr(state, "voice", None), getattr(state, "embedder", None))
 
 
 def get_notification_service(request: Request) -> NotificationService:

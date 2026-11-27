@@ -46,6 +46,10 @@ class Embedder(Protocol):
         """One vector per text, in the same order."""
         ...
 
+    async def aclose(self) -> None:
+        """Release connections (at shutdown)."""
+        ...
+
 
 def normalise_text(text: str) -> str:
     """The form that is embedded and hashed: Unicode NFC, spaces collapsed."""
@@ -202,3 +206,6 @@ class FakeEmbedder:
         clean = _check_inputs(texts)
         self.calls.append(clean)
         return [self.vector(t) for t in clean]
+
+    async def aclose(self) -> None:
+        return None

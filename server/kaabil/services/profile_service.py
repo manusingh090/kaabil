@@ -4,6 +4,7 @@ from typing import get_args
 
 from kaabil.core.http import ApiError
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
+from kaabil.integrations.embeddings import Embedder
 from kaabil.models import Profile
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
@@ -13,6 +14,7 @@ from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.mission_service import MissionService, make_mission_service
+from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import VoiceService
 from kaabil.shared.common import Lang
 from kaabil.shared.domain import (
@@ -60,7 +62,8 @@ async def save_facts(
         return await profiles.merge_facts(student_id, facts)
     user = await users.get(student_id)
     card = card_from(user.name if user else "", current.fields, studies)
-    return await profiles.edit(student_id, current.fields, card, merged)
+    # The five fields stay, so the profile's vector stays too.
+    return await profiles.edit(student_id, current.fields, card, merged, profile_text_hash(current.fields))
 
 
 def to_out(profile: Profile, card: KaabilCard | None = None) -> ProfileOut:
@@ -92,8 +95,10 @@ class ProfileService:
         careers: CareerRepository | None = None,
         schemes: SchemeRepository | None = None,
         missions: MissionService | None = None,
+        vectors: ProfileVectors | None = None,
     ) -> None:
         self._profiles = profiles
+        self._vectors = vectors
         self._missions = missions
         self._careers = careers
         self._schemes = schemes
@@ -120,9 +125,13 @@ class ProfileService:
             raise not_found()
         user = await self._users.get(student_id)
         card = card_from(user.name if user else "", body.fields, Studies.from_facts(current.facts))
-        profile = await self._profiles.edit(student_id, body.fields, card)
+        profile = await self._profiles.edit(
+            student_id, body.fields, card, text_hash=profile_text_hash(body.fields)
+        )
         if profile is None:
             raise not_found()
+        if self._vectors is not None:
+            await self._vectors.refresh(profile)  # never fails the edit; Plan my path retries
         return await self._out(profile, lang)
 
     async def edit_studies(self, student_id: str, studies: Studies, lang: Lang = "en") -> ProfileOut:
@@ -133,7 +142,9 @@ class ProfileService:
         user = await self._users.get(student_id)
         card = card_from(user.name if user else "", current.fields, studies)
         facts = merge_study_facts(current.facts, studies)
-        profile = await self._profiles.edit(student_id, current.fields, card, facts)
+        profile = await self._profiles.edit(
+            student_id, current.fields, card, facts, profile_text_hash(current.fields)
+        )
         if profile is None:
             raise not_found()
         return await self._out(profile, lang)
@@ -191,13 +202,17 @@ def _valid(key: str, value: object) -> bool:
     return False
 
 
-def make_profile_service(db: Db, voice: VoiceService | None = None) -> ProfileService:
+def make_profile_service(
+    db: Db, voice: VoiceService | None = None, embedder: Embedder | None = None
+) -> ProfileService:
+    profiles = ProfileRepository(db)
     return ProfileService(
-        ProfileRepository(db),
+        profiles,
         UserRepository(db),
         ChatRepository(db),
         voice,
         CareerRepository(db),
         SchemeRepository(db),
         make_mission_service(db),
+        ProfileVectors(profiles, embedder),
     )

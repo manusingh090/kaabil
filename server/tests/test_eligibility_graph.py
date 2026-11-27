@@ -82,7 +82,7 @@ def judged(scheme_id: str, verdicts: dict[str, str], quotes: dict[str, str] | No
 
 
 def graph_for(api: FakeApi) -> Any:
-    return build_graph(api, InMemorySaver(), [], schemes=SCHEMES)
+    return build_graph(api, InMemorySaver(), schemes=SCHEMES)
 
 
 def test_find_money_needs_a_saved_profile() -> None:

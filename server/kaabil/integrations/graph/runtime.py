@@ -29,7 +29,7 @@ from kaabil.integrations.graph.decider import (
 )
 from kaabil.integrations.graph.state import GuideState, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterError
-from kaabil.shared.careers import CareerEntry
+from kaabil.shared.career_search import CareerSearch
 from kaabil.shared.schemes import SchemeEntry
 
 logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ def route(state: GuideState) -> Literal["profile", "career", "eligibility", "ale
 def build_graph(
     api: AgentApi,
     checkpointer: BaseCheckpointSaver[Any],
-    catalogue: list[CareerEntry] | None = None,
+    careers: CareerSearch | None = None,
     career_max_tokens: int = 4500,
     schemes: list[SchemeEntry] | None = None,
 ) -> ProfileGraph:
@@ -129,7 +129,7 @@ def build_graph(
     builder = StateGraph(GuideState, input_schema=TurnInput)
     builder.add_node("guide", guide)
     builder.add_node("profile", ProfileAgent(api).turn)
-    builder.add_node("career", CareerAgent(api, catalogue or [], career_max_tokens).turn)
+    builder.add_node("career", CareerAgent(api, careers, career_max_tokens).turn)
     builder.add_node("choose", clarify)
     builder.add_node("eligibility", EligibilityAgent(api, schemes or []).turn)
     builder.add_node("alert", alert)

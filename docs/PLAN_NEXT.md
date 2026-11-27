@@ -118,6 +118,10 @@ mentors, openings). Employers use WhatsApp only and never log in.
 ## 4. Feature plans
 
 ### 4.0 Vector search for careers
+**Built (2026-11-27).** Seeds embed careers and schemes; Know me embeds the profile on save and edit; Plan my
+path searches with `$vectorSearch` (filters `active` and reachable `levels`) and reads the catalogue every turn.
+Details and the list of Career Agent changes for Nikunj: `server/LANGGRAPH.md`.
+
 - **What:** careers matched by meaning, so "I like fixing phones" finds "electronics repair". Fixes ranking today
   (exact word match on tags, catalogue loaded once at startup).
 - **How:** seed scripts embed each career and scheme; Know me embeds the profile on save or edit. Plan my path
