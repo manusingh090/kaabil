@@ -11,7 +11,7 @@ from bson import ObjectId
 from pymongo import AsyncMongoClient, IndexModel
 from pymongo.asynchronous.database import AsyncDatabase
 
-from kaabil.models import ALL_DOCUMENTS, Document
+from kaabil.models import ALL_DOCUMENTS, Document, Index
 
 Db = AsyncDatabase[dict[str, Any]]
 
@@ -21,26 +21,27 @@ def connect(url: str) -> AsyncMongoClient[dict[str, Any]]:
     return AsyncMongoClient(url, tz_aware=True, serverSelectionTimeoutMS=5000)
 
 
-async def ensure_indexes(db: Db) -> None:
-    """Create every collection's indexes (safe to run at every start)."""
-    for doc in ALL_DOCUMENTS:
-        if not doc.indexes:
-            continue
-        models = [
-            IndexModel(
-                list(index.keys),
-                name=index.name,
-                unique=index.unique,
-                **(
-                    {"expireAfterSeconds": index.expire_after_seconds}
-                    if index.expire_after_seconds is not None
-                    else {}
-                ),
-                **({"partialFilterExpression": index.partial_filter} if index.partial_filter else {}),
-            )
-            for index in doc.indexes
-        ]
-        await db[doc.collection].create_indexes(models)
+def index_model(index: Index) -> IndexModel:
+    """The pymongo form of a declared index. Geo indexes use `("place", "2dsphere")` as a key."""
+    return IndexModel(
+        list(index.keys),
+        name=index.name,
+        unique=index.unique,
+        **(
+            {"expireAfterSeconds": index.expire_after_seconds}
+            if index.expire_after_seconds is not None
+            else {}
+        ),
+        **({"partialFilterExpression": index.partial_filter} if index.partial_filter else {}),
+    )
+
+
+async def ensure_indexes(db: Db, documents: tuple[type[Document], ...] = ALL_DOCUMENTS) -> None:
+    """Create every collection's indexes (safe to run at every start). Search indexes are separate:
+    see `search_indexes.ensure_search_indexes`."""
+    for doc in documents:
+        if doc.indexes:
+            await db[doc.collection].create_indexes([index_model(index) for index in doc.indexes])
 
 
 def new_id() -> str:

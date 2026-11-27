@@ -1,0 +1,103 @@
+"""Atlas Vector Search indexes, defined as JSON in `server/vector/`.
+
+`ensure_search_indexes` creates each index, or updates it when its fields changed. Plain MongoDB
+(`mongo:8`) has no search, so there it logs once and skips; `mongodb/mongodb-atlas-local` and Atlas
+build the index in the background.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from pymongo.errors import OperationFailure
+from pymongo.operations import SearchIndexModel
+
+from kaabil.models import EMBEDDING_DIM
+from kaabil.repositories.mongo import Db
+
+log = logging.getLogger(__name__)
+
+VECTOR_DIR = Path(__file__).resolve().parents[2] / "vector"
+
+NAMESPACE_NOT_FOUND = 26
+
+SearchIndexResult = Literal["created", "updated", "unchanged", "skipped"]
+
+
+@dataclass(frozen=True)
+class SearchIndexSpec:
+    collection: str
+    name: str
+    type: Literal["vectorSearch", "search"]
+    definition: dict[str, Any]
+
+    def model(self) -> SearchIndexModel:
+        return SearchIndexModel(definition=self.definition, name=self.name, type=self.type)
+
+
+def load_specs(folder: Path = VECTOR_DIR) -> list[SearchIndexSpec]:
+    """Every index definition in `folder`, checked so a typo fails at startup, not at query time."""
+    specs = []
+    for path in sorted(folder.glob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if set(raw) != {"collection", "name", "type", "definition"}:
+            raise ValueError(f"{path.name}: needs exactly collection, name, type and definition")
+        if raw["type"] not in {"vectorSearch", "search"}:
+            raise ValueError(f"{path.name}: type must be vectorSearch or search")
+        for field in raw["definition"].get("fields", []):
+            if field.get("type") == "vector" and field.get("numDimensions") != EMBEDDING_DIM:
+                raise ValueError(f"{path.name}: vector {field.get('path')} must have {EMBEDDING_DIM} dims")
+        specs.append(SearchIndexSpec(raw["collection"], raw["name"], raw["type"], raw["definition"]))
+    names = [(s.collection, s.name) for s in specs]
+    if len(names) != len(set(names)):
+        raise ValueError("two search index files use the same collection and name")
+    return specs
+
+
+def _fields(definition: dict[str, Any] | None) -> list[str]:
+    """A stable form of the fields, for comparing ours with what the server reports."""
+    fields = (definition or {}).get("fields", [])
+    return sorted(json.dumps(f, sort_keys=True) for f in fields)
+
+
+async def search_supported(db: Db) -> bool:
+    """Whether this server can hold search indexes (Atlas or atlas-local; not plain mongod)."""
+    try:
+        await (await db["_search_probe"].list_search_indexes()).to_list()
+    except OperationFailure as ex:
+        # Some search servers answer "namespace not found" for a missing collection: search works.
+        return ex.code == NAMESPACE_NOT_FOUND
+    return True
+
+
+async def ensure_search_indexes(
+    db: Db, specs: list[SearchIndexSpec] | None = None
+) -> dict[str, SearchIndexResult]:
+    """Create or update every search index. Safe to run at every start; never waits for a build."""
+    specs = load_specs() if specs is None else specs
+    if not await search_supported(db):
+        log.info("MongoDB has no search support; skipping %d vector index(es)", len(specs))
+        return {f"{s.collection}.{s.name}": "skipped" for s in specs}
+    existing_collections = set(await db.list_collection_names())
+    results: dict[str, SearchIndexResult] = {}
+    for spec in specs:
+        if spec.collection not in existing_collections:
+            await db.create_collection(spec.collection)
+            existing_collections.add(spec.collection)
+        coll = db[spec.collection]
+        found = await (await coll.list_search_indexes(spec.name)).to_list()
+        key = f"{spec.collection}.{spec.name}"
+        if not found:
+            await coll.create_search_index(spec.model())
+            results[key] = "created"
+        elif _fields(found[0].get("latestDefinition")) != _fields(spec.definition):
+            await coll.update_search_index(spec.name, spec.definition)
+            results[key] = "updated"
+        else:
+            results[key] = "unchanged"
+        log.info("search index %s: %s", key, results[key])
+    return results

@@ -61,7 +61,7 @@ class Settings:
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
     chat_timeout_s: float = 120.0
     env: str = "dev"  # dev | test | prod
-    mongo_url: str = "mongodb://localhost:27017"
+    mongo_url: str = "mongodb://localhost:27017/?directConnection=true"
     mongo_db: str = "kaabil"
     jwt_secret: str = field(default=DEV_JWT_SECRET, repr=False)
     token_hours: int = 72

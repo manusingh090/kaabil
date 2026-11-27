@@ -23,12 +23,19 @@ jobs:
   server:
     runs-on: ubuntu-latest
     services:
+      # MongoDB with Atlas Search, so vector index tests run (plain mongo:8 has no search).
       mongo:
-        image: mongo:8
+        image: mongodb/mongodb-atlas-local:8.0.38
         ports:
           - 27017:27017
+        options: >-
+          --health-cmd "/usr/local/bin/runner healthcheck"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 40
+          --health-start-period 20s
     env:
-      MONGO_URL: mongodb://localhost:27017
+      MONGO_URL: mongodb://localhost:27017/?directConnection=true
     defaults:
       run:
         working-directory: server
