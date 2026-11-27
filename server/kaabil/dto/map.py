@@ -9,7 +9,7 @@ from pydantic import Field
 
 from kaabil.shared.common import Model, Slug
 
-ItemKind = Literal["institute", "mentor", "opening"]
+ItemKind = Literal["institute", "mentor", "opening", "mission"]
 CentreSource = Literal["location", "district", "default"]
 
 
@@ -29,7 +29,9 @@ class MapItem(Model):
 
     id: str
     kind: ItemKind
-    sub_kind: str = Field(description="iti / polytechnic / college; job / internship / task; mentor")
+    sub_kind: str = Field(
+        description="iti / polytechnic / college; job / internship / task; mentor; a mission id"
+    )
     lat: float
     lon: float
     title: str
@@ -37,6 +39,9 @@ class MapItem(Model):
     distance_km: float
     fits: bool = Field(description="Leads to (or helps with) a path in the student's plan")
     approximate: bool = Field(False, description="Placed at an approximate spot (e.g. the district centre)")
+    radius_m: int | None = Field(
+        None, description="Gaon Missions: the proof photo should be taken this close"
+    )
 
 
 class JobCounts(Model):
@@ -49,7 +54,7 @@ class JobCounts(Model):
     jobs: int = 0
     internships: int = 0
     tasks: int = 0
-    missions: int = Field(0, description="Village Missions open to students (they are not tied to a place)")
+    missions: int = Field(0, description="Gaon (Village) Mission sites within the radius")
     note: str = "Counts from Kaabil's own data; government and apprenticeship listings are being added."
 
 

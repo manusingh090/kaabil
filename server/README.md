@@ -149,13 +149,19 @@ PLAN_NEXT 4.3 and 4.9. One light request feeds the app's **Near me** section; de
   3. Otherwise a default.
 
   The app shows the district straight away and moves to the exact spot when the location arrives.
+- **Gaon Missions.**
+  - `mission_sites` ties a Village Mission to a real village: a GPS `point` and a `radius_m`, the distance within which its proof photo should be taken.
+  - `/map` returns them as `kind=mission` pins (title in the student's language, village, pay, skill, `radius_m`). `counts.missions` is the number of sites within the radius.
+  - 16 demo sites in Satara, Pune and Nashik villages, approximate until a person sets the exact spot.
+  - The Proof Checker does not use them yet. A later step can compare a photo's EXIF GPS (already read by `integrations/agents/proof.py`) with the site of the mission the student took.
 - **Place details.** `GET /places/{id}` gives an institute's courses and the paths it leads to, with the student's net cost and payback from the cost data (4.8) where it exists, plus where the details come from and a directions link.
 - **Job counts.** `GET /jobs/counts` and `counts` in `/map`: jobs, internships and tasks from organisations' openings, mentors, institutes, open Village Missions. These come from Kaabil's own data only; government and apprenticeship portal counts wait until their terms are checked (PLAN_NEXT §9).
 - **Plan my path link.** `GET /careers/me` adds `nearby` for each card: institutes near the student that lead to the path, the nearest one and its distance, and mentors and openings for it. Worked out by code from the same queries; the Career Agent and its graph are unchanged.
 - **Data.**
   - `scripts/data/places.json`: 16 real institutes in Satara, Pune and Nashik. Locations are approximate and courses are the usual ones for the kind; each says which official listing to confirm it on (DGT/NCVT, AICTE, AISHE).
   - `scripts/data/districts.json`
-  - Load both with `python -m scripts.seed_places`.
+  - `scripts/data/mission_sites.json`
+  - Load all three with `python -m scripts.seed_places`.
 
 ## Mentors and cohorts
 

@@ -43,6 +43,7 @@ class MapItemData {
     required this.distanceKm,
     required this.fits,
     required this.approximate,
+    this.radiusM,
   });
 
   factory MapItemData.fromJson(Json j) => MapItemData(
@@ -56,6 +57,7 @@ class MapItemData {
         distanceKm: _d(j['distance_km']),
         fits: (j['fits'] as bool?) ?? false,
         approximate: (j['approximate'] as bool?) ?? false,
+        radiusM: j['radius_m'] as int?,
       );
 
   final String id;
@@ -71,6 +73,9 @@ class MapItemData {
   final bool fits;
   final bool approximate;
 
+  /// Gaon Missions: the proof photo should be taken within this many metres of the pin.
+  final int? radiusM;
+
   Json toJson() => {
         'id': id,
         'kind': kind,
@@ -82,6 +87,7 @@ class MapItemData {
         'distance_km': distanceKm,
         'fits': fits,
         'approximate': approximate,
+        if (radiusM != null) 'radius_m': radiusM,
       };
 }
 

@@ -12865,7 +12865,7 @@
           "missions": {
             "type": "integer",
             "title": "Missions",
-            "description": "Village Missions open to students (they are not tied to a place)",
+            "description": "Gaon (Village) Mission sites within the radius",
             "default": 0
           },
           "note": {
@@ -13109,14 +13109,15 @@
             "enum": [
               "institute",
               "mentor",
-              "opening"
+              "opening",
+              "mission"
             ],
             "title": "Kind"
           },
           "sub_kind": {
             "type": "string",
             "title": "Sub Kind",
-            "description": "iti / polytechnic / college; job / internship / task; mentor"
+            "description": "iti / polytechnic / college; job / internship / task; mentor; a mission id"
           },
           "lat": {
             "type": "number",
@@ -13149,6 +13150,18 @@
             "title": "Approximate",
             "description": "Placed at an approximate spot (e.g. the district centre)",
             "default": false
+          },
+          "radius_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius M",
+            "description": "Gaon Missions: the proof photo should be taken this close"
           }
         },
         "additionalProperties": false,

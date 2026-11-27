@@ -213,6 +213,8 @@ App: a Near me section on Home (`flutter_map`, district first, then the device's
 - **App:** Mentors list and profile; chat; mentor home (chats, students, endorse, refer).
 
 ### 4.5 Proof Checker: what is left
+Groundwork (2026-11-28): `mission_sites` gives each mission a village, a GPS point and a radius (shown on the map as Gaon Missions). A location check can compare the photo's EXIF GPS with the site.
+
 - **Built (PR #33):** EXIF GPS and time, reused photo by perceptual hash (dHash), a vision model on the task, faces
   visible, signs of AI-made photos; advice only, the teacher decides.
 - **Left:**

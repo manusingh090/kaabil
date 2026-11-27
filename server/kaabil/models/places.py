@@ -54,3 +54,33 @@ class District(Document):
     point: GeoPoint
     names: list[str] = Field(default_factory=list, description="Lower-case name and aliases, for lookup")
     source: str = Field("", max_length=300)
+
+
+class MissionSite(Document):
+    """Where a Village Mission can be done: a village, a GPS point and a radius in metres.
+
+    The map shows these as Gaon Missions. They are also what a Proof Checker needs to judge location:
+    a proof photo for this mission should carry GPS within `radius_m` of `point` (not checked yet; see
+    server/README.md, Near me)."""
+
+    collection: ClassVar[str] = "mission_sites"
+    indexes: ClassVar[tuple[Index, ...]] = (
+        Index(name="point", keys=(("point", "2dsphere"),)),
+        Index(name="mission", keys=(("mission_id", 1),)),
+    )
+
+    id: Slug = Field(alias="_id")
+    mission_id: Slug
+    village: str = Field(max_length=80)
+    taluka: str | None = Field(None, max_length=60)
+    district: str = Field(max_length=60)
+    state: str = Field(max_length=60)
+    point: GeoPoint
+    radius_m: int = Field(
+        500, ge=50, le=5000, description="A proof photo should be taken within this distance"
+    )
+    approximate: bool = Field(
+        True, description="Village centre from public maps until a person sets the spot"
+    )
+    active: bool = True
+    checked_at: date | None = None
