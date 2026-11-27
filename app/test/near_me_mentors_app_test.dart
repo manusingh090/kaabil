@@ -59,8 +59,15 @@ Map<String, dynamic> _map(String source) => {
     _item('gce_karad', 'institute', 17.28, 74.17, km: 45),
     _item(_mentor, 'mentor', 17.68, 74.02, fits: true),
     _item('gvt_electrician_apprentice', 'opening', 17.68, 74.02, fits: true),
+    {
+      ..._item('limb_water_tank', 'mission', 17.733, 73.962, fits: true, km: 7.9),
+      'sub_kind': 'water_tank_check',
+      'title': 'Check the village water tank',
+      'subtitle': 'Limb · ₹70 · Field survey',
+      'radius_m': 800,
+    },
   ],
-  'counts': {'institutes': 2, 'institutes_fit': 1, 'mentors': 1, 'jobs': 0, 'internships': 1, 'tasks': 0, 'missions': 8},
+  'counts': {'institutes': 2, 'institutes_fit': 1, 'mentors': 1, 'jobs': 0, 'internships': 1, 'tasks': 0, 'missions': 1},
   'careers': ['Electrician (ITI)'],
 };
 
@@ -269,6 +276,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('row-gce_karad')), findsNothing);
     expect(find.byKey(const Key('row-govt_iti_satara')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('fits-only')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('filter-missions')), findsOneWidget);
+    expect(find.textContaining('Gaon Missions  1'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('row-limb_water_tank')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-limb_water_tank')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('proof-radius')), findsOneWidget);
+    expect(find.textContaining('within 800 m'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('filter-missions')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('row-limb_water_tank')), findsNothing, reason: 'the Gaon Missions filter hides them');
 
     await tester.tap(find.byKey(const Key('row-govt_iti_satara')));
     await tester.pumpAndSettle();

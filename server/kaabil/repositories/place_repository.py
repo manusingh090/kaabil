@@ -6,7 +6,7 @@ from typing import Any
 
 from pymongo import ReplaceOne
 
-from kaabil.models import District, Institute
+from kaabil.models import District, Institute, MissionSite
 from kaabil.repositories.mongo import Db
 from kaabil.shared.geo import GeoPoint
 
@@ -19,6 +19,7 @@ class PlaceRepository:
     def __init__(self, db: Db) -> None:
         self._places = db[Institute.collection]
         self._districts = db[District.collection]
+        self._sites = db[MissionSite.collection]
 
     async def replace_institutes(self, institutes: list[Institute]) -> int:
         docs = [i.model_dump(by_alias=True, mode="json") for i in institutes]
@@ -32,6 +33,40 @@ class PlaceRepository:
         if docs:
             await self._districts.bulk_write([ReplaceOne({"_id": d["_id"]}, d, upsert=True) for d in docs])
         return await self._districts.count_documents({})
+
+    async def replace_mission_sites(self, sites: list[MissionSite]) -> int:
+        docs = [s.model_dump(by_alias=True, mode="json") for s in sites]
+        if docs:
+            await self._sites.bulk_write([ReplaceOne({"_id": d["_id"]}, d, upsert=True) for d in docs])
+        await self._sites.delete_many({"_id": {"$nin": [s.id for s in sites]}})
+        return await self._sites.count_documents({})
+
+    async def mission_sites_near(
+        self, point: GeoPoint, radius_km: float, limit: int = 60
+    ) -> list[tuple[MissionSite, float]]:
+        """Active mission sites within the radius, nearest first, with the distance in km."""
+        pipeline: list[dict[str, Any]] = [
+            {
+                "$geoNear": {
+                    "near": point.model_dump(),
+                    "distanceField": "_km",
+                    "distanceMultiplier": 0.001,
+                    "maxDistance": radius_km * 1000,
+                    "query": {"active": True},
+                    "spherical": True,
+                }
+            },
+            {"$limit": limit},
+        ]
+        out = []
+        async for raw in await self._sites.aggregate(pipeline):
+            km = float(raw.pop("_km"))
+            out.append((MissionSite.model_validate(raw), km))
+        return out
+
+    async def mission_site(self, site_id: str) -> MissionSite | None:
+        raw = await self._sites.find_one({"_id": site_id})
+        return MissionSite.model_validate(raw) if raw else None
 
     async def institute(self, place_id: str) -> Institute | None:
         raw = await self._places.find_one({"_id": place_id})

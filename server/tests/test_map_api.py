@@ -12,13 +12,14 @@ from pymongo import MongoClient
 
 from kaabil.core.config import Settings
 from kaabil.main import create_app
-from kaabil.models import CareerPlan
+from kaabil.models import CareerPlan, Mission
 from kaabil.repositories.mongo import connect, ensure_indexes, new_id, to_mongo
 from kaabil.repositories.place_repository import PlaceRepository
 from kaabil.services.mentor_seed import seed_mentor_network
 from kaabil.shared.domain import CareerCard, CareerRouteCard, Fact
 from scripts.seed_mentors import read_network
-from scripts.seed_places import read_districts, read_places
+from scripts.seed_missions import read_missions
+from scripts.seed_places import read_districts, read_mission_sites, read_places
 from tests.agent_fakes import FakeApi
 from tests.conftest import MONGO_URL
 from tests.test_chat_api import bearer
@@ -39,6 +40,16 @@ def client(settings: Settings, api: FakeApi) -> Iterator[TestClient]:
             repo = PlaceRepository(db)
             await repo.replace_institutes(read_places())
             await repo.replace_districts(read_districts())
+            await repo.replace_mission_sites(read_mission_sites())
+            catalogue = read_missions()
+            for entry in catalogue.missions:
+                await db["missions"].insert_one(
+                    to_mongo(
+                        Mission.model_validate(
+                            {"_id": entry.id, "entry": entry, "catalogue_version": catalogue.version}
+                        )
+                    )
+                )
             await seed_mentor_network(db, read_network(), settings.phone_salt)
         finally:
             await mongo.close()
@@ -178,6 +189,7 @@ def test_map_is_light_and_fast_and_uses_the_geo_index(client: TestClient, settin
         "distance_km",
         "fits",
         "approximate",
+        "radius_m",
     }
     with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
         indexes = mongo[settings.mongo_db]["places"].index_information()
@@ -200,3 +212,17 @@ def test_plan_cards_get_near_you_facts_from_code(client: TestClient, settings: S
     assert nearby["iti_electrician"]["openings"] >= 1
     assert nearby["nurse"]["nearest_institute"] == "Krishna Institute of Nursing Sciences, Karad"
     assert nearby["lawyer"]["institutes"] == 0 and nearby["lawyer"]["nearest_institute"] is None
+
+
+def test_gaon_missions_show_where_they_can_be_done(client: TestClient) -> None:
+    tok = token(client)
+    out = get(client, tok, "/map", lat=17.68, lon=74.02, radius_km=20, lang="hi")
+    missions = [i for i in out["items"] if i["kind"] == "mission"]
+    assert missions and out["counts"]["missions"] == len(missions)
+    nearest = min(missions, key=lambda m: m["distance_km"])
+    assert nearest["fits"] and nearest["radius_m"] >= 50 and "₹70" in nearest["subtitle"]
+    assert {m["sub_kind"] for m in missions} <= {e.id for e in read_missions().missions}
+    assert any("पानी" in m["title"] or "टंकी" in m["title"] for m in missions)  # titles in the asked language
+    far = get(client, tok, "/map", lat=20.09, lon=73.93, radius_km=20)
+    assert {m["id"] for m in far["items"] if m["kind"] == "mission"} >= {"ozar_handpumps"}
+    assert not {m["id"] for m in far["items"] if m["kind"] == "mission"} & {m["id"] for m in missions}

@@ -102,8 +102,37 @@ class MapService:
             return mentor.career_ids if mentor else []
         return []
 
-    async def _missions(self) -> int:
-        return await self._missions_repo.count_active() if self._missions_repo else 0
+    async def _mission_items(self, point: GeoPoint, radius_km: float, lang: Lang) -> list[MapItem]:
+        """Gaon Missions near the centre: each site is a village where a mission can be done. Open to
+        every student, so they always count as fitting."""
+        sites = await self._places.mission_sites_near(point, radius_km)
+        missions = (
+            await self._missions_repo.by_ids(list({s.mission_id for s, _ in sites}))
+            if sites and self._missions_repo
+            else {}
+        )
+        items = []
+        for site, km in sites:
+            mission = missions.get(site.mission_id)
+            if mission is None or not mission.active:
+                continue
+            entry = mission.entry
+            items.append(
+                MapItem(
+                    id=site.id,
+                    kind="mission",
+                    sub_kind=mission.id,
+                    lat=site.point.lat,
+                    lon=site.point.lon,
+                    title=entry.title.get(lang),
+                    subtitle=f"{site.village} · ₹{entry.pay.student} · {entry.skill.get(lang)}",
+                    distance_km=round(km, 1),
+                    fits=True,
+                    approximate=site.approximate,
+                    radius_m=site.radius_m,
+                )
+            )
+        return items
 
     async def near_me(
         self,
@@ -117,7 +146,7 @@ class MapService:
         wanted = set(await self._wanted(me, career))
         titles = await self._careers.titles(sorted(wanted), lang)
         items: list[MapItem] = []
-        counts = JobCounts(missions=await self._missions())
+        counts = JobCounts()
 
         institutes = []
         for raw, km in await self._places.institutes_near(point, radius_km, INSTITUTE_LIMIT):
@@ -201,7 +230,9 @@ class MapService:
                 counts.tasks += 1
         openings.sort(key=lambda o: (not o.fits, o.distance_km))
 
-        items = institutes + mentors + openings
+        missions = await self._mission_items(point, radius_km, lang)
+        counts.missions = len(missions)
+        items = institutes + mentors + openings + missions
         return MapOut(
             centre=centre,
             radius_km=radius_km,

@@ -69,7 +69,7 @@ uv run --env-file .env python -m scripts.seed_careers   # load the career catalo
 uv run --env-file .env python -m scripts.seed_schemes   # load the scholarship catalogue with vectors, before starting the API
 uv run --env-file .env python -m scripts.seed_missions  # load the Village Missions catalogue
 uv run --env-file .env python -m scripts.seed_mentors   # demo mentor network: organisations, mentors, cohorts, openings
-uv run --env-file .env python -m scripts.seed_places    # map: institutes and district centres
+uv run --env-file .env python -m scripts.seed_places    # map: institutes, district centres, Village Mission sites
 uv run --env-file .env python -m scripts.seed_career_money   # load cost, salary and payback data (after seed_careers)
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
@@ -115,6 +115,12 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Gaon Missions on the map (Nikunj).
+  - New collection `mission_sites` (`models/places.py`, 2dsphere `point`): ties a Village Mission to a village with a GPS point and `radius_m`, the area its proof photo should come from. It is what a location-aware Proof Checker will need; that check is not built yet.
+  - Seeded by `scripts/seed_places.py` from `scripts/data/mission_sites.json` (16 demo village sites).
+  - `GET /map` returns them as `kind=mission` pins with `radius_m`; `counts.missions` now counts nearby sites.
+  - App: a fourth Near me filter, Gaon Missions. Tapping a mission draws its proof area on the map and says how close the photo must be; Details opens Village Missions.
+  - `MissionRepository.count_active` removed (no longer used).
 - 2026-11-28: Near me and Mentors in the app (Nikunj). Home gets two tiles:
   - **Near me** (`profile/screens/near_me_screens.dart`): an OpenStreetMap map with `flutter_map`; four big filters with counts; pins and a list; a tap card with Directions, Details and read-aloud; an institute page with net cost per path. It opens at once from the last saved map (prefetched when Home opens) and the student's district; after the student says yes it moves to the device's position (`geolocator`: GPS on phones, the browser's location on localhost or https, Windows location).
   - **Mentors** (`profile/screens/mentor_screens.dart`): cohorts with Kaabil's reasons; join; members with numbers and Call (`tel:`); group and one-to-one chat with voice notes, polled every 4 s; "show original".

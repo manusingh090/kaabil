@@ -13,12 +13,18 @@ import '../location.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'mentor_screens.dart';
+import 'mission_screens.dart';
 
 /// Pin filters, as big buttons a first-time phone user can read.
-enum NearFilter { institutes, mentors, work }
+enum NearFilter { institutes, mentors, work, missions }
 
-const _kindColour = {'institute': K.blue, 'mentor': K.green, 'opening': K.saffron};
-const _kindIcon = {'institute': Icons.school, 'mentor': Icons.person, 'opening': Icons.work};
+const _kindColour = {'institute': K.blue, 'mentor': K.green, 'opening': K.saffron, 'mission': K.peachInk};
+const _kindIcon = {
+  'institute': Icons.school,
+  'mentor': Icons.person,
+  'opening': Icons.work,
+  'mission': Icons.handyman,
+};
 
 /// Near me: institutes that fit the student's paths, mentors and work around them, on a map with a
 /// plain list below it.
@@ -136,6 +142,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
       final filter = switch (i.kind) {
         'institute' => NearFilter.institutes,
         'mentor' => NearFilter.mentors,
+        'mission' => NearFilter.missions,
         _ => NearFilter.work,
       };
       return _filters.contains(filter) && (!_fitsOnly || i.fits);
@@ -205,6 +212,15 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     count: counts?.work,
                     on: _filters.contains(NearFilter.work),
                     onTap: () => setState(() => _toggle(NearFilter.work)),
+                  ),
+                  _FilterButton(
+                    key: const Key('filter-missions'),
+                    icon: Icons.handyman,
+                    colour: K.peachInk,
+                    label: app.l('Gaon Missions', 'गाँव के काम', 'गावातील कामे'),
+                    count: counts?.missions,
+                    on: _filters.contains(NearFilter.missions),
+                    onTap: () => setState(() => _toggle(NearFilter.missions)),
                   ),
                   FilterChip(
                     key: const Key('fits-only'),
@@ -294,6 +310,20 @@ class _NearMeScreenState extends State<NearMeScreen> {
                                       border: Border.all(color: K.surface, width: 4),
                                     ),
                                   ),
+                                ),
+                              ],
+                            ),
+                          if (_selected?.radiusM != null)
+                            CircleLayer(
+                              circles: [
+                                CircleMarker(
+                                  key: const Key('proof-area'),
+                                  point: LatLng(_selected!.lat, _selected!.lon),
+                                  radius: _selected!.radiusM!.toDouble(),
+                                  useRadiusInMeter: true,
+                                  color: const Color(0x337A4106),
+                                  borderColor: K.peachInk,
+                                  borderStrokeWidth: 2,
                                 ),
                               ],
                             ),
@@ -513,6 +543,7 @@ class _PinCard extends StatelessWidget {
     final screen = switch (item.kind) {
       'institute' => PlaceScreen(placeId: item.id),
       'mentor' => MentorScreen(mentorId: item.id),
+      'mission' => const MissionsScreen(),
       _ => null,
     };
     if (screen != null) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -524,6 +555,7 @@ class _PinCard extends StatelessWidget {
     final what = switch (item.kind) {
       'institute' => app.l('Place to study', 'पढ़ने की जगह', 'शिकण्याचे ठिकाण'),
       'mentor' => app.l('Mentor', 'मेंटर', 'मार्गदर्शक'),
+      'mission' => app.l('Gaon Mission', 'गाँव का काम', 'गावातील काम'),
       _ => app.l('Work', 'काम', 'काम'),
     };
     final spoken = '${item.title}. ${item.subtitle}. ${_about(app, item.distanceKm)}.';
@@ -551,6 +583,16 @@ class _PinCard extends StatelessWidget {
             ),
             Text('$what · ${_about(app, item.distanceKm)}${item.approximate ? ' · ${app.l('area', 'इलाका', 'भाग')}' : ''}', style: K.small),
             if (item.subtitle.isNotEmpty) Text(item.subtitle, style: K.body),
+            if (item.radiusM != null)
+              Text(
+                app.l(
+                  'Take the proof photo within ${item.radiusM} m of this spot.',
+                  'सबूत की फ़ोटो इस जगह के ${item.radiusM} मीटर के अंदर लें।',
+                  'पुराव्याचा फोटो या जागेच्या ${item.radiusM} मीटरच्या आत घ्या.',
+                ),
+                key: const Key('proof-radius'),
+                style: K.small,
+              ),
             const SizedBox(height: 10),
             Row(
               children: [
