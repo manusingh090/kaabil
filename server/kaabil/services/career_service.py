@@ -8,14 +8,18 @@ from kaabil.integrations.agents.career_rules import check, situation
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
+from kaabil.services.career_cost_service import CareerCostService, make_career_cost_service
 from kaabil.shared.common import Lang
 from kaabil.shared.domain import Studies
 
 
 class CareerService:
-    def __init__(self, careers: CareerRepository, profiles: ProfileRepository) -> None:
+    def __init__(
+        self, careers: CareerRepository, profiles: ProfileRepository, costs: CareerCostService | None = None
+    ) -> None:
         self._careers = careers
         self._profiles = profiles
+        self._costs = costs
 
     async def plan(self, student_id: str) -> CareerPlanOut:
         plan = await self._careers.plan(student_id)
@@ -28,6 +32,7 @@ class CareerService:
             ruled_out=plan.ruled_out,
             excluded=await self._careers.excluded(student_id),
             updated_at=plan.updated_at,
+            costs=await self._costs.summaries(student_id, plan.cards) if self._costs else [],
         )
 
     async def path(self, student_id: str, career_id: str, lang: Lang = "en") -> CareerPathOut:
@@ -88,4 +93,4 @@ class CareerService:
 
 
 def make_career_service(db: Db) -> CareerService:
-    return CareerService(CareerRepository(db), ProfileRepository(db))
+    return CareerService(CareerRepository(db), ProfileRepository(db), make_career_cost_service(db))

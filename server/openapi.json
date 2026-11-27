@@ -1864,6 +1864,159 @@
         ]
       }
     },
+    "/careers/{career_id}/cost": {
+      "get": {
+        "tags": [
+          "careers"
+        ],
+        "summary": "Career Cost",
+        "description": "Cost, scholarships, stipend, net cost, salary and payback month for each route of a path.\n\nScholarships come from this student's latest Find money check: eligible schemes for the route's\ncourse level are subtracted at their lowest amount; \"not sure\" ones are listed apart. Every figure\nhas its source and says official or estimate. A path with no cost data yet answers\n`available: false` (not an error).",
+        "operationId": "career_cost_careers__career_id__cost_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "career_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+              "title": "Career Id"
+            }
+          },
+          {
+            "name": "route_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One route; all when left out",
+              "title": "Route Id"
+            },
+            "description": "One route; all when left out"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi",
+                "mr",
+                "en"
+              ],
+              "type": "string",
+              "description": "Language of the title",
+              "default": "en",
+              "title": "Lang"
+            },
+            "description": "Language of the title"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerCostOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
     "/careers/me/feedback": {
       "post": {
         "tags": [
@@ -4865,6 +5018,94 @@
         "title": "CareerCardOut",
         "description": "One suggested path (stage career_results). `GET /careers/{career_id}` has the full path."
       },
+      "CareerCostOut": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when this path has no cost data yet (then `routes` is empty)"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Plain English, e.g. why there is no data yet"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteCostOut"
+            },
+            "type": "array",
+            "title": "Routes"
+          },
+          "salary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Salary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Monthly pay, start and after 3 to 5 years"
+          },
+          "eligibility_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Checked At",
+            "description": "When the Find money check used for scholarships was made; None if never"
+          },
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/MoneySource"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "Sources of the shared figures: fares, hostel, study days"
+          },
+          "horizon_months": {
+            "type": "integer",
+            "title": "Horizon Months",
+            "description": "Payback is looked for within this",
+            "default": 120
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "title",
+          "available",
+          "routes"
+        ],
+        "title": "CareerCostOut"
+      },
       "CareerFeedbackIn": {
         "properties": {
           "career_id": {
@@ -5133,6 +5374,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostSummary"
+            },
+            "type": "array",
+            "title": "Costs",
+            "description": "Net cost and payback for each card's route that has cost data (GET /careers/{id}/cost)"
           }
         },
         "additionalProperties": false,
@@ -5594,6 +5843,119 @@
           "kind"
         ],
         "title": "ConsentIn"
+      },
+      "CostPart": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Low",
+            "description": "Whole rupees"
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High",
+            "description": "Whole rupees"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MoneySource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "CostPart",
+        "description": "One part of the cost (or money coming in), as a range with every source used."
+      },
+      "CostSummary": {
+        "properties": {
+          "career_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Career Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "route_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Route Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "net_low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Net Low"
+          },
+          "net_high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Net High"
+          },
+          "payback_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Month",
+            "description": "At typical starting pay; None when not within 10 years or no salary data"
+          },
+          "payback_month_low_pay": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Month Low Pay"
+          },
+          "has_salary": {
+            "type": "boolean",
+            "title": "Has Salary"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "career_id",
+          "route_id",
+          "net_low",
+          "net_high",
+          "has_salary"
+        ],
+        "title": "CostSummary",
+        "description": "Net cost and payback for the route shown on a plan card."
       },
       "CriterionResult": {
         "properties": {
@@ -6656,6 +7018,58 @@
         "type": "object",
         "title": "MoneyCounts"
       },
+      "MoneySource": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          },
+          "checked": {
+            "type": "string",
+            "format": "date",
+            "title": "Checked",
+            "description": "When we read it, or the page's own date"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "official",
+              "estimate"
+            ],
+            "title": "Basis"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "checked",
+          "basis"
+        ],
+        "title": "MoneySource"
+      },
       "NotificationOut": {
         "properties": {
           "id": {
@@ -6896,6 +7310,35 @@
           "basis"
         ],
         "title": "Pay"
+      },
+      "Payback": {
+        "properties": {
+          "pay": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pay",
+            "description": "Monthly starting pay used"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month",
+            "description": "Months after starting work until earnings cover the net cost; 0 when nothing is owed; None when not within 10 years"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pay",
+          "month"
+        ],
+        "title": "Payback"
       },
       "Place": {
         "properties": {
@@ -7523,6 +7966,154 @@
         "title": "PublicCardOut",
         "description": "What anyone with the share link sees: first name only, whether a teacher verified it, and the\nProofs of Skill a teacher signed (never the photos)."
       },
+      "RouteCostOut": {
+        "properties": {
+          "route_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Route Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "where": {
+            "type": "string",
+            "enum": [
+              "home",
+              "local",
+              "online",
+              "distance",
+              "district",
+              "city"
+            ],
+            "title": "Where"
+          },
+          "fees": {
+            "$ref": "#/components/schemas/CostPart"
+          },
+          "exams": {
+            "$ref": "#/components/schemas/CostPart"
+          },
+          "materials": {
+            "$ref": "#/components/schemas/CostPart"
+          },
+          "living": {
+            "$ref": "#/components/schemas/CostPart",
+            "description": "Daily travel or hostel over the months of study"
+          },
+          "stipend": {
+            "$ref": "#/components/schemas/CostPart",
+            "description": "Paid to the student while training"
+          },
+          "scholarships": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Scholarships",
+            "description": "Counted schemes only; need_checking ones are not in it"
+          },
+          "schemes": {
+            "items": {
+              "$ref": "#/components/schemas/SchemeShare"
+            },
+            "type": "array",
+            "title": "Schemes"
+          },
+          "cost_low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost Low",
+            "description": "Whole rupees"
+          },
+          "cost_high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cost High",
+            "description": "Whole rupees"
+          },
+          "net_low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Net Low",
+            "description": "cost - scholarships - stipend, never below 0"
+          },
+          "net_high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Net High",
+            "description": "Whole rupees"
+          },
+          "payback_low_pay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Payback"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None without salary data"
+          },
+          "payback_typical_pay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Payback"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Parts with no sourced figure yet"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The route's name, from the catalogue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "route_id",
+          "months",
+          "where",
+          "fees",
+          "exams",
+          "materials",
+          "living",
+          "stipend",
+          "scholarships",
+          "schemes",
+          "cost_low",
+          "cost_high",
+          "net_low",
+          "net_high",
+          "label"
+        ],
+        "title": "RouteCostOut"
+      },
       "RouteForMe": {
         "properties": {
           "id": {
@@ -7648,6 +8239,77 @@
           "reason"
         ],
         "title": "RuledOut"
+      },
+      "Salary": {
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/SalaryRange"
+          },
+          "later": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalaryRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "After 3 to 5 years"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "title": "Salary",
+        "description": "Monthly pay at the start and after 3 to 5 years."
+      },
+      "SalaryRange": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Low",
+            "description": "Whole rupees"
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High",
+            "description": "Whole rupees"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MoneySource"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "sources"
+        ],
+        "title": "SalaryRange",
+        "description": "Monthly pay. Several sources when it is worked out, e.g. basic pay plus dearness allowance."
       },
       "SchemeBrief": {
         "properties": {
@@ -8012,6 +8674,75 @@
           "rule_version"
         ],
         "title": "SchemeResult"
+      },
+      "SchemeShare": {
+        "properties": {
+          "scheme_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+            "title": "Scheme Id",
+            "examples": [
+              "central_sector_scholarship"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The official name, never translated"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "counted",
+              "need_checking",
+              "not_counted"
+            ],
+            "title": "Status",
+            "description": "counted: eligible, subtracted; need_checking: shown apart; not_counted: why not"
+          },
+          "per_year": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Per Year",
+            "description": "The lowest amount the scheme names, per year"
+          },
+          "years": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Years"
+          },
+          "rupees": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rupees",
+            "description": "What is subtracted from the cost (0 unless counted)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MoneySource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scheme_id",
+          "name",
+          "status",
+          "per_year",
+          "years",
+          "rupees",
+          "reason"
+        ],
+        "title": "SchemeShare"
       },
       "SchemeSummaryOut": {
         "properties": {

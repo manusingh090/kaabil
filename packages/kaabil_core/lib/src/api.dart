@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'career.dart';
+import 'career_money.dart';
 import 'models.dart';
 import 'money.dart';
 import 'profile.dart';
@@ -423,6 +424,16 @@ class KaabilApi {
   /// One path in full, with this student's status on every route.
   Future<CareerPathData> getCareerPath(String careerId, {String? lang}) async =>
       CareerPathData.fromJson(await _getObj('/careers/$careerId', _lang(lang)));
+
+  /// Cost, scholarships, stipend, net cost, salary and payback month for each route of a path (or one
+  /// route). A path with no cost data yet comes back with `available` false, not an error.
+  Future<CareerCostData> getCareerCost(String careerId, {String? routeId, String? lang}) async =>
+      CareerCostData.fromJson(
+        await _getObj('/careers/$careerId/cost', {
+          if (routeId != null) 'route_id': routeId,
+          if (lang != null) 'lang': lang,
+        }),
+      );
 
   /// "I'm interested" or "this doesn't fit" (left out of the next plan). Returns the paths left out.
   Future<List<String>> careerFeedback(String careerId, {required bool interested, String? reason}) async {

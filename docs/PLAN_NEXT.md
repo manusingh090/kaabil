@@ -232,6 +232,9 @@ Details and the list of Career Agent changes for Nikunj: `server/LANGGRAPH.md`.
   appear.
 
 ### 4.8 Cost, payback and salary
+- **Status: built (2026-11-27).** Data in `server/scripts/data/career_money.json` for 18 of 59
+  paths (the rest have no sourced figures yet and are left out); drafted from public pages, so **a person must
+  still check it** before a pilot. Details: `server/README.md`, "Cost, payback and salary".
 - **What:** for each path: cost, scholarships the student may receive, net cost, salary range, payback month.
 - **Data (catalogue additions per route):** course fees, exam fees, materials, months of study, stipend while
   training, where (for travel or hostel); salary start low and high, and after 3 to 5 years; each figure with
@@ -306,7 +309,7 @@ the browser.
 ## 9. Open questions for the team
 - Who owns which part (section 7)?
 - Which organisations and mentors do we start with, and who collects their details?
-- Who checks the cost and salary data for 59 paths?
+- Who checks the cost and salary data (18 paths drafted from public pages; 41 still have none)?
 - Which official sources can we use for job counts (4.9)?
 - Local jobs next to CSR missions: does the team agree on the two kinds (direct and unpaid by Kaabil, versus
   CSR-funded and teacher-signed)? It changes the pitch line "Kaabil pays the student" only for local jobs.

@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../app.dart';
 import '../state.dart';
 import '../ui.dart';
+import 'cost_screens.dart';
 import 'know_me_screen.dart';
 
 /// "₹2,000" with Indian digit grouping (12,34,567).
@@ -810,6 +811,7 @@ class _PathBody extends StatelessWidget {
         '${app.l('Earning starts after', 'कमाई कब से', 'कमाई कधीपासून')}: ${path.earnAfter}',
         style: const TextStyle(fontSize: 14, color: K.muted),
       ),
+      CostSection(careerId: path.careerId),
       if (path.skillsNow.isNotEmpty) ...[
         _label(app.l('Start practising now', 'अभी से सीखें', 'आत्तापासून शिका')),
         _bullets(path.skillsNow),

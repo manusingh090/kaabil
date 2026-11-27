@@ -2,12 +2,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
 
-from kaabil.controllers.deps import Careers, Student
+from kaabil.controllers.deps import CareerCosts, Careers, Student
 from kaabil.core.http import ERRORS, roles
 from kaabil.dto.career import CareerFeedbackIn, CareerFeedbackOut, CareerPathOut, CareerPlanOut
+from kaabil.dto.career_money import CareerCostOut
 from kaabil.shared.common import Lang
 
 router = APIRouter(tags=["careers"], responses=ERRORS)
+
+CareerId = Annotated[str, Path(pattern=r"^[a-z0-9]+(?:_[a-z0-9]+)*$", max_length=64)]
 
 
 @router.get("/careers/me", response_model=CareerPlanOut, openapi_extra=roles("student"))
@@ -28,6 +31,28 @@ async def career_path(
     """One path in full: every route with this student's status, what you study, what you can become,
     pay (official or estimate) and sources. All from the checked catalogue."""
     return await careers.path(me.id, career_id, lang)
+
+
+@router.get("/careers/{career_id}/cost", response_model=CareerCostOut, openapi_extra=roles("student"))
+async def career_cost(
+    career_id: CareerId,
+    me: Student,
+    costs: CareerCosts,
+    route_id: Annotated[
+        str | None,
+        Query(
+            pattern=r"^[a-z0-9]+(?:_[a-z0-9]+)*$", max_length=64, description="One route; all when left out"
+        ),
+    ] = None,
+    lang: Annotated[Lang, Query(description="Language of the title")] = "en",
+) -> CareerCostOut:
+    """Cost, scholarships, stipend, net cost, salary and payback month for each route of a path.
+
+    Scholarships come from this student's latest Find money check: eligible schemes for the route's
+    course level are subtracted at their lowest amount; "not sure" ones are listed apart. Every figure
+    has its source and says official or estimate. A path with no cost data yet answers
+    `available: false` (not an error)."""
+    return await costs.cost(me.id, career_id, route_id, lang)
 
 
 @router.post("/careers/me/feedback", response_model=CareerFeedbackOut, openapi_extra=roles("student"))
