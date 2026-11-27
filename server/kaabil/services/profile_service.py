@@ -17,6 +17,7 @@ from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.file_service import FileService
+from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import VoiceService
@@ -102,7 +103,9 @@ class ProfileService:
         vectors: ProfileVectors | None = None,
         forms: FormRepository | None = None,
         files: FileService | None = None,
+        mentors: MentorService | None = None,
     ) -> None:
+        self._mentors = mentors
         self._profiles = profiles
         self._forms = forms
         self._files = files
@@ -118,6 +121,8 @@ class ProfileService:
         out = to_out(profile, await self._cards.card(profile, lang))
         if self._missions is not None:
             out.proofs = await self._missions.proofs(profile.student_id, lang)
+        if self._mentors is not None:
+            out.endorsements = await self._mentors.endorsements(profile.student_id)
         return out
 
     async def get(self, student_id: str, lang: Lang = "en") -> ProfileOut:
@@ -175,6 +180,8 @@ class ProfileService:
             await self._forms.forget(student_id)
         if self._files is not None:
             await self._files.delete_owner(student_id)  # documents, forms and filled forms
+        if self._mentors is not None:
+            await self._mentors.forget(student_id)
         await self._profiles.delete(student_id)
 
     async def confirm_facts(self, student_id: str, body: FactsConfirm, lang: Lang = "en") -> ProfileOut:
@@ -202,7 +209,8 @@ class ProfileService:
         card = await self._cards.card(profile, lang)
         assert card is not None
         proofs = await self._missions.proofs(profile.student_id, lang) if self._missions else []
-        return PublicCardOut(card=card, proofs=proofs)
+        endorsements = await self._mentors.endorsements(profile.student_id) if self._mentors else []
+        return PublicCardOut(card=card, proofs=proofs, endorsements=endorsements)
 
 
 def _valid(key: str, value: object) -> bool:
@@ -230,4 +238,5 @@ def make_profile_service(
         ProfileVectors(profiles, embedder),
         FormRepository(db),
         FileService(FileRepository(db), GridFsStore(db), None),  # deleting needs no key
+        make_mentor_service(db),
     )

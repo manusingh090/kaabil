@@ -190,6 +190,8 @@ no text shaping), and Aadhaar and bank numbers are stored like other details. De
 - **App:** `flutter_map` with OpenStreetMap tiles; markers by kind; tap for a card; list view below.
 
 ### 4.4 Mentors (CSR side)
+**Built (2026-11-28, Nikunj)**, as cohorts: each mentor runs groups with a group chat, one-to-one chats, endorsements and referrals. Demo build, open by design: phone numbers are shown between mentors and members (see `server/README.md`, Mentors and cohorts). The map and the app screens come next.
+
 - **What:** NGOs and companies give mentors who guide students and refer them to openings. This is the CSR side
   and the money model (organisations pay for verified, skill-proven students; no prices now).
 - **How:**
@@ -295,8 +297,8 @@ the browser.
 | 4.0 vector search (touches the Career Agent) | Jagdeep Singh (built) |
 | 4.1 fill any form | |
 | 4.2 local jobs bot, 4.5 face blurring | Manjeet to review (built missions) |
-| 4.3 map, 4.9 job counts | |
-| 4.4 mentors | |
+| 4.3 map, 4.9 job counts | Nikunj |
+| 4.4 mentors | Nikunj |
 | 4.6 in-app alerts, 4.7 parent WhatsApp | |
 | 4.8 cost, payback, charts (data needs a checker) | |
 | App screens and design (Ritika's boards) | |

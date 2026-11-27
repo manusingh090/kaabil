@@ -8,14 +8,15 @@ from typing import ClassVar
 from pydantic import Field
 
 from kaabil.models.base import Index, UserDoc
-from kaabil.shared.common import Lang, ObjectIdStr, PartnerType, Place, Role
+from kaabil.shared.common import Lang, ObjectIdStr, PartnerType, PhoneE164, Place, Role
 
 
 class User(UserDoc):
     """Anyone who logs in. The role decides the app view.
 
-    The phone number is never stored in plain text: `phone_hash` (keyed hash) is for lookup and
-    `phone_last4` is for showing which number is logged in. No API response may include the hash.
+    `phone_hash` (keyed hash) is for lookup and `phone_last4` for showing which number is logged in. No API
+    response may include the hash. `phone` holds the full number so mentors and their cohort members can
+    call each other (demo build, open by design; see server/README.md, "Mentors and cohorts").
     The role is set when the account is made (scripts/seed_users.py); a new phone becomes a student.
     """
 
@@ -30,6 +31,7 @@ class User(UserDoc):
     partner_type: PartnerType | None = Field(None, description="Only for partners")
     phone_hash: str = Field(min_length=32, max_length=128)
     phone_last4: str = Field(pattern=r"^\d{4}$")
+    phone: PhoneE164 | None = Field(None, description="Full number, saved at login; shown to cohort contacts")
     name: str = Field("", max_length=80)
     lang: Lang = "hi"
     place: Place = Field(default_factory=Place)
