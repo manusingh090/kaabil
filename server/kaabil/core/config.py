@@ -6,6 +6,8 @@ Put secrets in `server/.env` (git-ignored) and run with `uv run --env-file .env 
 
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 from dataclasses import dataclass, field
 from typing import Literal
@@ -67,6 +69,16 @@ class EmbeddingSettings:
         return bool(self.api_url and self.api_key)
 
 
+def check_file_key(value: str) -> None:
+    """FILE_ENCRYPTION_KEY must be 32 bytes in URL-safe base64."""
+    try:
+        key = base64.urlsafe_b64decode(value.strip().encode())
+    except (binascii.Error, ValueError) as ex:
+        raise ValueError("FILE_ENCRYPTION_KEY is not URL-safe base64") from ex
+    if len(key) != 32:
+        raise ValueError("FILE_ENCRYPTION_KEY must be 32 bytes (44 base64 characters)")
+
+
 DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
@@ -87,6 +99,11 @@ class Settings:
     cors_origins: tuple[str, ...] = ()
     """Extra browser origins allowed to call the API (comma-separated CORS_ORIGINS). Outside prod,
     any http://localhost or 127.0.0.1 port is also allowed, for the Flutter web app in Chrome."""
+    file_encryption_key: str | None = field(default=None, repr=False)
+    """32 random bytes, URL-safe base64, that encrypt stored files. Required in prod; without it, storing
+    or reading files fails with a clear error. Make one with
+    `uv run python -c "from kaabil.integrations.storage import generate_key; print(generate_key())"`.
+    Never change it once files exist: they could no longer be read."""
     dev_otp: str | None = field(default="1234", repr=False)
     """Fixed login code for prototyping. Set DEV_OTP to empty to turn it off; refused in prod."""
 
@@ -102,6 +119,8 @@ class Settings:
             raise ValueError("EMBEDDING_DIM must be 1024 (BGE-M3; the vector indexes use 1024)")
         if not 1 <= self.embeddings.batch_size <= 256:
             raise ValueError("EMBEDDING_BATCH_SIZE must be between 1 and 256")
+        if self.file_encryption_key is not None:
+            check_file_key(self.file_encryption_key)
         if self.env != "prod":
             return
         problems = []
@@ -113,6 +132,8 @@ class Settings:
             problems.append("DEV_OTP (must be empty)")
         if self.graph_checkpointer != "mongo":
             problems.append("GRAPH_CHECKPOINTER (must be mongo)")
+        if not self.file_encryption_key:
+            problems.append("FILE_ENCRYPTION_KEY")
         if problems:
             raise RuntimeError("ENV=prod needs real values for: " + ", ".join(problems))
 
@@ -170,6 +191,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         phone_salt=e.get("PHONE_SALT", d2.phone_salt),
         cors_origins=tuple(o.strip() for o in e.get("CORS_ORIGINS", "").split(",") if o.strip()),
         dev_otp=e.get("DEV_OTP", d2.dev_otp) or None,
+        file_encryption_key=e.get("FILE_ENCRYPTION_KEY") or None,
     )
     settings.check()
     return settings
