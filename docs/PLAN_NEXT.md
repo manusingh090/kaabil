@@ -24,7 +24,7 @@ plan adds to them and does not replace them.
 | 3 | Map | Institutes that fit, missions and local jobs, mentors, job counts near the student |
 | 4 | Mentors (CSR side) | Organisations give mentors; students chat with them in the app; mentors endorse and refer |
 | 5 | Proof Checker, what is left | Face blurring; reuse it for local jobs, where the employer confirms instead of the teacher |
-| 6 | Push notifications | Deadlines at 7, 3, 1, 0 days; missions, mentor replies, check-ins |
+| 6 | In-app alerts | Deadlines at 7, 3, 1, 0 days; missions, mentor replies, check-ins; shown when the student opens the app (no push) |
 | 7 | Parent WhatsApp | Parents opt in, get updates and a menu, in their language, as text or voice |
 | 8 | Cost, payback, salary | Net cost after scholarships and stipend, salary range, payback month, with charts |
 | 9 | Job counts on the map | Government, apprenticeship, private jobs and local jobs near the student |
@@ -46,7 +46,8 @@ features, SMS, reading details from documents (OCR), flat PDF and photo forms, c
 | Mentor recommends | Both: an endorsement on the Kaabil Card and a referral to the organisation's openings; we add openings for now |
 | Parents | Updates and a menu only; the student enters the number; the parent opts in by sending "JOIN" from a shared link or QR |
 | Careers money | Cost minus scholarships the student may receive minus stipend gives net cost; salary range; payback; charts |
-| Map, Proof Checker, push | Recommended defaults (sections 4.3, 4.5, 4.6) |
+| Map, Proof Checker | Recommended defaults (sections 4.3, 4.5) |
+| Alerts | In the app only, no push to the phone, for a faster and simpler build (decided 2026-11-27); no Firebase |
 | CSR missions | Stay as built in PR #33 (catalogue, teacher signs, ledger) |
 | WhatsApp | One number for parents and employers; the bot knows a registered parent by phone |
 | Dependencies | Approved in principle (section 6); each is added in the PR that first needs it and noted in the CLAUDE.md change log |
@@ -66,7 +67,7 @@ features, SMS, reading details from documents (OCR), flat PDF and photo forms, c
  │           parents, whatsapp webhook                                              │
  │ agents (LangGraph / services): Guide, Profile, Career, Eligibility (exist)        │
  │           + Local Jobs bot, Form Filler, Connector; Proof Checker (built)        │
- │ integrations: openrouter, sarvam (exist) + whatsapp, fcm, embeddings, storage    │
+ │ integrations: openrouter, sarvam (exist) + whatsapp, embeddings, storage         │
  └───────────────┬───────────────────────────────────────────────┬─────────────────┘
                  │ jobs collection                               │
  ┌───────────────▼──────────────────────┐        ┌───────────────▼──────────────────┐
@@ -81,10 +82,9 @@ features, SMS, reading details from documents (OCR), flat PDF and photo forms, c
 
 | Piece | Where | What |
 |---|---|---|
-| Notification service | `services/notification_service.py`, `repositories/notification_repository.py` | One call to notify a person on push, WhatsApp or in-app. Each notification has a unique key (e.g. `deadline:pm_usp:student:7d`), so nothing is sent twice even after a restart. Status: queued, sent, read, failed |
+| Notification service | `services/notification_service.py`, `repositories/notification_repository.py` | One call to notify a person in the app or (parents) on WhatsApp. Each notification has a unique key (e.g. `deadline:pm_usp:student:7d`), so nothing is sent twice even after a restart. Status: queued, sent, read, failed |
 | Worker | `kaabil/worker.py` (own process), `repositories/job_repository.py` | Picks due jobs from `jobs` with a lease (as the chat turn lease), retries with backoff, records the last error. Runs: deadlines daily, parent summary weekly, check-ins daily, job counts daily |
 | WhatsApp | `integrations/whatsapp.py`, `controllers/whatsapp.py` | Send template, text, buttons, list, audio; upload media. Webhook: GET verify, POST with `X-Hub-Signature-256` check. Routes a message to the parent flow (registered parent phone) or the mission bot (anyone else) |
-| Push | `integrations/fcm.py` | Firebase Cloud Messaging; device tokens per user; web push now, Android later |
 | Embeddings | `integrations/embeddings.py` | BGE-M3, 1024 numbers; stored with model and text hash; re-embedded only when text changes |
 | File storage | `integrations/storage.py`, `repositories/file_repository.py` | GridFS locally, a bucket when hosted; files encrypted; owner checks; delete on request |
 | Indexes | `repositories/mongo.py`, `server/vector/` | Vector index definitions, `2dsphere` on places, missions and mentors |
@@ -94,7 +94,6 @@ features, SMS, reading details from documents (OCR), flat PDF and photo forms, c
 | Collection | Main fields |
 |---|---|
 | `notifications` | user or phone, channel, kind, key (unique), text key + values, status, sent_at, read_at |
-| `devices` | user, FCM token, platform, last_seen |
 | `jobs` | kind, run_at, lease_until, attempts, last_error, payload |
 | `parents` | student, phone hash + last 4, language, join code, opted_in_at, opted_out_at, menu state |
 | `files` | owner, kind (document, form, filled form, proof photo), name, size, hash, encrypted, created_at |
@@ -206,13 +205,14 @@ mentors, openings). Employers use WhatsApp only and never log in.
   2. Local jobs (4.2): the same checks, then the employer confirms on WhatsApp instead of the teacher.
 - **Done when:** faces are blurred in stored copies; a local job's Proof of Skill needs the employer's yes.
 
-### 4.6 Push notifications (defaults)
+### 4.6 In-app alerts
 - **What:** deadline alerts at 7, 3, 1 and 0 days to go (scheme catalogue and official notices), never twice; also
-  new matching missions, mentor replies, a form ready, check-ins ("Did you apply for X?").
-- **How:** Firebase Cloud Messaging; the app registers its token; the notification service sends; an in-app list
-  shows everything.
-- **API:** `POST /devices`, `GET /notifications`, `POST /notifications/{id}/read`.
-- **App:** permission prompt, notifications screen, tap opens the right screen.
+  new matching missions and local jobs, mentor replies, a form ready, check-ins ("Did you apply for X?").
+- **How (decided):** shown in the app only, when the student opens it: a bell with a count on Home and an alerts
+  screen. No push to the phone and no Firebase, for a faster and simpler build. The worker creates the alerts each
+  day; the notification service stores each once.
+- **API (built in phase 1):** `GET /notifications`, `POST /notifications/{id}/read`.
+- **App:** bell and count on Home, alerts screen, tap opens the right screen.
 
 ### 4.7 Parent WhatsApp
 - **Opt-in:** the student enters the parent's number and language; the app gives a link or QR to share. The parent
@@ -254,9 +254,9 @@ mentors, openings). Employers use WhatsApp only and never log in.
 
 | Phase | Work | Parallel agents |
 |---|---|---|
-| 1 | Shared pieces: notification service and worker; WhatsApp integration and webhook; FCM; file storage; embeddings and indexes | 3: (notifications + worker + FCM), (WhatsApp), (storage + embeddings + indexes) |
+| 1 | Shared pieces: notification service and worker; WhatsApp integration and webhook; file storage; embeddings and indexes | 3: (notifications + worker), (WhatsApp), (storage + embeddings + indexes) |
 | 2 | 4.0 vector search; 4.8 cost, payback, charts | 2 |
-| 3 | 4.6 push notifications; 4.7 parent WhatsApp | 2 |
+| 3 | 4.6 in-app alerts; 4.7 parent WhatsApp | 2 |
 | 4 | 4.1 fill any form; 4.2 local jobs bot; 4.5 face blurring | 3 (4.5's employer step after 4.2) |
 | 5 | 4.4 mentors; 4.3 map; 4.9 job counts | 3 |
 
@@ -269,7 +269,6 @@ the browser.
 | Item | For | Notes |
 |---|---|---|
 | Meta WhatsApp Business Cloud API | 4.2, 4.7 | Business verification, a phone number, approved templates |
-| Firebase project + `firebase_messaging` (app), FCM HTTP API (server, through `httpx`) | 4.6 | Web push needs a service worker and VAPID key |
 | `flutter_map` (+ OpenStreetMap tiles) | 4.3 | Follow the tile usage policy; a tile provider for heavy use |
 | `fl_chart` | 4.8 | |
 | PDF library (server), e.g. `pypdf` | 4.1 | Read and fill form fields; Devanagari rendering to test |
@@ -288,12 +287,12 @@ the browser.
 | 4.2 local jobs bot, 4.5 face blurring | Manjeet to review (built missions) |
 | 4.3 map, 4.9 job counts | |
 | 4.4 mentors | |
-| 4.6 push, 4.7 parent WhatsApp | |
+| 4.6 in-app alerts, 4.7 parent WhatsApp | |
 | 4.8 cost, payback, charts (data needs a checker) | |
 | App screens and design (Ritika's boards) | |
 
 ## 8. Testing
-- Unit tests with fakes for models, embedder, WhatsApp, FCM and Sarvam (as today).
+- Unit tests with fakes for models, embedder, WhatsApp and Sarvam (as today).
 - MongoDB with vector and geo indexes in CI.
 - Worker jobs on a fake clock: nothing sent twice; failures retried.
 - WhatsApp webhook with signed sample payloads; parent opt-in and STOP; private facts never reach a parent.

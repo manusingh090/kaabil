@@ -5,11 +5,14 @@
 
 from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
+from kaabil.models.files import StoredFile
 from kaabil.models.learning import Message, Profile, Thread
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
+from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.teaching import Alert
+from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
 ALL_DOCUMENTS: tuple[type[Document], ...] = (
     User,
@@ -26,6 +29,11 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Mission,
     MissionTask,
     LedgerEntry,
+    StoredFile,
+    Notification,
+    Job,
+    WhatsAppInbound,
+    WhatsAppStatus,
 )
 
 __all__ = [
@@ -39,14 +47,19 @@ __all__ = [
     "EligibilityCheck",
     "Embedding",
     "Index",
+    "Job",
     "LedgerEntry",
     "Message",
     "Mission",
     "MissionTask",
+    "Notification",
     "Profile",
     "Scheme",
     "SchoolClass",
+    "StoredFile",
     "Thread",
     "User",
     "UserDoc",
+    "WhatsAppInbound",
+    "WhatsAppStatus",
 ]

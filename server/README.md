@@ -15,7 +15,7 @@ kaabil/
   shared/          types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
   integrations/    OpenRouter and Sarvam clients; Guide/Profile graph and agent output contracts
   core/            errors, login token, who may call an endpoint
-  vector/          Atlas vector search index definitions
+vector/            Atlas Vector Search index definitions (JSON), next to kaabil/; see vector/README.md
 ```
 
 A request goes controller, then service, then repository, then MongoDB, and the answer comes back the same way. `tests/test_layers.py` fails if a layer imports one it may not:
@@ -23,9 +23,11 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Layer | May import |
 |---|---|
 | controllers | services, dto, core, shared |
-| services | repositories, models, dto, integrations, core, shared, vector |
-| repositories | models, core, shared, vector |
+| services | repositories, models, dto, integrations, core, shared |
+| repositories | models, core, shared |
 | dto, models, integrations | shared only |
+
+`worker.py` is a second process next to the API (see Notifications and the worker below).
 
 `chat_service.py` runs an authenticated turn and commits its result. `chat_repository.py` owns conversation leases, cached replies and teacher alerts. `profile_repository.py` saves a confirmed profile once. The MongoDB checkpointer has its own client in `repositories/checkpoints.py`.
 
@@ -36,18 +38,20 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 14 application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 19 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| Stored files, embeddings, vector search | encrypted files, BGE-M3 vectors, search index setup | `kaabil/services/file_service.py`, `kaabil/integrations/embeddings.py`, `vector/` |
+| WhatsApp | client (text, template, buttons, list, audio, media), webhook, handler registry for bots | `kaabil/integrations/whatsapp.py`, `kaabil/services/whatsapp_service.py`; see [WHATSAPP.md](WHATSAPP.md) |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login
 
-- **MongoDB** runs locally in Docker: `docker compose up -d` (from `server/`). The app connects at startup (`MONGO_URL`, `MONGO_DB`) and creates every collection's indexes.
+- **MongoDB** runs locally in Docker: `docker compose up -d` (from `server/`) starts `mongodb/mongodb-atlas-local` (MongoDB 8.0 with Atlas Search, about 1 GB to download). The app connects at startup (`MONGO_URL`, default `mongodb://localhost:27017/?directConnection=true`; the image is a one-node replica set, so keep `directConnection=true`) and creates every collection's indexes, then the vector search indexes from `vector/`. On plain `mongo:8` the vector indexes are skipped with a log line and everything else works.
 - **Login while prototyping:** `POST /auth/verify` with any Indian phone and the fixed code `1234` (`DEV_OTP`). No SMS is sent.
   - A phone with an account logs in with that account's role, so a teacher's phone sees the teacher view.
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `GET /notifications`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 
@@ -57,7 +61,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 - Know me asks first which class or course the student is in and where (outside the five questions). Once agreed, these are confirmed facts on the profile (`studies` in `GET /profile/me`) and on the card.
 - `PATCH /profile/me` replaces the five fields; `PUT /profile/me/studies` replaces class or course and place (send every value; null clears one). Either way the card is rebuilt and waits for the teacher again.
 - `DELETE /profile/me` removes the profile, the card (its link stops working), the student's threads, messages and saved graph state. Distress alerts stay for the teacher. It answers 409 while a message is still being processed.
-- `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters) and the development `PHONE_SALT`.
+- `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters), the development `PHONE_SALT` and a missing `FILE_ENCRYPTION_KEY`.
 
 ## Teacher view
 
@@ -66,6 +70,32 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 - `GET /teacher/profiles` lists profiles waiting for a check from the teacher's own students. `POST /teacher/profiles/{student_id}/verify` with `decision: verify` marks the profile and the Kaabil Card verified (`verified_on`, `verified_by`); `request_changes` needs a `note`, which the student sees as `teacher_note`. Either closes the "profile to verify" alert. A student's edit sends the profile back to waiting.
 - `GET /teacher/alerts` lists open alerts (distress, profile to verify, eligibility check) about students still in the teacher's classes; `POST /teacher/alerts/{id}/close` closes one.
 - A teacher never sees or checks another teacher's students (404).
+
+## Stored files
+
+Building blocks for forms, documents, proof photos and voice notes; no endpoint uses them yet.
+
+- `services/file_service.py`: `save(owner, kind, name, content_type, bytes)`, `read(owner, id)`, `info`, `for_owner`, `delete(owner, id)` and `delete_owner(user_id)` for "delete my data". Errors are `ApiError`s an endpoint can pass straight on.
+- Kinds and limits (`shared/files.py`): `document` (PDF, JPEG, PNG; 5 MB), `form` (PDF; 5 MB), `filled_form` (PDF; 15 MB), `proof_photo` (JPEG, PNG, WebP; 8 MB), `voice_note` (WAV, MP3, OGG, WebM, M4A; 5 MB). The first bytes must match the content type (`file_type_mismatch`); names are cut to their last path part.
+- Bytes are encrypted with AES-256-GCM (the file id bound in, a new nonce each time) before they reach the store, GridFS bucket `file_blobs` locally (`integrations/storage.py`, `FileStore` protocol; a cloud bucket can replace it later). What the file is (owner, kind, name, type, size, sha256 of the plain bytes) is in `files`; the hash is checked on every read.
+- Only the owner reads or deletes a file; anyone else gets the same 404 as for a missing file.
+- `FILE_ENCRYPTION_KEY`: 32 random bytes, URL-safe base64. Make one with `uv run python -c "from kaabil.integrations.storage import generate_key; print(generate_key())"`. Required in prod; without it, saving and reading answer `file_storage_off` (deleting still works). Never change it once files exist.
+
+## Embeddings and vector search
+
+- `integrations/embeddings.py`: `EmbeddingsClient.embed(texts)` calls an OpenAI-compatible `/embeddings` API in batches (`EMBEDDING_BATCH_SIZE`, default 32) and checks every vector has 1024 numbers. Errors are `EmbeddingError` (`EmbeddingDimensionError` for a wrong size). `services/embedding_service.make_embedder(settings.embeddings)` returns None when it is not configured.
+- Defaults: OpenRouter (`https://openrouter.ai/api/v1`, model `baai/bge-m3`), with `EMBEDDING_API_KEY` or else `OPENROUTER_API_KEY`. Set `EMBEDDING_API_URL` empty to turn embeddings off.
+- Save each vector with `embedding_model` and `embedding_hash = text_hash(text)`; `is_current(hash, model, text, model)` says whether to embed again. `FakeEmbedder` gives deterministic vectors for tests.
+- `vector/*.json` define the vector indexes for `careers`, `schemes` and `profiles` (`embedding`, 1024, cosine, plus filter fields). `repositories/search_indexes.py` creates or updates them at startup when the server has search. Geo indexes are declared like any other: `Index(name="point_geo", keys=(("point", "2dsphere"),))`.
+
+## Notifications and the worker
+
+- **One call notifies a person:** `NotificationService.notify(key=..., kind=..., channel=..., text_key=..., values=..., user_id=...)` (`services/notification_service.py`). A parent without an account is addressed by phone hash and last 4 digits instead of `user_id` (WhatsApp only).
+- **Never twice:** `key` is unique in `notifications` (for example `deadline:central_sector_scholarship:<student>:7d`). The same key again returns the stored notification and sends nothing, also after a restart or from two workers at once.
+- **Words per language:** a notification stores `text_key` and `values`, not text. The app writes the words in the reader's language. `values` never hold private answers (income, caste, gender).
+- **Channels:** `in_app` is stored only (shown as sent) and seen when the person opens the app; there is no push to the phone, by design (simpler; decided 2026-11-27). `whatsapp` (for parents) waits as `queued` until the WhatsApp integration gives the service a sender. A failed send is saved as `failed` with the error, never raised.
+- **API:** `GET /notifications?limit=20&before=<id>` lists your notifications on every channel, newest first (pass `next_before` for older ones); `POST /notifications/{id}/read`. Students, teachers and mentors; each sees only their own (404 otherwise).
+- **Worker:** `uv run --env-file .env python -m kaabil.worker` runs background jobs from the `jobs` collection (`services/job_service.py`). A worker claims a due job with one atomic update and a lease (5 minutes; a job's time limit is 4), so two workers never run the same job, and a late result after the lease ran out is not saved. A failed run is retried after 30 s, 60 s, 120 s... (at most an hour), up to `max_attempts` (5), then marked `failed` with `last_error`. A job with `every_s` repeats on its own rhythm (missed turns are skipped, not run in a burst) and is scheduled under a stable id, so scheduling it again changes nothing. Ctrl+C or SIGTERM lets the running job finish, then the worker stops. Only a `heartbeat` job (every 5 minutes, one log line) is registered now; deadline alerts and other jobs are added to `HANDLERS` and `RECURRING` in `job_service.py`.
 
 ## Voice (Sarvam)
 
@@ -83,6 +113,12 @@ Voice runs inside the server through Sarvam's API; there is no separate voice se
 - Setup: `cp .env.example .env`, put your key in `SARVAM_API_KEY`. Without a key the server still starts; voice is just off.
 - Try it: `uv run --env-file .env python -m scripts.try_voice --audio answer.wav --lang hi` (writes the spoken reply to `reply.wav`).
 - Wired into `POST /chat/turn` when `SARVAM_API_KEY` is set. Replies have a five-minute signed audio link. Without Sarvam, Hindi/Marathi typed messages and replies are translated by OpenRouter; English skips translation. A speech-output failure falls back to a text reply.
+
+## WhatsApp
+
+- `GET /whatsapp/webhook` answers Meta's verify handshake (`hub.verify_token` must match `WHATSAPP_VERIFY_TOKEN`). `POST /whatsapp/webhook` takes messages and delivery statuses signed with `X-Hub-Signature-256` (401 on a bad signature, 503 without `WHATSAPP_APP_SECRET`). Both are public: Meta calls them.
+- Each message is handled once by its WhatsApp id (`whatsapp_inbound`), after the 200 goes back, by the first registered handler that matches the sender; the default replies "coming soon" when sending is set up. Senders are stored as phone hash plus last 4 digits only.
+- Setup with a Meta test number, a tunnel for local testing, the 24-hour window and opt-in: [WHATSAPP.md](WHATSAPP.md).
 
 ## Reading the contract
 
@@ -113,8 +149,9 @@ Run from `server/`. Needs [uv](https://docs.astral.sh/uv/); it installs Python 3
 uv sync                                        # create .venv with Python 3.12 and all packages
 uv run ruff check . && uv run ruff format --check .   # lint
 uv run mypy                                    # strict type check
-docker compose up -d                           # local MongoDB (tests that need it skip when it is down)
+docker compose up -d                           # local MongoDB with vector search (tests that need it skip when it is down)
 uv run --env-file .env uvicorn kaabil.main:app --reload   # run the API: http://localhost:8000/docs
+uv run --env-file .env python -m kaabil.worker          # background jobs (a second process; Ctrl+C stops it)
 uv run --env-file .env python -m scripts.try_profile     # English console; no MongoDB needed
 uv run --env-file .env python -m scripts.show_traces     # recent LangSmith traces (see LANGSMITH.md)
 uv run pytest -q                               # tests (warnings are errors)
