@@ -5,6 +5,7 @@ library;
 export 'rules.dart';
 export 'src/api.dart';
 export 'src/career.dart';
+export 'src/career_money.dart';
 export 'src/format.dart';
 export 'src/models.dart';
 export 'src/money.dart';

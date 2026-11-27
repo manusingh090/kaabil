@@ -4,6 +4,7 @@
 /// `firstSteps` and `headline` are written by the Career Agent in English, with money removed.
 library;
 
+import 'career_money.dart';
 import 'models.dart' show Json;
 
 List<String> _strings(Object? v) => v is List ? v.map((e) => '$e').toList() : const [];
@@ -169,6 +170,7 @@ class CareerPlanData {
     this.cards = const [],
     this.ruledOut = const [],
     this.excluded = const [],
+    this.costs = const [],
   });
 
   factory CareerPlanData.fromJson(Json j) => CareerPlanData(
@@ -176,6 +178,7 @@ class CareerPlanData {
         cards: [for (final c in (j['cards'] as List? ?? const [])) CareerCardData.fromJson(c as Json)],
         ruledOut: [for (final r in (j['ruled_out'] as List? ?? const [])) RuledOutData.fromJson(r as Json)],
         excluded: _strings(j['excluded']),
+        costs: [for (final c in (j['costs'] as List? ?? const [])) CostSummaryData.fromJson(c as Json)],
       );
 
   final String summary;
@@ -184,6 +187,9 @@ class CareerPlanData {
 
   /// Paths the student said do not fit.
   final List<String> excluded;
+
+  /// Net cost and payback for each card's route that has cost data.
+  final List<CostSummaryData> costs;
 }
 
 class LinkData {
