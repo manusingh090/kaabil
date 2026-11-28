@@ -3130,7 +3130,7 @@
           "village missions"
         ],
         "summary": "List Missions",
-        "description": "The student's own missions first (redo, then in progress, waiting, done), then open ones, with\nwhat each pays and the student's recorded earnings. Missions need a class (`in_class`).",
+        "description": "The student's own missions first (redo, then in progress, waiting, done), then open ones, with\nwhat each pays and the student's recorded earnings. Missions need a mentor (`has_mentor`).",
         "operationId": "list_missions_missions_get",
         "security": [
           {
@@ -5627,7 +5627,7 @@
           "notifications"
         ],
         "summary": "My Notifications",
-        "description": "Your notifications on every channel, newest first, each written in your language with the screen\na tap opens. For older ones pass `next_before` as `before`.",
+        "description": "Your notifications on every channel, newest first, each written in your language with the screen\na tap opens. For older ones pass `next_before` as `before`. Students always have two: start with\nKnow me, and look for scholarships (made once).",
         "operationId": "my_notifications_notifications_get",
         "security": [
           {
@@ -10979,6 +10979,7 @@
           "employer jobs"
         ],
         "summary": "Available Jobs",
+        "description": "Village Missions: open vacancies, and every vacancy the student is already part of, with where\nit stands. The employer's name and number show only after they accept.",
         "operationId": "available_jobs_jobs_get",
         "responses": {
           "200": {
@@ -11085,6 +11086,7 @@
           "employer jobs"
         ],
         "summary": "Express Interest",
+        "description": "I'm interested: the employer gets the student's first name, class or course, place and Kaabil\nCard skills (in the app, and on WhatsApp once sending is set up). Safe to repeat.",
         "operationId": "express_interest_jobs__job_id__interest_post",
         "security": [
           {
@@ -11186,6 +11188,634 @@
         },
         "x-roles": [
           "student"
+        ]
+      }
+    },
+    "/jobs/{job_id}/proof": {
+      "post": {
+        "tags": [
+          "employer jobs"
+        ],
+        "summary": "Send Job Proof",
+        "description": "After the employer accepts: a photo of the work. The Proof Checker advises, then the employer\nconfirms or asks for a new photo. Sending the same photo again while it waits is a safe retry.",
+        "operationId": "send_job_proof_jobs__job_id__proof_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "examples": [
+                "665f1c2ab3e4d5f6a7b8c9d0"
+              ],
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_job_proof_jobs__job_id__proof_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofSentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student"
+        ]
+      }
+    },
+    "/employer/hires": {
+      "get": {
+        "tags": [
+          "employer jobs"
+        ],
+        "summary": "Employer Hires",
+        "description": "Students for your vacancies (or one vacancy), newest first: details, your answer, the proof\nphoto's check. A student's number shows only after you accept.",
+        "operationId": "employer_hires_employer_hires_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{24}$",
+                  "examples": [
+                    "665f1c2ab3e4d5f6a7b8c9d0"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HireOut"
+                  },
+                  "title": "Response Employer Hires Employer Hires Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "partner"
+        ]
+      }
+    },
+    "/employer/hires/{hire_id}/decide": {
+      "post": {
+        "tags": [
+          "employer jobs"
+        ],
+        "summary": "Decide Hire",
+        "description": "Accept (you and the student see each other's number) or decline.",
+        "operationId": "decide_hire_employer_hires__hire_id__decide_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hire_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "examples": [
+                "665f1c2ab3e4d5f6a7b8c9d0"
+              ],
+              "title": "Hire Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HireDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HireOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "partner"
+        ]
+      }
+    },
+    "/employer/hires/{hire_id}/confirm": {
+      "post": {
+        "tags": [
+          "employer jobs"
+        ],
+        "summary": "Confirm Hire",
+        "description": "The work is done (a Proof of Skill on the student's card), or ask for a new photo with a note.",
+        "operationId": "confirm_hire_employer_hires__hire_id__confirm_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hire_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "examples": [
+                "665f1c2ab3e4d5f6a7b8c9d0"
+              ],
+              "title": "Hire Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HireOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "partner"
+        ]
+      }
+    },
+    "/hires/{hire_id}/photo": {
+      "get": {
+        "tags": [
+          "employer jobs"
+        ],
+        "summary": "Hire Photo",
+        "description": "The proof photo: only for the student who sent it and the employer of the job (404 otherwise).",
+        "operationId": "hire_photo_hires__hire_id__photo_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hire_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$",
+              "examples": [
+                "665f1c2ab3e4d5f6a7b8c9d0"
+              ],
+              "title": "Hire Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The proof photo",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "student",
+          "partner"
         ]
       }
     },
@@ -11633,6 +12263,62 @@
         },
         "type": "object",
         "title": "Body_send_conversations__conversation_id__messages_post"
+      },
+      "Body_send_job_proof_jobs__job_id__proof_post": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "A photo of the work (JPEG or PNG, at most 8 MB)"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat",
+            "description": "The phone's latitude when sending"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng",
+            "description": "The phone's longitude"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo"
+        ],
+        "title": "Body_send_job_proof_jobs__job_id__proof_post"
       },
       "Body_send_proof_missions__mission_id__proof_post": {
         "properties": {
@@ -14743,6 +15429,164 @@
         ],
         "title": "HeardOut"
       },
+      "HireDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "decline"
+            ],
+            "title": "Decision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "HireDecisionIn"
+      },
+      "HireOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "job_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Job Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "interested",
+              "accepted",
+              "declined",
+              "proof_sent",
+              "redo",
+              "confirmed"
+            ],
+            "title": "Status"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "studies": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills",
+            "description": "From the Kaabil Card"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "description": "Only after the employer accepts"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 0
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProofCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Proof Checker's advice on the photo"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "Reasons to look closely, most serious first"
+          },
+          "employer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "job_id",
+          "role",
+          "status",
+          "first_name"
+        ],
+        "title": "HireOut",
+        "description": "A student who wants one of the employer's vacancies: their details, the employer's answer and,\nonce sent, the proof photo's check. The phone number is shown only after the employer accepts."
+      },
       "JobCounts": {
         "properties": {
           "institutes": {
@@ -16850,6 +17694,9 @@
               "cohort",
               "card",
               "mentors",
+              "know_me",
+              "money",
+              "job",
               "student",
               "missions_to_sign",
               "modules"
@@ -18034,6 +18881,37 @@
         "title": "ProofCheck",
         "description": "What the Proof Checker found. GPS, place, time, reuse and metadata are checked in code; the picture\nby the AI. Advice for whoever confirms the work: it never approves or rejects on its own."
       },
+      "ProofDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "redo"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Needed to ask for a new photo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ProofDecisionIn"
+      },
       "ProofSent": {
         "properties": {
           "task_id": {
@@ -18068,6 +18946,37 @@
           "note"
         ],
         "title": "ProofSent"
+      },
+      "ProofSentOut": {
+        "properties": {
+          "hire_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$",
+            "title": "Hire Id",
+            "examples": [
+              "665f1c2ab3e4d5f6a7b8c9d0"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "interested",
+              "accepted",
+              "declined",
+              "proof_sent",
+              "redo",
+              "confirmed"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hire_id",
+          "status"
+        ],
+        "title": "ProofSentOut"
       },
       "PublicCardOut": {
         "properties": {
@@ -19334,6 +20243,19 @@
             "type": "string",
             "format": "date",
             "title": "Verified On"
+          },
+          "confirmed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By",
+            "description": "The employer, for a confirmed job"
           }
         },
         "additionalProperties": false,
@@ -19345,7 +20267,7 @@
           "verified_on"
         ],
         "title": "SkillProofOut",
-        "description": "A mentor-signed Proof of Skill on the Kaabil Card."
+        "description": "A Proof of Skill on the Kaabil Card: a mentor-signed mission, or a job its employer confirmed\n(`mission_id` is then \"job_\" and the vacancy id, and `confirmed_by` names the employer)."
       },
       "Source": {
         "properties": {
@@ -19581,6 +20503,77 @@
           "interested": {
             "type": "boolean",
             "title": "Interested"
+          },
+          "hire_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{24}$",
+                "examples": [
+                  "665f1c2ab3e4d5f6a7b8c9d0"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hire Id",
+            "description": "The student's hire for this vacancy, if any"
+          },
+          "hire_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "interested",
+                  "accepted",
+                  "declined",
+                  "proof_sent",
+                  "redo",
+                  "confirmed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hire Status"
+          },
+          "employer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Name",
+            "description": "Shown once the employer accepts"
+          },
+          "employer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Phone",
+            "description": "Shown once the employer accepts, to call them"
+          },
+          "employer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Note",
+            "description": "What the employer asked for when a photo is sent back"
           }
         },
         "additionalProperties": false,

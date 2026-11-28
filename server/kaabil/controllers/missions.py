@@ -25,7 +25,7 @@ TextLang = Annotated[Lang, Query(description="Language of the mission texts")]
 @router.get("/missions", response_model=MissionsOut, openapi_extra=roles("student"))
 async def list_missions(me: Student, missions: Missions, lang: TextLang = "en") -> MissionsOut:
     """The student's own missions first (redo, then in progress, waiting, done), then open ones, with
-    what each pays and the student's recorded earnings. Missions need a class (`in_class`)."""
+    what each pays and the student's recorded earnings. Missions need a mentor (`has_mentor`)."""
     return await missions.list_for(me.id, lang)
 
 

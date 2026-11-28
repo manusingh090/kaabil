@@ -169,11 +169,11 @@ void main() {
     final state = await _state(server);
     await tester.pumpWidget(ProfileApp(state: state));
     await tester.dragUntilVisible(
-      find.byKey(const Key('demo-9000090001')),
+      find.byKey(const Key('demo-9800020004')),
       find.byType(ListView),
       const Offset(0, -200),
     );
-    for (final phone in ['9800020004', '9000200001', '9000090001']) {
+    for (final phone in ['9800020004']) {
       expect(find.byKey(Key('demo-$phone')), findsOneWidget);
     }
     expect(find.byKey(const Key('demo-9000100001')), findsNothing, reason: 'no teacher login: mentors replaced teachers');

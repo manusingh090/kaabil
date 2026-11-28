@@ -12,12 +12,11 @@ import '../app.dart';
 import '../location.dart';
 import '../state.dart';
 import '../ui.dart';
-import 'mentor_screens.dart';
-import 'jobs_screen.dart';
+import 'mentor_screens.dart' show callNumber;
 
-/// Village Missions for students: real village tasks with photo proof, signed by their mentor, which
-/// earn a Proof of Skill on the Kaabil Card and ₹70 (CSR-funded). Mentors sign them in
-/// [MissionSignScreen].
+/// Village Missions for students are employer jobs ([MissionsScreen]). The CSR catalogue missions
+/// ([MissionScreen], signed by the student's mentor in [MissionSignScreen]) stay for mentors to refer later and
+/// are no longer listed for students.
 
 void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -74,36 +73,40 @@ class MissionStatus extends StatelessWidget {
   }
 }
 
-/// The list: what the student earned, then their missions, then open ones.
+/// Village Missions: paid work that shops and farms nearby post on WhatsApp. The student says they are
+/// interested, the employer accepts, the student sends a photo of the work, and the employer confirms it:
+/// a Proof of Skill on the Kaabil Card.
 class MissionsScreen extends StatefulWidget {
-  const MissionsScreen({super.key});
+  const MissionsScreen({super.key, this.locator, this.pick});
+
+  /// Where the phone is when a proof photo is sent; tests pass a fake.
+  final Locator? locator;
+
+  /// Picks the proof photo; tests pass a fake (the real one opens the camera or gallery).
+  final Future<XFile?> Function(ImageSource source)? pick;
 
   @override
   State<MissionsScreen> createState() => _MissionsScreenState();
 }
 
 class _MissionsScreenState extends State<MissionsScreen> {
-  VillageMissionsData? _data;
+  List<VillageJob>? _jobs;
   String? _error;
-  String? _lang;
+  final _busy = <String>{};
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final lang = context.profileState.lang;
-    if (lang != _lang) {
-      _lang = lang;
-      _load();
-    }
+    if (_jobs == null && _error == null) _load();
   }
 
   Future<void> _load() async {
     final app = context.profileState;
     try {
-      final data = await app.api.villageMissions(lang: app.lang);
+      final jobs = await app.api.availableJobs();
       if (mounted) {
         setState(() {
-          _data = data;
+          _jobs = jobs;
           _error = null;
         });
       }
@@ -112,15 +115,76 @@ class _MissionsScreenState extends State<MissionsScreen> {
     }
   }
 
-  Future<void> _open(VillageMission m) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MissionScreen(mission: m)));
-    await _load();
+  Future<void> _run(
+    VillageJob job,
+    Future<void> Function() change, {
+    String? done,
+  }) async {
+    if (_busy.contains(job.id)) return;
+    setState(() => _busy.add(job.id));
+    try {
+      await change();
+      if (mounted && done != null) _say(context, done);
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) _say(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy.remove(job.id));
+    }
+  }
+
+  Future<void> _sendProof(VillageJob job, ImageSource source) async {
+    final app = context.profileState;
+    final XFile? file;
+    try {
+      // Full size, so the photo keeps its own record of place and time for the Proof Checker.
+      file =
+          await (widget.pick ??
+              (s) => ImagePicker().pickImage(
+                source: s,
+                requestFullMetadata: true,
+              ))(source);
+    } catch (_) {
+      if (mounted) {
+        _say(context, app.l('Could not get the photo', 'फ़ोटो नहीं ले पाए', 'फोटो घेता आला नाही'));
+      }
+      return;
+    }
+    final picked = file;
+    if (picked == null) return;
+    await _run(
+      job,
+      () async {
+        final where = (widget.locator ?? Locator()).fix();
+        final bytes = await picked.readAsBytes();
+        final here = await where;
+        await app.api.sendJobProof(
+          job.id,
+          bytes,
+          filename: picked.name.isEmpty ? 'work.jpg' : picked.name,
+          lat: here?.lat,
+          lng: here?.lon,
+          accuracyM: here?.accuracyM,
+        );
+      },
+      done: app.l(
+        'Sent. The employer will check it.',
+        'भेज दिया। मालिक इसे जाँचेंगे।',
+        'पाठवले. मालक ते तपासतील.',
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
-    final data = _data;
+    final jobs = _jobs;
+    final mine = (jobs ?? const <VillageJob>[])
+        .where((j) => j.hireStatus != null)
+        .toList();
+    final open = (jobs ?? const <VillageJob>[])
+        .where((j) => j.hireStatus == null)
+        .toList();
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -137,9 +201,9 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     mr: 'गावातील कामे',
                     below: Text(
                       app.l(
-                        'Real work for your village. Your mentor checks the photo; you get a Proof of Skill and money.',
-                        'अपने गाँव के लिए असली काम। मेंटर फ़ोटो जाँचते हैं; आपको हुनर का सबूत और पैसे मिलते हैं।',
-                        'तुमच्या गावासाठी खरे काम. मार्गदर्शक फोटो तपासतात; तुम्हाला कौशल्याचा पुरावा आणि पैसे मिळतात.',
+                        'Paid work from shops and farms near you. The employer confirms your work; you get a Proof of Skill.',
+                        'आपके पास की दुकानों और खेतों से पैसे वाला काम। मालिक आपके काम की पुष्टि करते हैं; आपको हुनर का सबूत मिलता है।',
+                        'तुमच्या जवळच्या दुकानांमधून आणि शेतांमधून पैसे मिळणारे काम. मालक तुमच्या कामाची पुष्टी करतात; तुम्हाला कौशल्याचा पुरावा मिळतो.',
                       ),
                       style: K.small,
                     ),
@@ -149,26 +213,43 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.storefront_outlined),
-                          label: Text(app.l('Available jobs', 'उपलब्ध नौकरियाँ', 'उपलब्ध नोकऱ्या')),
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => const JobsScreen(),
-                          )),
-                        ),
-                        const SizedBox(height: 12),
-                        if (data == null && _error == null)
+                        if (jobs == null && _error == null)
                           const Padding(
                             padding: EdgeInsets.all(32),
                             child: Center(child: CircularProgressIndicator()),
                           ),
-                        if (_error != null) Text(_error!, style: const TextStyle(color: K.red)),
-                        if (data != null) ...[
-                          _Earnings(earnings: data.earnings),
-                          if (!data.hasMentor) ...[const SizedBox(height: 10), const _NeedsMentor()],
-                          const SizedBox(height: 16),
-                          for (final m in data.missions) ...[
-                            _MissionTile(mission: m, onTap: () => _open(m)),
+                        if (_error != null)
+                          Text(_error!, style: const TextStyle(color: K.red)),
+                        if (jobs != null && jobs.isEmpty)
+                          Text(
+                            app.l(
+                              'No work is open near you yet. Pull down to check again.',
+                              'अभी आपके पास कोई काम खुला नहीं है। फिर देखने के लिए नीचे खींचें।',
+                              'सध्या तुमच्या जवळ कोणतेही काम उपलब्ध नाही. पुन्हा पाहण्यासाठी खाली ओढा.',
+                            ),
+                            key: const Key('no-jobs'),
+                            style: K.small,
+                          ),
+                        if (mine.isNotEmpty) ...[
+                          Text(
+                            app.l('Your work', 'आपके काम', 'तुमची कामे'),
+                            style: K.display(18),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final j in mine) ...[
+                            _jobCard(app, j),
+                            const SizedBox(height: 10),
+                          ],
+                          const SizedBox(height: 8),
+                        ],
+                        if (open.isNotEmpty) ...[
+                          Text(
+                            app.l('Open work', 'खुले काम', 'उपलब्ध कामे'),
+                            style: K.display(18),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final j in open) ...[
+                            _jobCard(app, j),
                             const SizedBox(height: 10),
                           ],
                         ],
@@ -183,158 +264,188 @@ class _MissionsScreenState extends State<MissionsScreen> {
       ),
     );
   }
-}
 
-class _Earnings extends StatelessWidget {
-  const _Earnings({required this.earnings});
-
-  final MissionEarnings earnings;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
+  Widget _jobCard(ProfileState app, VillageJob j) {
+    final d = j.details;
+    final busy = _busy.contains(j.id);
+    final period = switch (d['period']) {
+      'hour' => app.l('hour', 'घंटा', 'तास'),
+      'day' => app.l('day', 'दिन', 'दिवस'),
+      'week' => app.l('week', 'हफ़्ता', 'आठवडा'),
+      'month' => app.l('month', 'महीना', 'महिना'),
+      'task' => app.l('task', 'काम', 'काम'),
+      _ => '',
+    };
+    final (label, tint, ink) = switch (j.hireStatus) {
+      'interested' => (
+        app.l(
+          'Waiting for the employer',
+          'मालिक के जवाब का इंतज़ार',
+          'मालकाच्या उत्तराची वाट',
+        ),
+        K.amberTint,
+        K.amber,
+      ),
+      'accepted' => (
+        app.l(
+          'Accepted: do the work',
+          'चुने गए: काम कीजिए',
+          'निवड झाली: काम करा',
+        ),
+        K.greenTint,
+        K.green,
+      ),
+      'declined' => (
+        app.l('Not this time', 'इस बार नहीं', 'या वेळी नाही'),
+        K.greyTint,
+        K.grey,
+      ),
+      'proof_sent' => (
+        app.l('Photo sent: waiting', 'फ़ोटो भेजी: इंतज़ार', 'फोटो पाठवला: वाट'),
+        K.amberTint,
+        K.amber,
+      ),
+      'redo' => (
+        app.l('Send a new photo', 'नई फ़ोटो भेजें', 'नवीन फोटो पाठवा'),
+        K.amberTint,
+        K.amber,
+      ),
+      'confirmed' => (
+        app.l(
+          'Done: Proof of Skill',
+          'पूरा: हुनर का सबूत',
+          'पूर्ण: कौशल्याचा पुरावा',
+        ),
+        K.greenTint,
+        K.green,
+      ),
+      _ => (app.l('Open', 'खुला', 'खुले'), K.blueTint, K.blue),
+    };
     return Container(
-      key: const Key('mission-earnings'),
+      key: Key('job-${j.id}'),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: K.blue, borderRadius: BorderRadius.circular(24)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(app.l('You earned', 'आपकी कमाई', 'तुमची कमाई'), style: const TextStyle(color: K.nightLine)),
-                Text('₹${earnings.total}', style: K.display(32, color: K.surface)),
-                Text(
-                  app.l(
-                    '${earnings.approved} missions signed by your mentor',
-                    'मेंटर ने ${earnings.approved} काम माने',
-                    'मार्गदर्शकांनी ${earnings.approved} कामे मान्य केली',
-                  ),
-                  style: const TextStyle(color: K.nightLine, fontSize: 13),
-                ),
-                if (earnings.heldForGuardian > 0)
-                  Text(
-                    app.l(
-                      '₹${earnings.heldForGuardian} kept safe for your parent or guardian until you are 18',
-                      '₹${earnings.heldForGuardian} 18 साल का होने तक माता-पिता/अभिभावक के लिए सुरक्षित',
-                      '₹${earnings.heldForGuardian} 18 वर्षांचे होईपर्यंत पालकांसाठी सुरक्षित',
-                    ),
-                    key: const Key('held-for-guardian'),
-                    style: const TextStyle(color: K.saffron, fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-              ],
-            ),
-          ),
-          const Icon(Icons.savings_outlined, size: 40, color: K.saffron),
-        ],
-      ),
-    );
-  }
-}
-
-/// Missions need a mentor to sign them: a way to the Mentors screen to join a group.
-class _NeedsMentor extends StatelessWidget {
-  const _NeedsMentor();
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
-    return Container(
-      key: const Key('missions-need-mentor'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: K.amberTint, borderRadius: BorderRadius.circular(20)),
-      child: Row(
-        children: [
-          const Icon(Icons.groups_outlined, color: K.amber),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _needsMentorText(app),
-              style: const TextStyle(color: K.amberInk),
-            ),
-          ),
-          TextButton(
-            key: const Key('find-mentor'),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentorsScreen())),
-            child: Text(app.l('Mentors', 'मेंटर', 'मार्गदर्शक')),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-String _needsMentorText(ProfileState app) => app.l(
-  "Join a mentor's group first: your mentor checks every mission.",
-  'पहले किसी मेंटर के ग्रुप से जुड़ें: हर काम मेंटर जाँचते हैं।',
-  'आधी एखाद्या मार्गदर्शकाच्या गटात सामील व्हा: प्रत्येक काम मार्गदर्शक तपासतात.',
-);
-
-class _MissionTile extends StatelessWidget {
-  const _MissionTile({required this.mission, required this.onTap});
-
-  final VillageMission mission;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
-    return Material(
-      key: Key('mission-${mission.id}'),
-      color: K.surface,
-      shape: RoundedRectangleBorder(
+      decoration: BoxDecoration(
+        color: K.surface,
+        border: Border.all(color: K.line),
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: K.line),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(mission.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Expanded(child: Text('${d['role'] ?? ''}', style: K.display(19))),
+              if (d['pay'] != null)
+                Text(
+                  '₹${d['pay']}${period.isEmpty ? '' : '/$period'}',
+                  style: const TextStyle(
+                    color: K.green,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
                   ),
-                  const SizedBox(width: 8),
-                  Text('₹${mission.pay.student}', style: K.display(20, color: K.green)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(mission.why, style: K.small),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  MissionStatus(status: mission.status),
-                  Tag(mission.skill, blue: true),
-                  Text(
-                    app.l(
-                      'about ${mission.minutes} min',
-                      'लगभग ${mission.minutes} मिनट',
-                      'सुमारे ${mission.minutes} मिनिटे',
-                    ),
-                    style: K.tiny,
-                  ),
-                ],
-              ),
+                ),
             ],
           ),
-        ),
+          const SizedBox(height: 2),
+          Text(
+            [d['shop'], d['village']].whereType<String>().join(' · '),
+            style: K.small,
+          ),
+          if (d['days'] != null || d['hours'] != null)
+            Text(
+              [d['days'], d['hours']].whereType<String>().join(' · '),
+              style: K.small,
+            ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              key: Key('job-status-${j.id}'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+          if (j.employerPhone != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: Key('call-employer-${j.id}'),
+              icon: const Icon(Icons.call),
+              label: Text(
+                '${app.l('Call', 'फ़ोन करें', 'फोन करा')} ${j.employerName ?? ''}: ${j.employerPhone}',
+              ),
+              onPressed: () => callNumber(j.employerPhone!),
+            ),
+          ],
+          if (j.hireStatus == 'redo' && (j.employerNote ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${app.l('The employer says', 'मालिक कहते हैं', 'मालक म्हणतात')}: ${j.employerNote}',
+              key: Key('job-note-${j.id}'),
+            ),
+          ],
+          const SizedBox(height: 10),
+          if (j.hireStatus == null)
+            FilledButton(
+              key: Key('interest-${j.id}'),
+              onPressed: busy
+                  ? null
+                  : () => _run(
+                      j,
+                      () => app.api.expressJobInterest(j.id),
+                      done: app.l(
+                        'Sent. The employer gets your details.',
+                        'भेज दिया। मालिक को आपकी जानकारी मिल गई।',
+                        'पाठवले. मालकाला तुमची माहिती मिळाली.',
+                      ),
+                    ),
+              child: Text(
+                app.l("I'm interested", 'मुझे रुचि है', 'मला स्वारस्य आहे'),
+              ),
+            ),
+          if (j.canSendProof)
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: Key('proof-camera-${j.id}'),
+                    icon: const Icon(Icons.photo_camera),
+                    label: Text(
+                      app.l('Photo of the work', 'काम की फ़ोटो', 'कामाचा फोटो'),
+                    ),
+                    onPressed: busy
+                        ? null
+                        : () => _sendProof(j, ImageSource.camera),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  key: Key('proof-gallery-${j.id}'),
+                  tooltip: app.l('From gallery', 'गैलरी से', 'गॅलरीतून'),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  onPressed: busy
+                      ? null
+                      : () => _sendProof(j, ImageSource.gallery),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }
 }
 
-/// One mission: why it matters, the steps, where the money goes, and the next action.
 class MissionScreen extends StatefulWidget {
   const MissionScreen({super.key, required this.mission, this.locator});
 
@@ -362,7 +473,11 @@ class _MissionScreenState extends State<MissionScreen> {
         _say(
           context,
           e.code == 'join_mentor_first'
-              ? _needsMentorText(app)
+              ? app.l(
+                  "Join a mentor's group first: your mentor checks every mission.",
+                  'पहले किसी मेंटर के ग्रुप से जुड़ें: हर काम मेंटर जाँचते हैं।',
+                  'आधी एखाद्या मार्गदर्शकाच्या गटात सामील व्हा: प्रत्येक काम मार्गदर्शक तपासतात.',
+                )
               : e.message,
         );
       }
@@ -1042,7 +1157,14 @@ class SkillProofTile extends StatelessWidget {
               children: [
                 Text(proof.skill, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(
-                  '${proof.title}${on == null ? '' : ' · ${app.l('signed', 'साइन', 'सही')} ${on.day}/${on.month}/${on.year}'}',
+                  [
+                    proof.title == proof.skill ? null : proof.title,
+                    if (proof.confirmedBy != null)
+                      '${app.l('confirmed by', 'पुष्टि', 'पुष्टी')} ${proof.confirmedBy}'
+                    else if (on != null)
+                      app.l('signed', 'साइन', 'सही'),
+                    if (on != null) '${on.day}/${on.month}/${on.year}',
+                  ].whereType<String>().join(' · '),
                   style: K.small,
                 ),
               ],

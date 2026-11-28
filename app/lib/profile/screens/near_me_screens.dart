@@ -48,7 +48,9 @@ class _NearMeScreenState extends State<NearMeScreen> {
   final _list = ScrollController();
   late final Locator _locator = widget.locator ?? Locator();
   final _speaker = Speaker();
-  final Set<NearFilter> _filters = {...NearFilter.values};
+  // CSR missions are no longer shown to students (Village Missions are employer jobs now), so their
+  // sites stay off the map; mentors may refer them later.
+  final Set<NearFilter> _filters = {...NearFilter.values}..remove(NearFilter.missions);
   bool _fitsOnly = false;
   NearMeData? _data;
   MapItemData? _selected;
@@ -239,15 +241,6 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     count: counts?.work,
                     on: _filters.contains(NearFilter.work),
                     onTap: () => _toggle(NearFilter.work),
-                  ),
-                  _FilterButton(
-                    key: const Key('filter-missions'),
-                    icon: Icons.handyman,
-                    colour: K.peachInk,
-                    label: app.l('Gaon Missions', 'गाँव के काम', 'गावातील कामे'),
-                    count: counts?.missions,
-                    on: _filters.contains(NearFilter.missions),
-                    onTap: () => _toggle(NearFilter.missions),
                   ),
                   FilterChip(
                     key: const Key('fits-only'),

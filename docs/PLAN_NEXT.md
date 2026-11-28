@@ -157,6 +157,10 @@ no text shaping), and Aadhaar and bank numbers are stored like other details. De
 - **Done when:** sample forms (English, Hindi, Marathi) fill correctly; no student data in any model input.
 
 ### 4.2 Local jobs on WhatsApp (next to the built CSR missions)
+**Status (2026-11-28):** built, as Village Missions. Posting by voice note (Diwansu, PR #39); hires, the
+employer's accept or decline, proof through the Proof Checker and the employer's confirmation in the app
+(`job_hires`). Left: sending the WhatsApp messages (they wait as queued; needs Vonage keys), employer
+replies on WhatsApp, and a location for each vacancy so the place check works for jobs.
 - **What:** villagers and local businesses post paid work; students take it; they deal directly. The built CSR
   missions (catalogue, teacher signs, ₹70 / ₹10 / ₹20 ledger) stay as they are; local jobs are a second kind.
 - **Flow:**

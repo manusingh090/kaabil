@@ -210,6 +210,7 @@ void main() {
     expect(find.text('Not sure yet'), findsOneWidget);
     expect(find.byKey(const Key('teacher-check-aicte_pragati_degree')), findsOneWidget);
     expect(find.textContaining('nobody should ask you for a fee'), findsOneWidget);
+    expect(find.byKey(const Key('fill-form')), findsOneWidget, reason: 'Fill any form lives in Find money');
     expect(
       find.text('Regular course only, not correspondence or distance learning'),
       findsNothing,
@@ -234,6 +235,7 @@ void main() {
     expect(find.text('Graduation, first three years: ₹12,000 a year'), findsOneWidget);
     final apply = tester.widget<SelectableText>(find.byKey(const Key('apply-url')));
     expect(apply.data, 'https://scholarships.gov.in/');
+    expect(find.byKey(const Key('fill-scheme-form')), findsOneWidget);
   });
 
   testWidgets('saying no to consent sends "change", and a saved check opens from Home', (tester) async {

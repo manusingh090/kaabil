@@ -9,6 +9,7 @@ import '../app.dart';
 import '../state.dart';
 import '../ui.dart';
 import 'career_screens.dart' show rupees;
+import 'form_screens.dart';
 import 'know_me_screen.dart';
 
 // Find money screens, following the team's "Kaabil UI Concepts" design: counts at the top, a short card per
@@ -345,6 +346,8 @@ class _MoneyResultsScreenState extends State<MoneyResultsScreen> {
                         ),
                       ],
                       const SizedBox(height: 16),
+                      const FillFormCard(),
+                      const SizedBox(height: 12),
                       OutlinedButton.icon(
                         key: const Key('check-again'),
                         icon: const Icon(Icons.refresh),
@@ -741,6 +744,22 @@ class SchemeDetailScreen extends StatelessWidget {
                         label: Text(app.l('Apply', 'आवेदन करें', 'अर्ज करा')),
                         onPressed: () => showApply(context, r),
                       ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const Key('fill-scheme-form'),
+                        icon: const Icon(Icons.edit_document),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(44, 48)),
+                        label: Text(
+                          app.l(
+                            "Fill this scheme's form for me",
+                            'इस योजना का फ़ॉर्म मेरे लिए भरो',
+                            'या योजनेचा फॉर्म माझ्यासाठी भरा',
+                          ),
+                        ),
+                        onPressed: () => Navigator.of(
+                          context,
+                        ).push(MaterialPageRoute<void>(builder: (_) => const FormsScreen())),
+                      ),
                     ],
                   ),
                 ),
@@ -816,6 +835,56 @@ class _CriterionRowState extends State<_CriterionRow> {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fill any form, inside Find money: the student uploads a scholarship's fillable PDF and gets it back
+/// filled from their profile and answers (the form flow in form_screens.dart).
+class FillFormCard extends StatelessWidget {
+  const FillFormCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Material(
+      key: const Key('fill-form'),
+      color: K.blueTint,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FormsScreen())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(Icons.edit_document, color: K.blue, size: 30),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.l('Fill a scholarship form', 'छात्रवृत्ति फ़ॉर्म भरो', 'शिष्यवृत्ती फॉर्म भरा'),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      app.l(
+                        'Upload the form (PDF). We fill it from your profile and give it back.',
+                        'फ़ॉर्म (PDF) डालें। हम आपकी प्रोफ़ाइल से भरकर वापस देंगे।',
+                        'फॉर्म (PDF) टाका. आम्ही तुमच्या प्रोफाइलमधून भरून परत देऊ.',
+                      ),
+                      style: K.small,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: K.blue),
+            ],
+          ),
         ),
       ),
     );

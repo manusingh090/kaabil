@@ -7,6 +7,7 @@ import 'package:kaabil_core/kaabil_core.dart';
 
 import '../app.dart';
 import '../state.dart';
+import 'hires_screen.dart';
 
 const _fields = [
   ('shop', 'Shop name', 'दुकान का नाम', 'दुकानाचे नाव'),
@@ -211,9 +212,19 @@ class _JobsScreenState extends State<JobsScreen> {
               Text('${app.l('Openings', 'रिक्तियाँ', 'रिक्त जागा')}: ${d['openings']}'),
             if (widget.employer) ...[
               Text(status),
-              if (active)
-                Text(
-                  '${app.l('Interested students', 'इच्छुक छात्र', 'इच्छुक विद्यार्थी')}: ${j.interestedCount}',
+              if (active || j.status == 'closed')
+                OutlinedButton.icon(
+                  key: Key('students-${j.id}'),
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(
+                    '${app.l('Interested students', 'इच्छुक छात्र', 'इच्छुक विद्यार्थी')}: ${j.interestedCount}',
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => HiresScreen(jobId: j.id, title: d['role'] as String? ?? ''),
+                    ),
+                  ),
                 ),
               if (draft)
                 FilledButton(

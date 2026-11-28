@@ -194,6 +194,12 @@ class _AlertsScreenState extends State<AlertsScreen> {
           return card != null ? CardScreen(card: card) : const ProfileScreen();
         case 'mentors':
           return const MentorsScreen();
+        case 'job':
+          return const MissionsScreen();
+        case 'know_me':
+          return app.profile != null ? const ProfileScreen() : const KnowMeScreen();
+        case 'money':
+          return app.eligibility != null ? const MoneyResultsScreen() : const KnowMeScreen(workflow: 'eligibility');
         case 'student':
           return target.id == null ? null : StudentPageScreen(studentId: target.id!);
         case 'missions_to_sign':

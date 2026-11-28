@@ -148,7 +148,7 @@ void main() {
           'fields': <String, dynamic>{},
           'facts': <Object>[],
           'studies': {'course_level': 'school', 'class_level': 10, 'district': 'Satara', 'state': null},
-          'status': 'waiting_teacher',
+          'status': 'saved',
           'card': {..._card, 'studies': 'Class 10', 'place': 'Satara'},
         });
       }),

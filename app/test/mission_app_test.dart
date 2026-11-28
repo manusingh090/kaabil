@@ -7,7 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kaabil_app/app/theme.dart';
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:kaabil_app/profile/app.dart';
+import 'package:kaabil_app/profile/location.dart';
+import 'package:kaabil_app/profile/screens/hires_screen.dart';
+import 'package:kaabil_app/profile/screens/mission_screens.dart';
 import 'package:kaabil_app/profile/state.dart';
 import 'package:kaabil_core/kaabil_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +51,40 @@ Map<String, dynamic> _mission(String? status) => {
   'submitted_at': null,
 };
 
+Map<String, dynamic> _hire(String status) => {
+  'id': 'h1',
+  'job_id': 'shop1',
+  'role': 'Shop helper',
+  'status': status,
+  'first_name': 'Rahul',
+  'studies': 'B.Com, year 2',
+  'place': 'Satara, Maharashtra',
+  'skills': ['Accounts', 'Talking to customers'],
+  'phone': status == 'interested' || status == 'declined' ? null : '+919800000001',
+  'attempts': status == 'interested' || status == 'accepted' ? 0 : 1,
+  'check': status == 'interested' || status == 'accepted'
+      ? null
+      : {'shows_task': 'met', 'what_it_shows': 'A tidy shop counter', 'look': 'fine', 'summary': 'Looks fine'},
+  'flags': <String>[],
+  'employer_note': null,
+};
+
+class _FakeLocator implements Locator {
+  @override
+  Future<Spot?> locate() async => null;
+
+  @override
+  Future<Fix?> fix() async => (lat: 18.52, lon: 73.86, accuracyM: 12.0);
+}
+
+Future<void> _show(WidgetTester tester, ProfileState state, Widget screen) async {
+  tester.view.physicalSize = const Size(600, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProfileScope(state: state, child: MaterialApp(home: screen)));
+  await tester.pumpAndSettle();
+}
+
 class _FakeServer {
   _FakeServer(this.role);
 
@@ -53,20 +93,56 @@ class _FakeServer {
   String? status;
   bool waiting = true;
   bool interested = false;
+  String? hireStatus;
+  String hireSide = 'interested';
+  String? proofBody;
   Object? lastBody;
 
   Future<http.Response> handle(http.Request req) async {
     requests.add('${req.method} ${req.url.path}');
-    if (req.body.isNotEmpty) lastBody = jsonDecode(req.body);
+    if (req.headers['content-type']?.startsWith('application/json') == true && req.body.isNotEmpty) {
+      lastBody = jsonDecode(req.body);
+    }
     switch ((req.method, req.url.path)) {
       case ('GET', '/jobs'):
-        return _json([{
-          'id': 'shop1', 'details': {'role':'Shop helper','shop':'Gupta Kirana','village':'Rampur',
-          'days':'Mon-Sat','hours':'4-8 pm','openings':1,'pay':6000,'period':'month'}, 'interested':interested,
-        }]);
+        return _json([
+          {
+            'id': 'shop1',
+            'details': {
+              'role': 'Shop helper',
+              'shop': 'Gupta Kirana',
+              'village': 'Rampur',
+              'days': 'Mon-Sat',
+              'hours': '4-8 pm',
+              'openings': 1,
+              'pay': 6000,
+              'period': 'month',
+            },
+            'interested': interested,
+            'hire_id': hireStatus == null ? null : 'h1',
+            'hire_status': hireStatus,
+            'employer_name': hireStatus == 'accepted' ? 'Gupta Kirana' : null,
+            'employer_phone': hireStatus == 'accepted' ? '+919800000040' : null,
+          },
+        ]);
       case ('POST', '/jobs/shop1/interest'):
         interested = true;
-        return http.Response('',204);
+        hireStatus = 'interested';
+        return http.Response('', 204);
+      case ('POST', '/jobs/shop1/proof'):
+        proofBody = utf8.decode(req.bodyBytes, allowMalformed: true);
+        hireStatus = 'proof_sent';
+        return _json({'hire_id': 'h1', 'status': 'proof_sent'});
+      case ('GET', '/employer/hires'):
+        return _json([_hire(hireSide)]);
+      case ('POST', '/employer/hires/h1/decide'):
+        hireSide = (lastBody as Map)['decision'] == 'accept' ? 'accepted' : 'declined';
+        return _json(_hire(hireSide));
+      case ('POST', '/employer/hires/h1/confirm'):
+        hireSide = (lastBody as Map)['decision'] == 'confirm' ? 'confirmed' : 'redo';
+        return _json(_hire(hireSide));
+      case ('GET', '/hires/h1/photo'):
+        return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
       case ('POST', '/auth/verify'):
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user(role), 'is_new': false});
       case ('GET', '/missions'):
@@ -149,51 +225,56 @@ Future<ProfileState> _state(_FakeServer server) async {
 void main() {
   setUp(() => useWebFonts = false);
 
-  testWidgets('a student finds a confirmed employer vacancy in Village Missions', (tester) async {
-    tester.view.physicalSize = const Size(480, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets('Village Missions lists employer jobs: interest, accept, then a photo of the work', (tester) async {
     final server = _FakeServer('student');
     final state = await _state(server);
     await state.login('+919800000001');
-    await tester.pumpWidget(ProfileApp(state: state));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('missions')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Available jobs'));
-    await tester.pumpAndSettle();
-    expect(find.text('₹6000 / month'), findsOneWidget);
-    await tester.tap(find.text("I'm interested"));
+    final screen = MissionsScreen(
+      locator: _FakeLocator(),
+      pick: (_) async => XFile.fromData(Uint8List.fromList(_png), name: 'work.png'),
+    );
+    await _show(tester, state, screen);
+    expect(find.text('₹6000/month'), findsOneWidget);
+    expect(find.byKey(const Key('pay-split')), findsNothing, reason: 'no CSR missions for students');
+    expect(server.requests, isNot(contains('GET /missions')));
+
+    await tester.tap(find.byKey(const Key('interest-shop1')));
     await tester.pumpAndSettle();
     expect(server.interested, isTrue);
-    expect(find.text('Interest recorded'),findsOneWidget);
+    expect(find.text('Waiting for the employer'), findsOneWidget);
+    expect(find.byKey(const Key('proof-camera-shop1')), findsNothing, reason: 'no photo before the employer accepts');
+
+    server.hireStatus = 'accepted';
+    await _show(tester, state, MissionsScreen(key: UniqueKey(), locator: _FakeLocator(), pick: screen.pick));
+    expect(find.textContaining('+919800000040'), findsOneWidget, reason: "the employer's number after accept");
+    await tester.tap(find.byKey(const Key('proof-gallery-shop1')));
+    await tester.pumpAndSettle();
+    expect(server.proofBody, allOf(contains('name="photo"'), contains('name="lat"'), contains('18.52')));
+    expect(find.text('Photo sent: waiting'), findsOneWidget);
   });
 
-  testWidgets('a student opens Village Missions, sees the money split and takes one on', (tester) async {
-    tester.view.physicalSize = const Size(480, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets('the employer sees the student, accepts, and confirms the work', (tester) async {
     final server = _FakeServer('student');
     final state = await _state(server);
-    await state.login('+919800000001');
-    await tester.pumpWidget(ProfileApp(state: state));
+    await state.login('+919800000040');
+    await _show(tester, state, const HiresScreen(jobId: 'shop1', title: 'Shop helper'));
+    expect(find.text('Rahul'), findsOneWidget);
+    expect(find.text('B.Com, year 2 · Satara, Maharashtra'), findsOneWidget);
+    expect(find.text('Accounts'), findsOneWidget);
+    expect(find.byKey(const Key('call-student-h1')), findsNothing, reason: 'no number before Accept');
+    await tester.tap(find.byKey(const Key('accept-h1')));
     await tester.pumpAndSettle();
+    expect(server.lastBody, {'decision': 'accept'});
+    expect(find.byKey(const Key('call-student-h1')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('missions')));
+    server.hireSide = 'proof_sent';
+    await _show(tester, state, HiresScreen(key: UniqueKey(), jobId: 'shop1', title: 'Shop helper'));
+    expect(find.byKey(const Key('hire-photo')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('hire-summary')), matching: find.text('Looks fine')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-h1')));
     await tester.pumpAndSettle();
-    expect(find.text('₹70'), findsWidgets);
-    expect(find.byKey(const Key('held-for-guardian')), findsOneWidget);
-    expect(find.byKey(const Key('mission-status-open')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('mission-water_tank_check')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('pay-split')), findsOneWidget);
-    expect(find.text('Look for leaks'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('accept-mission')));
-    await tester.pumpAndSettle();
-    expect(server.requests, contains('POST /missions/water_tank_check/accept'));
-    expect(find.byKey(const Key('mission-status-accepted')), findsOneWidget);
-    expect(find.byKey(const Key('pick-photo')), findsOneWidget, reason: 'next step: send the photo');
+    expect(server.lastBody, {'decision': 'confirm'});
+    expect(find.text('Work confirmed'), findsOneWidget);
   });
 
   testWidgets('a mentor sees the photo and the Proof Checker advice, then approves', (tester) async {
