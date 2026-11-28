@@ -12,6 +12,7 @@ export 'src/mentors.dart';
 export 'src/models.dart';
 export 'src/money.dart';
 export 'src/near_me.dart';
+export 'src/notifications.dart';
 export 'src/profile.dart';
 export 'src/student.dart';
 export 'src/teacher.dart';

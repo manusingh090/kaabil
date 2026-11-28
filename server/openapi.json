@@ -5858,7 +5858,7 @@
           "notifications"
         ],
         "summary": "My Notifications",
-        "description": "Your notifications on every channel, newest first. For older ones pass `next_before` as `before`.",
+        "description": "Your notifications on every channel, newest first, each written in your language with the screen\na tap opens. For older ones pass `next_before` as `before`.",
         "operationId": "my_notifications_notifications_get",
         "security": [
           {
@@ -5897,6 +5897,29 @@
               ],
               "title": "Before"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language of `text`; the account's language if left out",
+              "title": "Lang"
+            },
+            "description": "Language of `text`; the account's language if left out"
           }
         ],
         "responses": {
@@ -5991,6 +6014,111 @@
         ]
       }
     },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Unread Count",
+        "description": "How many of your notifications are not read yet: the number on the bell.",
+        "operationId": "unread_count_notifications_unread_count_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your role may not call this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record or conversation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting message, busy or closed conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request did not match the schema"
+          },
+          "503": {
+            "description": "An external service is unavailable or unconfigured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Chat turn timed out; retry with the same message_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Defined but not built yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "student",
+          "teacher",
+          "mentor"
+        ]
+      }
+    },
     "/notifications/{notification_id}/read": {
       "post": {
         "tags": [
@@ -6013,6 +6141,29 @@
               "type": "string",
               "title": "Notification Id"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language of `text`; the account's language if left out",
+              "title": "Lang"
+            },
+            "description": "Language of `text`; the account's language if left out"
           }
         ],
         "responses": {
@@ -13992,7 +14143,23 @@
             },
             "type": "object",
             "title": "Values",
-            "description": "Fill these into the text for `text_key`"
+            "description": "What the text was written from"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The alert in the reader's language, written from `text_key` and `values`"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotificationTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The screen a tap opens; None opens nothing"
           },
           "status": {
             "type": "string",
@@ -14042,6 +14209,7 @@
           "channel",
           "text_key",
           "values",
+          "text",
           "status",
           "created_at"
         ],
@@ -14080,6 +14248,42 @@
           "items"
         ],
         "title": "NotificationPage"
+      },
+      "NotificationTarget": {
+        "properties": {
+          "screen": {
+            "type": "string",
+            "enum": [
+              "scheme",
+              "mission",
+              "conversation",
+              "cohort",
+              "card",
+              "mentors"
+            ],
+            "title": "Screen"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Which scheme, mission, chat or cohort"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "screen"
+        ],
+        "title": "NotificationTarget",
+        "description": "What a tap on the alert opens in the app."
       },
       "OpeningOut": {
         "properties": {
@@ -16952,6 +17156,22 @@
           "is_new"
         ],
         "title": "TokenOut"
+      },
+      "UnreadCount": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count",
+            "description": "Notifications not read yet, for the bell on Home"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "UnreadCount"
       },
       "UserOut": {
         "properties": {

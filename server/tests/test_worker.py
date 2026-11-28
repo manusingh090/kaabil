@@ -9,6 +9,7 @@ from kaabil.repositories.job_repository import JobRepository
 from kaabil.repositories.mongo import Db, connect, ensure_indexes
 from kaabil.services.job_service import (
     HEARTBEAT_EVERY_S,
+    RECURRING,
     Handler,
     JobContext,
     JobRunner,
@@ -202,7 +203,7 @@ def test_a_recurring_job_is_scheduled_once_and_comes_back_on_its_rhythm(mongo_db
         jobs = runner(db, clock, {"heartbeat": recorder(calls), "tick": failing(calls)})
         await jobs.schedule_recurring()
         await jobs.schedule_recurring()
-        assert await db["jobs"].count_documents({}) == 1
+        assert await db["jobs"].count_documents({}) == len(RECURRING)
         again = await jobs.schedule("heartbeat", job_id="heartbeat", every_s=1, payload={"changed": True})
         assert again.every_s == HEARTBEAT_EVERY_S and again.payload == {}, "scheduling again changes nothing"
 

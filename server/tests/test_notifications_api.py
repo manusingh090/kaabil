@@ -91,3 +91,49 @@ def test_roles_and_login_are_checked(client: TestClient, settings: Settings) -> 
     _, rahul_auth = login(client, RAHUL)
     assert client.get("/notifications?limit=0", headers=rahul_auth).status_code == 422
     assert client.get("/notifications?before=nope", headers=rahul_auth).status_code == 422
+
+
+def test_texts_follow_the_reader_language_and_the_bell_counts_unread(
+    client: TestClient, settings: Settings
+) -> None:
+    rahul, auth = login(client, RAHUL)
+
+    async def run() -> None:
+        mongo = connect(settings.mongo_url)
+        try:
+            service = make_notification_service(mongo[settings.mongo_db])
+            await service.notify(
+                key=f"deadline:pm_usp_csss:{rahul}:2026-11-30:3d",
+                kind="deadline",
+                channel="in_app",
+                text_key="deadline.days_left",
+                values={
+                    "scheme": "PM-USP Central Sector",
+                    "scheme_id": "pm_usp_csss",
+                    "days": 3,
+                    "closes_on": "30/11/2026",
+                },
+                user_id=rahul,
+            )
+            await service.notify(
+                key=f"odd:{rahul}", kind="mystery", channel="in_app", text_key="no.such_text", user_id=rahul
+            )
+        finally:
+            await mongo.close()
+
+    asyncio.run(run())
+    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 2}
+
+    english = client.get("/notifications", headers=auth).json()["items"]
+    odd, deadline = english
+    assert deadline["text"] == "PM-USP Central Sector closes in 3 days, on 30/11/2026. Apply before then."
+    assert deadline["target"] == {"screen": "scheme", "id": "pm_usp_csss"}
+    assert odd["text"] == "You have a new alert." and odd["target"] is None
+
+    hindi = client.get("/notifications?lang=hi", headers=auth).json()["items"][1]
+    assert hindi["text"].startswith("PM-USP Central Sector के लिए"), "scheme names are never translated"
+    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
+        mongo[settings.mongo_db]["users"].update_one({"_id": rahul}, {"$set": {"lang": "mr"}})
+    marathi = client.post(f"/notifications/{deadline['id']}/read", headers=auth).json()
+    assert "दिवसांत" in marathi["text"], "without ?lang= the account's language is used"
+    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 1}

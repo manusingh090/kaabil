@@ -162,7 +162,18 @@ def test_group_chat_is_translated_for_each_reader_and_polled(client: TestClient)
     assert [m["text"] for m in newer["messages"]] == ["[hi] उद्या ITI ला या"]
     student_chats = get(client, student, "/conversations")
     assert any(c["id"] == conversation and c["kind"] == "group" for c in student_chats)
-    assert any(n["kind"] == "mentor_reply" for n in get(client, student, "/notifications")["items"])
+    alerts = [n for n in get(client, student, "/notifications")["items"] if n["kind"] == "mentor_reply"]
+    assert len(alerts) == 1
+    assert alerts[0]["target"] == {"screen": "conversation", "id": conversation}
+    assert "Satara wiring and repair crew में संदेश भेजा" in alerts[0]["text"], "Hindi, group name as it is"
+    ravi_alerts = [n for n in get(client, ravi, "/notifications")["items"] if n["kind"] == "mentor_reply"]
+    assert ravi_alerts, "a student posting in the group alerts the mentor"
+
+    classmate = token(client, "+919800000077", lang="en")
+    client.post(f"/cohorts/{group['id']}/join", headers=bearer(classmate))
+    client.post(f"/conversations/{conversation}/messages", data={"text": "me too"}, headers=bearer(classmate))
+    again = [n for n in get(client, student, "/notifications")["items"] if n["kind"] == "mentor_reply"]
+    assert len(again) == 1, "students posting to each other raise no alert"
 
     client.patch(
         f"/cohorts/{group['id']}",
@@ -197,6 +208,11 @@ def test_direct_chat_voice_note_endorsement_and_referral(client: TestClient) -> 
     assert voice.json()["has_voice"] and voice.json()["original"] == "मला वायरिंग शिकायचे आहे"
     audio = client.get(f"/conversations/{direct['id']}/audio/{voice.json()['id']}", headers=bearer(ravi))
     assert audio.status_code == 200 and audio.content.startswith(b"RIFF")
+    to_ravi = [
+        n for n in get(client, ravi, "/notifications", lang="en")["items"] if n["kind"] == "mentor_reply"
+    ]
+    assert to_ravi[0]["text"].endswith("sent you a message.")
+    assert to_ravi[0]["target"] == {"screen": "conversation", "id": direct["id"]}
 
     endorsed = client.post(
         "/endorsements",

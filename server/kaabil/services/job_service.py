@@ -22,6 +22,7 @@ from typing import Any
 from kaabil.models import Job
 from kaabil.repositories.job_repository import JobRepository
 from kaabil.repositories.mongo import Db
+from kaabil.services.alert_jobs import deadline_alerts, mission_alerts, next_daily_run
 from kaabil.services.notification_service import NotificationService
 from kaabil.shared.common import utcnow
 
@@ -49,10 +50,31 @@ async def heartbeat(job: Job, ctx: JobContext) -> None:
     log.info("heartbeat at %s", ctx.now.isoformat())
 
 
-HANDLERS: Mapping[str, Handler] = {"heartbeat": heartbeat}
+HANDLERS: Mapping[str, Handler] = {
+    "heartbeat": heartbeat,
+    "deadline_alerts": deadline_alerts,
+    "mission_alerts": mission_alerts,
+}
 
-RECURRING: tuple[tuple[str, str, int], ...] = (("heartbeat", "heartbeat", HEARTBEAT_EVERY_S),)
-"""(stable job id, kind, every seconds) scheduled at every worker start; scheduling again changes nothing."""
+DAY_S = 86_400
+
+
+@dataclass(frozen=True)
+class Recurring:
+    """A job scheduled at every worker start; scheduling again changes nothing (stable id)."""
+
+    job_id: str
+    kind: str
+    every_s: int
+    first_run: Callable[[datetime], datetime] | None = None
+    """When the very first run is, from now; None runs it at once."""
+
+
+RECURRING: tuple[Recurring, ...] = (
+    Recurring("heartbeat", "heartbeat", HEARTBEAT_EVERY_S),
+    Recurring("deadline_alerts", "deadline_alerts", DAY_S, next_daily_run),
+    Recurring("mission_alerts", "mission_alerts", DAY_S, next_daily_run),
+)
 
 
 def backoff(attempt: int, *, base_s: float, max_s: float) -> timedelta:
@@ -120,8 +142,10 @@ class JobRunner:
         return await self._jobs.schedule(job)
 
     async def schedule_recurring(self) -> None:
-        for job_id, kind, every_s in RECURRING:
-            await self.schedule(kind, job_id=job_id, every_s=every_s)
+        now = self._clock()
+        for r in RECURRING:
+            run_at = r.first_run(now) if r.first_run else None
+            await self.schedule(r.kind, job_id=r.job_id, every_s=r.every_s, run_at=run_at)
 
     async def run_one(self) -> bool:
         """Claim and run one due job. False when none is due."""

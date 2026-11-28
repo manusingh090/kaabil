@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -22,13 +23,24 @@ class MissionRepository:
     # ------------------------------------------------------------ catalogue
 
     async def replace_catalogue(self, catalogue: MissionCatalogue) -> int:
-        """Load the catalogue. Missions no longer in it are switched off, not deleted: tasks point at them."""
+        """Load the catalogue. Missions no longer in it are switched off, not deleted: tasks point at them.
+        A mission keeps the time it was first added; a new one gets now (new-mission alerts)."""
         now = utcnow()
+        added = {
+            raw["_id"]: raw.get("added_at")
+            async for raw in self._missions.find({}, {"_id": 1, "added_at": 1})
+        }
         ids = []
         for entry in catalogue.missions:
             ids.append(entry.id)
             mission = Mission.model_validate(
-                {"_id": entry.id, "entry": entry, "catalogue_version": catalogue.version, "updated_at": now}
+                {
+                    "_id": entry.id,
+                    "entry": entry,
+                    "catalogue_version": catalogue.version,
+                    "added_at": added.get(entry.id, now),
+                    "updated_at": now,
+                }
             )
             await self._missions.replace_one({"_id": entry.id}, to_mongo(mission), upsert=True)
         await self._missions.update_many({"_id": {"$nin": ids}}, {"$set": {"active": False}})
@@ -36,6 +48,11 @@ class MissionRepository:
 
     async def active(self) -> list[Mission]:
         cursor = self._missions.find({"active": True}).sort("_id", 1)
+        return [Mission.model_validate(raw) async for raw in cursor]
+
+    async def added_since(self, since: datetime) -> list[Mission]:
+        """Active missions first added at or after `since`."""
+        cursor = self._missions.find({"active": True, "added_at": {"$gte": since}}).sort("_id", 1)
         return [Mission.model_validate(raw) async for raw in cursor]
 
     async def get(self, mission_id: str) -> Mission | None:

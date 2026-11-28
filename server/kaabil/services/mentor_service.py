@@ -269,7 +269,7 @@ class MentorService:
                 key=f"cohort:{cohort.id}:{me.id}:{status}",
                 kind="cohort_join",
                 text_key="mentor.joined" if status == "member" else "mentor.join_request",
-                values={"name": student.name or "A student", "cohort": cohort.name},
+                values={"name": student.name or "A student", "cohort": cohort.name, "cohort_id": cohort.id},
             )
         return await self.cohort(me, cohort.id, lang)
 
@@ -325,7 +325,7 @@ class MentorService:
                 key=f"cohort:{cohort.id}:{student.id}:in",
                 kind="cohort_join",
                 text_key="mentor.you_are_in",
-                values={"cohort": cohort.name},
+                values={"cohort": cohort.name, "cohort_id": cohort.id},
             )
         return await self.cohort(me, cohort.id, lang)
 
@@ -523,20 +523,35 @@ class MentorService:
         )
         await self._chats.add_message(message)
         await self._chats.mark_read(conversation.id, me.id, message.created_at)
-        for uid in conversation.member_ids:
-            if uid != me.id:
-                await self._notify(
-                    uid,
-                    key=f"chat:{conversation.id}:{uid}:{await self._read_marker(conversation.id, uid)}",
-                    kind="mentor_reply",
-                    text_key="mentor.new_message",
-                    values={
-                        "name": sender.name or "Someone",
-                        "chat": out.title if out.kind == "group" else "you",
-                    },
-                )
+        for uid in await self._alert_readers(conversation, me):
+            values: dict[str, str | int] = {
+                "name": sender.name or "Someone",
+                "conversation_id": conversation.id,
+            }
+            if out.kind == "group":
+                values["chat"] = out.title
+            await self._notify(
+                uid,
+                key=f"chat:{conversation.id}:{uid}:{await self._read_marker(conversation.id, uid)}",
+                kind="mentor_reply",
+                text_key="mentor.new_message" if out.kind == "group" else "mentor.new_direct_message",
+                values=values,
+            )
         names = {me.id: (sender.name or f"User ...{sender.phone_last4}", sender.role)}
         return await self._message_out(message, me, source, names)
+
+    async def _alert_readers(self, conversation: Conversation, me: Principal) -> list[str]:
+        """Who gets an alert for a new message. A one-to-one chat: the other person. A group: every
+        student when the mentor posts, and the mentor when a student posts; students posting to each
+        other raise no alert (the chat still shows it as unread)."""
+        others = [uid for uid in conversation.member_ids if uid != me.id]
+        if conversation.kind != "group":
+            return others
+        cohort = await self._mentors.cohort(conversation.cohort_id) if conversation.cohort_id else None
+        mentor_id = cohort.mentor_id if cohort else None
+        if me.id == mentor_id:
+            return others
+        return [uid for uid in others if uid == mentor_id]
 
     async def _read_marker(self, conversation_id: str, user_id: str) -> int:
         """One alert per unread stretch: the key changes only after the person reads the chat."""

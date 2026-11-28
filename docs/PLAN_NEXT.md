@@ -224,6 +224,10 @@ Groundwork (2026-11-28): `mission_sites` gives each mission a village, a GPS poi
 - **Done when:** faces are blurred in stored copies; a local job's Proof of Skill needs the employer's yes.
 
 ### 4.6 In-app alerts
+**Built (2026-11-28, Jagdeep Singh):** daily deadline alerts (7, 3, 1, 0 days) from each student's latest
+Find money check and the scheme catalogue; alerts for new Village Missions in the student's district; mentor
+message alerts; text in the reader's language from `text_key` and `values`; a bell with the unread count on Home
+and an alerts screen where a tap opens the right screen. Not yet: local jobs, "form ready" and check-ins.
 - **What:** deadline alerts at 7, 3, 1 and 0 days to go (scheme catalogue and official notices), never twice; also
   new matching missions and local jobs, mentor replies, a form ready, check-ins ("Did you apply for X?").
 - **How (decided):** shown in the app only, when the student opens it: a bell with a count on Home and an alerts

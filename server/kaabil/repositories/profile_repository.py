@@ -37,6 +37,10 @@ class ProfileRepository:
         raw = await self._profiles.find_one({"student_id": student_id})
         return Profile.model_validate(raw) if raw else None
 
+    async def many(self, student_ids: list[str]) -> dict[str, Profile]:
+        cursor = self._profiles.find({"student_id": {"$in": student_ids}})
+        return {p.student_id: p for p in [Profile.model_validate(raw) async for raw in cursor]}
+
     async def by_share_code(self, share_code: str) -> Profile | None:
         raw = await self._profiles.find_one({"card.share_code": share_code})
         return Profile.model_validate(raw) if raw else None

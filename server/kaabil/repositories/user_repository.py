@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Any
 
 from pymongo import ReturnDocument
@@ -47,3 +49,11 @@ class UserRepository:
             return_document=ReturnDocument.AFTER,
         )
         return User.model_validate(raw)
+
+    async def class_students_since(self, joined_before: datetime) -> AsyncIterator[User]:
+        """Students in a class whose account is older than `joined_before`, oldest first."""
+        cursor = self._users.find(
+            {"role": "student", "class_id": {"$type": "string"}, "created_at": {"$lt": joined_before}}
+        ).sort("_id", 1)
+        async for raw in cursor:
+            yield User.model_validate(raw)
