@@ -189,3 +189,40 @@ def test_an_accepted_student_still_sees_a_closed_job(client: TestClient, setting
     assert client.post(f"/employer/jobs/{job_id}/close", headers=owner).status_code == 204
     [job] = client.get("/jobs", headers=me).json()
     assert job["hire_status"] == "accepted", "so they can still send the photo of their work"
+
+
+def test_a_vacancy_with_a_place_checks_where_the_photo_was_taken(
+    client: TestClient, settings: Settings
+) -> None:
+    client.app.state.vision = FakeVision(  # type: ignore[attr-defined]
+        PhotoCheckOut(shows_task="met", what_it_shows="A shop counter", faces_present=False)
+    )
+    owner_id, owner = employer(client, settings)
+    job_id = post_job(settings, owner_id)
+    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
+        mongo[settings.mongo_db]["employer_jobs"].update_one(
+            {"_id": job_id},
+            {"$set": {"point": {"type": "Point", "coordinates": [73.9705, 17.7305]}, "radius_m": 150}},
+        )
+    me = student(client, with_profile=False)
+    client.post(f"/jobs/{job_id}/interest", headers=me)
+    [hire] = client.get("/employer/hires", headers=owner).json()
+    client.post(f"/employer/hires/{hire['id']}/decide", json={"decision": "accept"}, headers=owner)
+
+    spot = {"lat": "17.7306", "lng": "73.9706", "accuracy_m": "10"}  # about 15 m away
+    sent = client.post(
+        f"/jobs/{job_id}/proof",
+        files={"photo": ("w.jpg", photo(3, gps=False), "image/jpeg")},
+        data=spot,
+        headers=me,
+    )
+    assert sent.status_code == 200, sent.text
+    [hire] = client.get("/employer/hires", headers=owner).json()
+    check = hire["check"]
+    assert (check["place"], check["place_from"], check["site_village"], check["site_radius_m"]) == (
+        "met",
+        "phone",
+        "Rampur",
+        150,
+    )
+    assert check["site_distance_m"] < 30

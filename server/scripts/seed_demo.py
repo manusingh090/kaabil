@@ -14,6 +14,9 @@ the phone below and the development code (DEV_OTP, 1234 by default).
                          Rohit (a mission photo waiting for her), Sakshi (a skill she vouched for),
                          Amol (referred to a job), Neha (just joined, no card yet)
     partner  9000200001  Gram Panchayat Velhe
+    employer 9000300001  Gupta Kirana (Limb): two published jobs on the map; Priya is accepted for the
+                         shop helper job (she can send a photo of the work) and has asked about a
+                         dairy job; three more vacancies from two other employers around Satara
     admin    9000090001  Admin
 
 There is no teacher login any more: the mentor view replaced the teacher view on 2026-11-28.
@@ -23,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from kaabil.core.config import load_settings
@@ -31,7 +35,9 @@ from kaabil.models import (
     CareerPlan,
     ChatMessage,
     CohortMember,
+    EmployerJob,
     Endorsement,
+    JobHire,
     LedgerEntry,
     MentorModule,
     MissionTask,
@@ -55,6 +61,7 @@ from kaabil.shared.domain import (
     Studies,
     WhyPoint,
 )
+from kaabil.shared.geo import GeoPoint
 from kaabil.shared.missions import ProofCheck, hash_bands
 from kaabil.shared.modules import split
 from scripts.seed_careers import read_catalogue
@@ -63,6 +70,7 @@ from scripts.seed_missions import read_missions
 STUDENT = "+919000000001"
 MENTOR = "+919800020004"  # Meena Jadhav, from mentors.example.json
 PARTNER = "+919000200001"
+EMPLOYER = "+919000300001"  # Gupta Kirana, Limb
 ADMIN = "+919000090001"
 GROUP = "Sarkari naukri study group"
 PLACE = {"village": "Limb", "district": "Satara", "state": "Maharashtra"}
@@ -264,28 +272,145 @@ MODULES: list[dict[str, Any]] = [
 ]
 
 
-def _proof_photo() -> tuple[bytes, str]:
-    """A plain demo photo (a shelf of books), resized and hashed as the Proof Checker would."""
-    import io
-    import random
+# Gaon ke kaam: local vacancies as if sent by WhatsApp voice note and published by the employer, each with
+# the spot the work is done at (for the map and the Proof Checker's place check). Satara district.
+EMPLOYERS = [
+    (EMPLOYER, "Gupta Kirana"),
+    ("+919000300002", "Patil Dairy"),
+    ("+919000300003", "Jadhav Agro Services"),
+]
+JOBS: list[dict[str, Any]] = [
+    {
+        "key": "gupta_helper",
+        "owner": EMPLOYER,
+        "point": (17.7305, 73.9705),
+        "radius_m": 150,
+        "details": {
+            "shop": "Gupta Kirana",
+            "role": "Shop helper: billing and stock",
+            "village": "Limb",
+            "days": "Mon-Sat",
+            "hours": "4-8 pm",
+            "openings": 1,
+            "pay": 6000,
+            "period": "month",
+        },
+        "priya": "accepted",
+    },
+    {
+        "key": "gupta_delivery",
+        "owner": EMPLOYER,
+        "point": (17.7290, 73.9722),
+        "radius_m": 1000,
+        "details": {
+            "shop": "Gupta Kirana",
+            "role": "Home delivery helper (cycle)",
+            "village": "Limb",
+            "days": "Sat-Sun",
+            "hours": "9 am-1 pm",
+            "openings": 2,
+            "pay": 250,
+            "period": "day",
+        },
+    },
+    {
+        "key": "patil_milk",
+        "owner": "+919000300002",
+        "point": (17.7120, 74.0450),
+        "radius_m": 150,
+        "details": {
+            "shop": "Patil Dairy",
+            "role": "Milk collection record keeper",
+            "village": "Degaon",
+            "days": "Every day",
+            "hours": "6-9 am",
+            "openings": 1,
+            "pay": 4500,
+            "period": "month",
+        },
+        "priya": "interested",
+    },
+    {
+        "key": "jadhav_survey",
+        "owner": "+919000300003",
+        "point": (17.7000, 74.1600),
+        "radius_m": 2000,
+        "details": {
+            "shop": "Jadhav Agro Services",
+            "role": "Farm survey helper: crop and soil notes",
+            "village": "Koregaon",
+            "days": "3 days",
+            "hours": "8 am-2 pm",
+            "openings": 2,
+            "pay": 500,
+            "period": "day",
+        },
+    },
+    {
+        "key": "jadhav_nursery",
+        "owner": "+919000300003",
+        "point": (17.9530, 73.8910),
+        "radius_m": 300,
+        "details": {
+            "shop": "Jadhav Agro Services",
+            "role": "Plant nursery helper",
+            "village": "Wai",
+            "days": "Mon-Fri",
+            "hours": "7-11 am",
+            "openings": 1,
+            "pay": 3500,
+            "period": "month",
+        },
+    },
+]
 
-    from PIL import Image, ImageDraw
 
-    rng = random.Random(7)
-    img = Image.new("RGB", (900, 600), (236, 228, 210))
-    draw = ImageDraw.Draw(img)
-    for row in range(4):
-        x = 30
-        while x < 860:
-            w = rng.randint(18, 40)
-            draw.rectangle(
-                (x, 40 + row * 140, x + w, 160 + row * 140),
-                fill=tuple(rng.randint(40, 200) for _ in range(3)),
+async def _seed_jobs(db: Any, users: UserRepository, salt: str, sid: str, now: Any) -> None:
+    """Local vacancies with a place, plus Priya's hires. Safe to re-run: demo jobs are rebuilt."""
+    owners = {}
+    for phone, name in EMPLOYERS:
+        owner = await _user(users, salt, phone, "partner", name, partner_type="employer", lang="hi")
+        owners[phone] = owner.id
+    old = [r["_id"] async for r in db[EmployerJob.collection].find({"message_sid": {"$regex": "^demo:"}})]
+    await db[JobHire.collection].delete_many({"job_id": {"$in": old}})
+    await db[EmployerJob.collection].delete_many({"_id": {"$in": old}})
+    for j in JOBS:
+        lat, lon = j["point"]
+        job = EmployerJob.model_validate(
+            {
+                "_id": new_id(),
+                "owner_id": owners[j["owner"]],
+                "message_sid": f"demo:{j['key']}",
+                "provider": "vonage",
+                "lang": "hi",
+                "status": "published",
+                "details": j["details"],
+                "interested": [sid] if "priya" in j else [],
+                "point": GeoPoint.at(lat, lon),
+                "radius_m": j["radius_m"],
+            }
+        )
+        await db[EmployerJob.collection].insert_one(to_mongo(job))
+        if "priya" in j:
+            accepted = j["priya"] == "accepted"
+            hire = JobHire.model_validate(
+                {
+                    "_id": new_id(),
+                    "job_id": job.id,
+                    "student_id": sid,
+                    "employer_id": job.owner_id,
+                    "status": j["priya"],
+                    "accepted_at": now - timedelta(days=1) if accepted else None,
+                    "decided_at": now - timedelta(days=1) if accepted else None,
+                }
             )
-            x += w + 4
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=85)
-    photo = read_photo(buf.getvalue())
+            await db[JobHire.collection].insert_one(to_mongo(hire))
+
+
+def _proof_photo() -> tuple[bytes, str]:
+    """A real photo of a library shelf (CC0, see scripts/data/demo/README.md), resized and hashed as the
+    Proof Checker would."""
+    photo = read_photo((Path(__file__).parent / "data" / "demo" / "library_bookshelf.jpg").read_bytes())
     return photo.jpeg, photo.dhash
 
 
@@ -355,10 +480,23 @@ async def _seed_mentees(
         await db[Profile.collection].insert_one(doc)
         if "mission" in m:
             jpeg, dhash = _proof_photo()
+            # What the Proof Checker would say for this photo sent from Wai's library (mission_sites
+            # "wai_library"): the AI saw the task, the phone's location is 12 m from the site.
             check = ProofCheck(
                 shows_task="met",
-                what_it_shows="Shelves of books with numbered labels",
+                what_it_shows="Library shelves full of books, with a shelf label",
+                ai_checked=True,
+                looks_ai_made="no",
+                camera="samsung SM-A145F",
                 gps="missing",
+                phone_lat=17.95305,
+                phone_lng=73.89111,
+                phone_accuracy_m=9,
+                place="met",
+                place_from="phone",
+                site_village="Wai",
+                site_distance_m=12,
+                site_radius_m=20,
                 time="met",
                 taken_at=now - timedelta(hours=3),
             )
@@ -587,6 +725,9 @@ async def seed() -> None:
                 )
             )
         )
+
+        # Gaon ke kaam: vacancies on the map, Priya accepted for one and interested in another
+        await _seed_jobs(db, users, salt, sid, now)
 
         # More students in Meena's group, so her "My students" list shows each kind
         await _seed_mentees(db, users, mentors, chats, salt, mentor, cohort.id, cohort.conversation_id, now)
