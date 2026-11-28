@@ -220,7 +220,7 @@ def test_gaon_missions_show_where_they_can_be_done(client: TestClient) -> None:
     missions = [i for i in out["items"] if i["kind"] == "mission"]
     assert missions and out["counts"]["missions"] == len(missions)
     nearest = min(missions, key=lambda m: m["distance_km"])
-    assert nearest["fits"] and nearest["radius_m"] >= 50 and "₹70" in nearest["subtitle"]
+    assert nearest["fits"] and 10 <= nearest["radius_m"] <= 30 and "₹70" in nearest["subtitle"]
     assert {m["sub_kind"] for m in missions} <= {e.id for e in read_missions().missions}
     assert any("पानी" in m["title"] or "टंकी" in m["title"] for m in missions)  # titles in the asked language
     far = get(client, tok, "/map", lat=20.09, lon=73.93, radius_km=20)

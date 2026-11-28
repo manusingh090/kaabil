@@ -77,7 +77,7 @@ class MissionSite(Document):
     state: str = Field(max_length=60)
     point: GeoPoint
     radius_m: int = Field(
-        500, ge=50, le=5000, description="A proof photo should be taken within this distance"
+        25, ge=10, le=500, description="A proof photo should be taken within this distance"
     )
     approximate: bool = Field(
         True, description="Village centre from public maps until a person sets the spot"

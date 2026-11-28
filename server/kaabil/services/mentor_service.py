@@ -67,6 +67,22 @@ log = logging.getLogger(__name__)
 LANGS: tuple[Lang, ...] = ("hi", "mr", "en")
 
 
+WHY: dict[str, dict[Lang, str]] = {
+    "paths": {"en": "Same paths as your plan: ", "hi": "आपकी योजना के रास्ते: ", "mr": "तुमच्या योजनेतील मार्ग: "},
+    "district": {
+        "en": "In your district ({district})",
+        "hi": "आपके ज़िले में ({district})",
+        "mr": "तुमच्या जिल्ह्यात ({district})",
+    },
+    "speaks_hi": {"en": "Speaks Hindi", "hi": "हिंदी बोलते हैं", "mr": "हिंदी बोलतात"},
+    "speaks_mr": {"en": "Speaks Marathi", "hi": "मराठी बोलते हैं", "mr": "मराठी बोलतात"},
+    "speaks_en": {"en": "Speaks English", "hi": "अंग्रेज़ी बोलते हैं", "mr": "इंग्रजी बोलतात"},
+    "km": {"en": "Mentor about {km} km away", "hi": "मेंटर लगभग {km} km दूर", "mr": "मार्गदर्शक सुमारे {km} km दूर"},
+    "open": {"en": "Open: you can join at once", "hi": "खुला: अभी जुड़ सकते हैं", "mr": "खुला: लगेच सामील होऊ शकता"},
+}
+"""How Kaabil decided, in the reader's language (cohort suggestions)."""
+
+
 def not_found(what: str) -> ApiError:
     return ApiError(404, f"{what}_not_found", f"No {what.replace('_', ' ')} with this id")
 
@@ -198,23 +214,23 @@ class MentorService:
             shared = [c for c in cohort.career_ids if c in wanted]
             if shared:
                 score += 2 * len(shared)
-                why.append("Same paths as your plan: " + ", ".join(titles.get(c, c) for c in shared))
+                why.append(WHY["paths"][lang] + ", ".join(titles.get(c, c) for c in shared))
             if district and cohort.district and cohort.district.casefold() == district.casefold():
                 score += 1.5
-                why.append(f"In your district ({cohort.district})")
+                why.append(WHY["district"][lang].format(district=cohort.district))
             if user.lang in cohort.languages:
                 score += 1
-                why.append({"hi": "Speaks Hindi", "mr": "Speaks Marathi", "en": "Speaks English"}[user.lang])
+                why.append(WHY["speaks_" + user.lang][lang])
             mentor = await self._mentors.mentor(cohort.mentor_id)
             if near is not None and mentor is not None and mentor.point is not None:
                 km = km_between(near, mentor.point)
                 if km <= 50:
                     score += 1 - km / 50
-                    why.append(f"Mentor about {km:.0f} km away")
+                    why.append(WHY["km"][lang].format(km=f"{km:.0f}"))
             if career and not shared:
                 continue
             if cohort.open:
-                why.append("Open: you can join at once")
+                why.append(WHY["open"][lang])
             scored.append((score, cohort, why))
         scored.sort(key=lambda x: -x[0])
         return [await self._cohort_out(c, me, lang, why, score) for score, c, why in scored]

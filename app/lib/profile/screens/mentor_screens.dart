@@ -14,6 +14,17 @@ import '../reply_player.dart';
 import '../ui.dart';
 import 'know_me_screen.dart' show Recorder;
 
+/// "14:05" today, "27 Nov 14:05" on another day, in the phone's own time.
+String _time(DateTime at) {
+  final t = at.toLocal();
+  final now = DateTime.now();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final clock = '${two(t.hour)}:${two(t.minute)}';
+  if (t.year == now.year && t.month == now.month && t.day == now.day) return clock;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${t.day} ${months[t.month - 1]} $clock';
+}
+
 void _push(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
@@ -618,14 +629,21 @@ class _ChatScreenState extends State<ChatScreen> {
               en: widget.title,
               hi: widget.title,
               mr: widget.title,
-              trailing: c?.other?.phone == null
-                  ? null
-                  : IconButton(
+              trailing: c?.other?.phone != null
+                  ? IconButton(
                       key: const Key('chat-call'),
                       tooltip: '${app.l('Call', 'कॉल', 'कॉल')} ${c!.other!.phone}',
                       icon: const Icon(Icons.call, color: K.green),
                       onPressed: () => callNumber(c.other!.phone!),
-                    ),
+                    )
+                  : c?.cohortId != null
+                  ? IconButton(
+                      key: const Key('chat-group-info'),
+                      tooltip: app.l('Group members', 'ग्रुप के सदस्य', 'गटातील सदस्य'),
+                      icon: const Icon(Icons.groups, color: K.blue),
+                      onPressed: () => _push(context, CohortScreen(cohortId: c!.cohortId!)),
+                    )
+                  : null,
               below: c == null
                   ? null
                   : Text(
@@ -646,6 +664,28 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: _error != null
                   ? Center(child: Text(_error!))
+                  : c != null && _messages.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          c.kind == 'group'
+                              ? app.l(
+                                  'No messages yet. Say namaste to your group!',
+                                  'अभी कोई संदेश नहीं। अपने ग्रुप को नमस्ते कहिए!',
+                                  'अजून संदेश नाहीत. तुमच्या गटाला नमस्कार म्हणा!',
+                                )
+                              : app.l(
+                                  'No messages yet. Ask your first question.',
+                                  'अभी कोई संदेश नहीं। अपना पहला सवाल पूछिए।',
+                                  'अजून संदेश नाहीत. तुमचा पहिला प्रश्न विचारा.',
+                                ),
+                          key: const Key('chat-empty'),
+                          textAlign: TextAlign.center,
+                          style: K.small,
+                        ),
+                      ),
+                    )
                   : ListView.builder(
                       key: const Key('messages'),
                       controller: _scroll,
@@ -766,6 +806,13 @@ class _Bubble extends StatelessWidget {
               ),
             if (!m.translated && m.original.isNotEmpty && !m.mine)
               Text(app.l('Not translated', 'अनुवाद नहीं हुआ', 'भाषांतर झाले नाही'), style: K.tiny),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Text(
+                _time(m.createdAt),
+                style: TextStyle(fontSize: 11, color: m.mine ? K.nightLine : K.muted),
+              ),
+            ),
           ],
         ),
       ),

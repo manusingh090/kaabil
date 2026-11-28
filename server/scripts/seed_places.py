@@ -80,7 +80,7 @@ def read_mission_sites(path: Path = DATA / "mission_sites.json") -> list[Mission
             district=s["district"],
             state=s["state"],
             point=GeoPoint.at(s["lat"], s["lon"]),
-            radius_m=s.get("radius_m", 500),
+            radius_m=s.get("radius_m", 25),
             approximate=s.get("approximate", True),
             checked_at=checked,
         )
