@@ -12,6 +12,7 @@ import 'mentors.dart';
 import 'models.dart';
 import 'money.dart';
 import 'near_me.dart';
+import 'notifications.dart';
 import 'profile.dart';
 import 'student.dart';
 import 'teacher.dart';
@@ -697,6 +698,22 @@ class KaabilApi {
 
   Future<ReferralData> setReferral(String referralId, String status) async =>
       ReferralData.fromJson((await _send('PATCH', '/referrals/$referralId', body: {'status': status})) as Json);
+
+  // ---------------------------------------------------------------- in-app alerts
+
+  /// Alerts newest first, written in [lang]. For older ones pass [NoticePage.nextBefore] as [before].
+  Future<NoticePage> alerts({String? before, int limit = 20, String? lang}) async =>
+      NoticePage.fromJson(await _getObj('/notifications', {
+        'limit': '$limit',
+        if (before != null) 'before': before,
+        if (lang != null) 'lang': lang,
+      }));
+
+  /// The number on the bell.
+  Future<int> unreadAlerts() async => ((await _getObj('/notifications/unread-count'))['count'] as int?) ?? 0;
+
+  Future<NoticeData> readAlert(String alertId, {String? lang}) async => NoticeData.fromJson(
+      (await _send('POST', '/notifications/$alertId/read', body: {}, query: _lang(lang))) as Json);
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

@@ -7,6 +7,7 @@ import 'package:kaabil_core/kaabil_core.dart';
 import '../../app/theme.dart';
 import '../app.dart';
 import '../ui.dart';
+import 'alerts_screen.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
 import 'money_screens.dart';
@@ -95,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: Text('Kaabil', style: K.display(28, color: K.blue, height: 1)),
                     ),
+                    const AlertBell(),
+                    const SizedBox(width: 8),
                     LanguageButton(app: app),
                     const SizedBox(width: 8),
                     RoundButton(

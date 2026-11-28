@@ -12,6 +12,7 @@ import '../../platform/voice/voice.dart';
 import '../app.dart';
 import '../reply_player.dart';
 import '../ui.dart';
+import 'alerts_screen.dart';
 import 'know_me_screen.dart' show Recorder;
 
 /// "14:05" today, "27 Nov 14:05" on another day, in the phone's own time.
@@ -879,6 +880,8 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                 child: Row(
                   children: [
                     Expanded(child: Text('Kaabil', style: K.display(28, color: K.blue, height: 1))),
+                    const AlertBell(),
+                    const SizedBox(width: 8),
                     LanguageButton(app: app),
                     const SizedBox(width: 8),
                     RoundButton(key: const Key('sign-out'), icon: Icons.logout, tooltip: app.l('Sign out', 'लॉग आउट', 'लॉग आउट'), onPressed: app.signOut),
