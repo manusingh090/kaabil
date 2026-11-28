@@ -13,8 +13,8 @@ import asyncio
 from kaabil.core.http import ApiError
 from kaabil.dto.map import CareerNearby, JobCounts, MapCentre, MapItem, MapOut, PlaceCareer, PlaceOut
 from kaabil.repositories.career_repository import CareerRepository
+from kaabil.repositories.employer_job_repository import EmployerJobRepository
 from kaabil.repositories.mentor_repository import MentorRepository
-from kaabil.repositories.mission_repository import MissionRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.place_repository import PlaceRepository
 from kaabil.repositories.profile_repository import ProfileRepository
@@ -29,6 +29,13 @@ DEFAULT_CENTRE = GeoPoint.at(18.5204, 73.8567)  # Pune: the pilot's centre when 
 MAX_ITEMS = 150
 INSTITUTE_LIMIT = 100
 MENTOR_LIMIT = 30
+PER_PERIOD: dict[str, dict[Lang, str]] = {
+    "hour": {"en": "an hour", "hi": "प्रति घंटा", "mr": "प्रति तास"},
+    "day": {"en": "a day", "hi": "प्रति दिन", "mr": "प्रति दिवस"},
+    "week": {"en": "a week", "hi": "प्रति सप्ताह", "mr": "प्रति आठवडा"},
+    "month": {"en": "a month", "hi": "प्रति माह", "mr": "दरमहा"},
+    "task": {"en": "for the work", "hi": "पूरे काम के", "mr": "पूर्ण कामासाठी"},
+}
 KIND_WORDS = {"iti": "ITI", "polytechnic": "Polytechnic", "college": "College"}
 
 
@@ -44,7 +51,7 @@ class MapService:
         profiles: ProfileRepository,
         careers: CareerRepository,
         users: UserRepository,
-        missions: MissionRepository | None = None,
+        jobs: EmployerJobRepository | None = None,
         costs: CareerCostService | None = None,
     ) -> None:
         self._places = places
@@ -53,7 +60,7 @@ class MapService:
         self._careers = careers
         self._users = users
         self._costs = costs
-        self._missions_repo = missions
+        self._jobs = jobs
 
     async def _home_district(self, me: Principal) -> str | None:
         if me.role == "student":
@@ -103,33 +110,29 @@ class MapService:
         return []
 
     async def _mission_items(self, point: GeoPoint, radius_km: float, lang: Lang) -> list[MapItem]:
-        """Gaon Missions near the centre: each site is a village where a mission can be done. Open to
-        every student, so they always count as fitting."""
-        sites = await self._places.mission_sites_near(point, radius_km)
-        missions = (
-            await self._missions_repo.by_ids(list({s.mission_id for s, _ in sites}))
-            if sites and self._missions_repo
-            else {}
-        )
+        """Gaon ke kaam near the centre: published employer vacancies that have a place on the map. Open
+        to every student, so they always count as fitting. Titles are the employer's own words."""
+        if self._jobs is None:
+            return []
         items = []
-        for site, km in sites:
-            mission = missions.get(site.mission_id)
-            if mission is None or not mission.active:
+        for job, km in await self._jobs.published_near(point, radius_km):
+            d = job.details
+            if job.point is None or not d.role:
                 continue
-            entry = mission.entry
+            pay = f"₹{d.pay:,} {PER_PERIOD[d.period][lang]}" if d.pay and d.period else None
             items.append(
                 MapItem(
-                    id=site.id,
+                    id=job.id,
                     kind="mission",
-                    sub_kind=mission.id,
-                    lat=site.point.lat,
-                    lon=site.point.lon,
-                    title=entry.title.get(lang),
-                    subtitle=f"{site.village} · ₹{entry.pay.student} · {entry.skill.get(lang)}",
+                    sub_kind="job",
+                    lat=job.point.lat,
+                    lon=job.point.lon,
+                    title=d.role,
+                    subtitle=" · ".join(x for x in (d.village, d.shop, pay) if x),
                     distance_km=round(km, 1),
                     fits=True,
-                    approximate=site.approximate,
-                    radius_m=site.radius_m,
+                    approximate=False,
+                    radius_m=job.radius_m,
                 )
             )
         return items
@@ -325,6 +328,6 @@ def make_map_service(db: Db) -> MapService:
         ProfileRepository(db),
         CareerRepository(db),
         UserRepository(db),
-        missions=MissionRepository(db),
+        jobs=EmployerJobRepository(db),
         costs=make_career_cost_service(db),
     )

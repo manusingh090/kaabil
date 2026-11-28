@@ -12,11 +12,12 @@ from pymongo import MongoClient
 
 from kaabil.core.config import Settings
 from kaabil.main import create_app
-from kaabil.models import CareerPlan, Mission
+from kaabil.models import CareerPlan, EmployerJob, Mission
 from kaabil.repositories.mongo import connect, ensure_indexes, new_id, to_mongo
 from kaabil.repositories.place_repository import PlaceRepository
 from kaabil.services.mentor_seed import seed_mentor_network
 from kaabil.shared.domain import CareerCard, CareerRouteCard, Fact
+from kaabil.shared.geo import GeoPoint
 from scripts.seed_mentors import read_network
 from scripts.seed_missions import read_missions
 from scripts.seed_places import read_districts, read_mission_sites, read_places
@@ -214,15 +215,44 @@ def test_plan_cards_get_near_you_facts_from_code(client: TestClient, settings: S
     assert nearby["lawyer"]["institutes"] == 0 and nearby["lawyer"]["nearest_institute"] is None
 
 
-def test_gaon_missions_show_where_they_can_be_done(client: TestClient) -> None:
+def add_job(settings: Settings, village: str, lat: float, lon: float, status: str = "published") -> str:
+    job = EmployerJob.model_validate(
+        {
+            "_id": new_id(),
+            "owner_id": new_id(),
+            "message_sid": "test:" + new_id(),
+            "provider": "vonage",
+            "lang": "hi",
+            "status": status,
+            "details": {
+                "shop": "Gupta Kirana",
+                "role": "Shop helper",
+                "village": village,
+                "days": "Mon-Sat",
+                "hours": "4-8 pm",
+                "openings": 1,
+                "pay": 6000,
+                "period": "month",
+            },
+            "point": GeoPoint.at(lat, lon),
+            "radius_m": 150,
+        }
+    )
+    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
+        mongo[settings.mongo_db]["employer_jobs"].insert_one(to_mongo(job))
+    return job.id
+
+
+def test_gaon_ke_kaam_are_vacancies_with_a_place(client: TestClient, settings: Settings) -> None:
+    near = add_job(settings, "Limb", 17.7305, 73.9705)
+    closed = add_job(settings, "Degaon", 17.7120, 74.0450, status="closed")
+    far = add_job(settings, "Ozar", 20.09, 73.93)
     tok = token(client)
     out = get(client, tok, "/map", lat=17.68, lon=74.02, radius_km=20, lang="hi")
     missions = [i for i in out["items"] if i["kind"] == "mission"]
-    assert missions and out["counts"]["missions"] == len(missions)
-    nearest = min(missions, key=lambda m: m["distance_km"])
-    assert nearest["fits"] and 10 <= nearest["radius_m"] <= 30 and "₹70" in nearest["subtitle"]
-    assert {m["sub_kind"] for m in missions} <= {e.id for e in read_missions().missions}
-    assert any("पानी" in m["title"] or "टंकी" in m["title"] for m in missions)  # titles in the asked language
-    far = get(client, tok, "/map", lat=20.09, lon=73.93, radius_km=20)
-    assert {m["id"] for m in far["items"] if m["kind"] == "mission"} >= {"ozar_handpumps"}
-    assert not {m["id"] for m in far["items"] if m["kind"] == "mission"} & {m["id"] for m in missions}
+    assert [m["id"] for m in missions] == [near] and out["counts"]["missions"] == 1
+    [pin] = missions
+    assert (pin["sub_kind"], pin["title"], pin["radius_m"], pin["fits"]) == ("job", "Shop helper", 150, True)
+    assert pin["subtitle"] == "Limb · Gupta Kirana · ₹6,000 प्रति माह", "pay words in the asked language"
+    assert closed not in {i["id"] for i in out["items"]}
+    assert far in {i["id"] for i in get(client, tok, "/map", lat=20.09, lon=73.93, radius_km=20)["items"]}

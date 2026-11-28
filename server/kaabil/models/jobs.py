@@ -5,6 +5,7 @@ from pydantic import Field
 
 from kaabil.models.base import Index, UserDoc
 from kaabil.shared.common import Lang, ObjectIdStr
+from kaabil.shared.geo import GeoPoint
 from kaabil.shared.jobs import HireStatus, JobDraft, JobStatus
 from kaabil.shared.missions import ProofCheck
 
@@ -15,6 +16,7 @@ class EmployerJob(UserDoc):
         Index(name="whatsapp_message", keys=(("message_sid", 1),), unique=True),
         Index(name="owner_recent", keys=(("owner_id", 1), ("created_at", -1))),
         Index(name="job_queue", keys=(("status", 1), ("lease_until", 1))),
+        Index(name="point", keys=(("point", "2dsphere"),)),
     )
     owner_id: ObjectIdStr
     message_sid: str
@@ -29,6 +31,12 @@ class EmployerJob(UserDoc):
     lease_until: datetime | None = None
     claim: str | None = None
     interested: list[ObjectIdStr] = Field(default_factory=list)
+    point: GeoPoint | None = Field(
+        None, description="Where the work is done, for the map and the Proof Checker's place check"
+    )
+    radius_m: int = Field(
+        300, ge=10, le=5000, description="How far from the point a proof photo still counts"
+    )
 
 
 class JobHire(UserDoc):

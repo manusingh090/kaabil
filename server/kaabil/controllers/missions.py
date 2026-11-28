@@ -1,8 +1,17 @@
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
+from fastapi.responses import JSONResponse
 
-from kaabil.controllers.deps import MentorRole, Missions, Student, StudentOrMentor
+from kaabil.controllers.deps import (
+    MentorRole,
+    Missions,
+    ReaderLang,
+    Student,
+    StudentOrMentor,
+    Texts,
+    in_reader_lang,
+)
 from kaabil.core.http import ERRORS, ApiError, roles
 from kaabil.dto.missions import (
     MissionDecisionIn,
@@ -76,10 +85,12 @@ async def proof_photo(task_id: TaskId, me: StudentOrMentor, missions: Missions) 
 
 
 @router.get("/mentor/missions", response_model=list[MissionReviewOut], openapi_extra=roles("mentor"))
-async def missions_to_sign(me: MentorRole, missions: Missions) -> list[MissionReviewOut]:
+async def missions_to_sign(
+    me: MentorRole, missions: Missions, texts: Texts, lang: ReaderLang = None
+) -> JSONResponse:
     """Mission photos from the mentor's mentees that wait for a decision, oldest first, each with the
     Proof Checker's advice and the reasons to look closely."""
-    return await missions.to_sign(me.id)
+    return await in_reader_lang(texts, await missions.to_sign(me.id), me.id, lang)
 
 
 @router.post(

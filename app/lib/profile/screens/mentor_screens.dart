@@ -126,6 +126,22 @@ class _MentorsScreenState extends State<MentorsScreen> {
                   style: K.small,
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: HomeTile(
+                  key: const Key('modules'),
+                  icon: Icons.menu_book_outlined,
+                  tint: K.blueTint,
+                  ink: K.blue,
+                  title: app.l('Learn from mentors', 'मेंटर से सीखें', 'मार्गदर्शकांकडून शिका'),
+                  subtitle: app.l(
+                    'Short courses by mentors, some free',
+                    'मेंटर के छोटे कोर्स, कुछ मुफ़्त',
+                    'मार्गदर्शकांचे छोटे कोर्स, काही मोफत',
+                  ),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ModulesScreen())),
+                ),
+              ),
               if (_error != null) Padding(padding: const EdgeInsets.all(20), child: Text(_error!, style: const TextStyle(color: K.red))),
               if (chats == null || suggested == null)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))

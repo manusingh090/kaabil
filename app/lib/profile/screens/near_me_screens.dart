@@ -48,9 +48,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
   final _list = ScrollController();
   late final Locator _locator = widget.locator ?? Locator();
   final _speaker = Speaker();
-  // CSR missions are no longer shown to students (Village Missions are employer jobs now), so their
-  // sites stay off the map; mentors may refer them later.
-  final Set<NearFilter> _filters = {...NearFilter.values}..remove(NearFilter.missions);
+  final Set<NearFilter> _filters = {...NearFilter.values};
   bool _fitsOnly = false;
   NearMeData? _data;
   MapItemData? _selected;
@@ -241,6 +239,15 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     count: counts?.work,
                     on: _filters.contains(NearFilter.work),
                     onTap: () => _toggle(NearFilter.work),
+                  ),
+                  _FilterButton(
+                    key: const Key('filter-missions'),
+                    icon: Icons.handyman,
+                    colour: K.peachInk,
+                    label: app.l('Gaon ke kaam', 'गाँव के काम', 'गावातील कामे'),
+                    count: counts?.missions,
+                    on: _filters.contains(NearFilter.missions),
+                    onTap: () => _toggle(NearFilter.missions),
                   ),
                   FilterChip(
                     key: const Key('fits-only'),
@@ -692,23 +699,10 @@ class _PinCard extends StatelessWidget {
     final screen = switch (item.kind) {
       'institute' => PlaceScreen(placeId: item.id),
       'mentor' => MentorScreen(mentorId: item.id),
-      'mission' => await _missionScreen(context),
+      'mission' => const MissionsScreen(),
       _ => null,
     };
     if (screen != null) await navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
-  }
-
-  /// The one mission this pin is for (its task page); the missions list only if it cannot be found.
-  Future<Widget> _missionScreen(BuildContext context) async {
-    final app = context.profileState;
-    try {
-      final data = await app.api.villageMissions(lang: app.lang);
-      final mission = data.missions.where((m) => m.id == item.subKind).firstOrNull;
-      if (mission != null) return MissionScreen(mission: mission);
-    } on ApiException {
-      // fall back to the list, which shows its own error
-    }
-    return const MissionsScreen();
   }
 
   @override
@@ -717,7 +711,7 @@ class _PinCard extends StatelessWidget {
     final what = switch (item.kind) {
       'institute' => app.l('Place to study', 'पढ़ने की जगह', 'शिकण्याचे ठिकाण'),
       'mentor' => app.l('Mentor', 'मेंटर', 'मार्गदर्शक'),
-      'mission' => app.l('Gaon Mission', 'गाँव का काम', 'गावातील काम'),
+      'mission' => app.l('Local job', 'गाँव का काम', 'गावातील काम'),
       _ => app.l('Work', 'काम', 'काम'),
     };
     final spoken = '${item.title}. ${item.subtitle}. ${_about(app, item.distanceKm)}.';

@@ -7,6 +7,7 @@ from pymongo.errors import DuplicateKeyError
 from kaabil.models.jobs import EmployerJob
 from kaabil.repositories.mongo import Db, new_id, to_mongo
 from kaabil.shared.common import utcnow
+from kaabil.shared.geo import GeoPoint
 from kaabil.shared.jobs import ConfirmedJob, JobDraft
 
 
@@ -105,3 +106,26 @@ class EmployerJobRepository:
             {"$addToSet": {"interested": student}},
         )
         return result.matched_count == 1
+
+    async def published_near(
+        self, point: GeoPoint, radius_km: float, limit: int = 60
+    ) -> list[tuple[EmployerJob, float]]:
+        """Published vacancies with a place on the map within the radius, nearest first, with km."""
+        pipeline: list[dict[str, Any]] = [
+            {
+                "$geoNear": {
+                    "near": point.model_dump(),
+                    "distanceField": "_km",
+                    "distanceMultiplier": 0.001,
+                    "maxDistance": radius_km * 1000,
+                    "query": {"status": "published"},
+                    "spherical": True,
+                }
+            },
+            {"$limit": limit},
+        ]
+        out = []
+        async for raw in await self.rows.aggregate(pipeline):
+            km = float(raw.pop("_km"))
+            out.append((EmployerJob.model_validate(raw), km))
+        return out

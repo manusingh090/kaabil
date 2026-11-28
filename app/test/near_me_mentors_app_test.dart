@@ -311,8 +311,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('fits-only')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('filter-missions')), findsNothing, reason: 'CSR missions are off the student map');
-    expect(find.byKey(const Key('row-limb_water_tank')), findsNothing);
+    expect(find.byKey(const Key('filter-missions')), findsOneWidget, reason: 'Gaon ke kaam: vacancies with a place');
+    expect(find.byKey(const Key('row-limb_water_tank')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('row-govt_iti_satara')));
     await tester.pumpAndSettle();

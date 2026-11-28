@@ -26,13 +26,20 @@ from kaabil.repositories.mission_repository import MissionRepository, SeenPhoto
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
-from kaabil.services.mission_service import MAX_PHOTO_BYTES, PhoneSpot, time_verdict, usable_phone
+from kaabil.services.mission_service import (
+    MAX_PHOTO_BYTES,
+    PhoneSpot,
+    Place,
+    place_verdict,
+    time_verdict,
+    usable_phone,
+)
 from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.teacher_service import student_name
 from kaabil.shared.common import utcnow
 from kaabil.shared.geo import GeoPoint, km_between
 from kaabil.shared.jobs import ConfirmedJob, HireDecision, HireStatus, ProofDecision
-from kaabil.shared.missions import REUSE_DISTANCE, ProofCheck, ReusedFrom
+from kaabil.shared.missions import REUSE_DISTANCE, PlaceFrom, ProofCheck, ReusedFrom
 
 ANSWERED = frozenset({"accepted", "proof_sent", "redo", "confirmed"})
 """Statuses after the employer said yes: both sides may see each other's number."""
@@ -55,6 +62,30 @@ def _job_title(job: EmployerJob) -> str:
 
 def _employer_name(job: EmployerJob, employer: User | None) -> str:
     return job.details.shop or (employer.name if employer else "") or "The employer"
+
+
+def job_place(
+    job: EmployerJob, lat: float | None, lng: float | None, accuracy_m: float | None, phone: PhoneSpot | None
+) -> Place:
+    """Where the photo was taken against the vacancy's point: the photo's GPS, else the phone's. A
+    vacancy with no point (an older voice note) cannot be checked, so the place stays not sure."""
+    source: PlaceFrom
+    if lat is not None and lng is not None:
+        spot, accuracy, source = GeoPoint.at(lat, lng), accuracy_m, "photo"
+    elif phone is not None:
+        spot, accuracy, source = GeoPoint.at(phone.lat, phone.lng), phone.accuracy_m, "phone"
+    else:
+        return Place()
+    if job.point is None:
+        return Place(source=source)
+    metres = km_between(spot, job.point) * 1000
+    return Place(
+        verdict=place_verdict(metres, job.radius_m, accuracy, source),
+        source=source,
+        village=job.details.village,
+        distance_m=round(metres),
+        radius_m=job.radius_m,
+    )
 
 
 class JobHireService:
@@ -158,6 +189,7 @@ class JobHireService:
         if phone is not None and photo.lat is not None and photo.lng is not None:
             km = km_between(GeoPoint.at(photo.lat, photo.lng), GeoPoint.at(phone.lat, phone.lng))
             gap = round(km * 1000)
+        place = job_place(job, photo.lat, photo.lng, photo.gps_accuracy_m, phone)
         role, shop, village = job.details.role or "", job.details.shop or "", job.details.village or ""
         shows = f"The work done for this job: {role} at {shop}, {village}"[:300]
         ai = await check_photo(self._vision, f"{role} at {shop}", shows, photo.jpeg)
@@ -176,8 +208,11 @@ class JobHireService:
             phone_lng=phone.lng if phone else None,
             phone_accuracy_m=phone.accuracy_m if phone else None,
             phone_gap_m=gap,
-            place="not_sure",  # a vacancy has a village name, not a point, so the place is not checked yet
-            place_from="photo" if photo.lat is not None else ("phone" if phone else None),
+            place=place.verdict,
+            place_from=place.source,
+            site_village=place.village,
+            site_distance_m=place.distance_m,
+            site_radius_m=place.radius_m,
             taken_at=photo.taken_at,
             time=time_verdict(photo.taken_at, hire.accepted_at, utcnow()),
             camera=photo.meta.camera,
