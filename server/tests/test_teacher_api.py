@@ -1,4 +1,5 @@
-"""Teacher view: classes and join codes, checking profiles, alerts. A teacher sees only their own students."""
+"""Teacher endpoints (older; the app shows a mentor view since 2026-11-28): classes and join codes, the
+students in them, alerts. Profiles are no longer checked. A teacher sees only their own students."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -87,105 +88,22 @@ def test_wrong_code_and_wrong_roles(client: TestClient, settings: Settings) -> N
     student = login(client, STUDENT)["access_token"]
     assert join(client, student, "ZZZZZZ").json()["error"]["code"] == "class_not_found"
     assert join(client, student, "abc").status_code == 422
-    assert client.get("/teacher/profiles", headers=bearer(student)).status_code == 403
+    assert client.get("/teacher/alerts", headers=bearer(student)).status_code == 403
+    assert client.get("/teacher/profiles", headers=bearer(student)).status_code == 404, (
+        "profile checks are gone"
+    )
     teacher = make_teacher(client, settings)
     assert join(client, teacher, new_class(client, teacher)["join_code"]).status_code == 403
     assert client.get("/teacher/alerts").status_code == 401
 
 
-def test_teacher_verifies_a_profile_and_the_card_shows_it(client: TestClient, settings: Settings) -> None:
+def test_joining_a_class_with_a_saved_profile_alerts_no_one(client: TestClient, settings: Settings) -> None:
     teacher = make_teacher(client, settings)
-    code = new_class(client, teacher)["join_code"]
     student = login(client, STUDENT)["access_token"]
-    assert join(client, student, code).status_code == 200
     save_profile(client, student)
-
-    waiting = client.get("/teacher/profiles", headers=bearer(teacher)).json()
-    assert len(waiting) == 1 and waiting[0]["status"] == "waiting_teacher"
-    assert waiting[0]["class_name"] == "B.Com 2" and waiting[0]["card"]["strengths"] == ["phone repair"]
-    alerts = client.get("/teacher/alerts", headers=bearer(teacher)).json()
-    assert [a["kind"] for a in alerts] == ["profile_to_verify"]
-
-    student_id = waiting[0]["student_id"]
-    done = client.post(
-        f"/teacher/profiles/{student_id}/verify", json={"decision": "verify"}, headers=bearer(teacher)
-    )
-    assert done.status_code == 200 and done.json()["status"] == "verified"
-    assert done.json()["card"]["verified"] is True and done.json()["card"]["verified_on"]
-
-    profile = client.get("/profile/me", headers=bearer(student)).json()
-    assert profile["status"] == "verified" and profile["verified_at"]
-    share = profile["card"]["share_code"]
-    assert client.get(f"/cards/{share}").json()["card"]["verified"] is True
-    assert client.get("/teacher/profiles", headers=bearer(teacher)).json() == []
-    assert client.get("/teacher/alerts", headers=bearer(teacher)).json() == [], "the alert closes"
-    again = client.post(
-        f"/teacher/profiles/{student_id}/verify", json={"decision": "verify"}, headers=bearer(teacher)
-    )
-    assert again.json()["error"]["code"] == "not_waiting"
-
-    edited = client.patch("/profile/me", json={"fields": profile["fields"]}, headers=bearer(student))
-    assert edited.json()["status"] == "waiting_teacher" and edited.json()["card"]["verified"] is False
-    assert len(client.get("/teacher/profiles", headers=bearer(teacher)).json()) == 1
-
-
-def test_asking_for_changes_needs_a_note_the_student_then_sees(
-    client: TestClient, settings: Settings
-) -> None:
-    teacher = make_teacher(client, settings)
-    student_body = login(client, STUDENT)
-    student = student_body["access_token"]
     assert join(client, student, new_class(client, teacher)["join_code"]).status_code == 200
-    save_profile(client, student)
-    url = f"/teacher/profiles/{student_body['user']['id']}/verify"
-    no_note = client.post(url, json={"decision": "request_changes"}, headers=bearer(teacher))
-    assert no_note.json()["error"]["code"] == "note_needed"
-    asked = client.post(
-        url, json={"decision": "request_changes", "note": "Add your tailoring work"}, headers=bearer(teacher)
-    )
-    assert asked.json()["status"] == "changes_requested"
-    profile = client.get("/profile/me", headers=bearer(student)).json()
-    assert profile["teacher_note"] == "Add your tailoring work" and profile["card"]["verified"] is False
-
-
-def test_profile_saved_before_joining_reaches_the_new_teacher(client: TestClient, settings: Settings) -> None:
-    teacher = make_teacher(client, settings)
-    code = new_class(client, teacher)["join_code"]
-    student = login(client, STUDENT)["access_token"]
-    save_profile(client, student)
-    assert client.get("/teacher/profiles", headers=bearer(teacher)).json() == []
-    assert join(client, student, code).status_code == 200
-    assert len(client.get("/teacher/profiles", headers=bearer(teacher)).json()) == 1
-    alerts = client.get("/teacher/alerts", headers=bearer(teacher)).json()
-    assert [a["kind"] for a in alerts] == ["profile_to_verify"]
-    closed = client.post(f"/teacher/alerts/{alerts[0]['id']}/close", headers=bearer(teacher))
-    assert closed.status_code == 200
     assert client.get("/teacher/alerts", headers=bearer(teacher)).json() == []
-    assert client.post(f"/teacher/alerts/{alerts[0]['id']}/close", headers=bearer(teacher)).status_code == 200
-
-
-def test_a_teacher_cannot_see_or_check_another_teachers_students(
-    client: TestClient, settings: Settings
-) -> None:
-    teacher = make_teacher(client, settings)
-    other = make_teacher(client, settings, OTHER_TEACHER)
-    new_class(client, other)
-    student_body = login(client, STUDENT)
-    student = student_body["access_token"]
-    assert join(client, student, new_class(client, teacher)["join_code"]).status_code == 200
-    save_profile(client, student)
-    alert_id = client.get("/teacher/alerts", headers=bearer(teacher)).json()[0]["id"]
-
-    assert client.get("/teacher/profiles", headers=bearer(other)).json() == []
-    assert client.get("/teacher/alerts", headers=bearer(other)).json() == []
-    verify = client.post(
-        f"/teacher/profiles/{student_body['user']['id']}/verify",
-        json={"decision": "verify"},
-        headers=bearer(other),
-    )
-    assert verify.json()["error"]["code"] == "student_not_found"
-    assert client.post(f"/teacher/alerts/{alert_id}/close", headers=bearer(other)).status_code == 404
-    assert client.get("/profile/me", headers=bearer(student)).json()["status"] == "waiting_teacher"
+    assert client.get("/profile/me", headers=bearer(student)).json()["status"] == "saved"
 
 
 def test_teacher_sees_the_students_in_the_class_and_one_students_details(
@@ -207,21 +125,21 @@ def test_teacher_sees_the_students_in_the_class_and_one_students_details(
     assert len(rows) == 2
     row = rows[student_id]
     assert (row["know_me"], row["class_name"], row["path_count"], row["money"]) == (
-        "waiting_teacher",
+        "saved",
         "B.Com 2",
         0,
         None,
     )
-    assert row["open_alerts"] == 1, "the profile waiting for a check"
+    assert row["open_alerts"] == 0
     assert row["studies_label"] is None or isinstance(row["studies_label"], str)
-    assert {r["know_me"] for r in rows.values()} == {"waiting_teacher", "not_started"}
+    assert {r["know_me"] for r in rows.values()} == {"saved", "not_started"}
     one_class = client.get(f"/teacher/students?class_id={school_class['id']}", headers=bearer(teacher))
     assert len(one_class.json()) == 2
 
     detail = client.get(f"/teacher/students/{student_id}", headers=bearer(teacher)).json()
     assert detail["fields"]["skills"] == ["phone repair"]
     assert detail["card"]["share_code"] and detail["paths"] == [] and detail["schemes"] == []
-    assert [a["kind"] for a in detail["alerts"]] == ["profile_to_verify"]
+    assert detail["alerts"] == []
     assert "facts" not in detail, "private answers never reach the teacher"
 
     assert client.get("/teacher/students", headers=bearer(other)).json() == []

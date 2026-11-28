@@ -142,6 +142,38 @@ class MentorRepository:
     async def count_members(self, cohort_id: str) -> int:
         return await self._members.count_documents({"cohort_id": cohort_id, "status": "member"})
 
+    async def mentors_of(self, student_id: str) -> list[str]:
+        """Mentor ids of the cohorts this student is a member of, the first one joined first (no repeats).
+
+        The first is the student's main mentor: they sign the student's Village Missions."""
+        cursor = self._members.find({"student_id": student_id, "status": "member"}).sort("created_at", 1)
+        cohort_ids = [raw["cohort_id"] async for raw in cursor]
+        if not cohort_ids:
+            return []
+        by_id = {
+            raw["_id"]: raw["mentor_id"]
+            async for raw in self._cohorts.find({"_id": {"$in": cohort_ids}}, {"mentor_id": 1})
+        }
+        found: list[str] = []
+        for cohort_id in cohort_ids:
+            mentor_id = by_id.get(cohort_id)
+            if mentor_id and mentor_id not in found:
+                found.append(mentor_id)
+        return found
+
+    async def mentees_of(self, mentor_id: str) -> list[str]:
+        """Student ids who are members of any of this mentor's cohorts (no repeats)."""
+        cohort_ids = [raw["_id"] async for raw in self._cohorts.find({"mentor_id": mentor_id}, {"_id": 1})]
+        if not cohort_ids:
+            return []
+        ids = await self._members.distinct(
+            "student_id", {"cohort_id": {"$in": cohort_ids}, "status": "member"}
+        )
+        return [str(i) for i in ids]
+
+    async def is_mentee(self, mentor_id: str, student_id: str) -> bool:
+        return student_id in await self.mentees_of(mentor_id)
+
     # ------------------------------------------------------------ openings, endorsements, referrals
 
     async def openings(self, career_ids: list[str] | None = None) -> list[Opening]:
@@ -169,6 +201,19 @@ class MentorRepository:
     async def insert_referral(self, referral: Referral) -> Referral:
         await self._referrals.insert_one(to_mongo(referral))
         return referral
+
+    async def same_referral(
+        self, mentor_id: str, student_id: str, opening_id: str | None, employer_job_id: str | None
+    ) -> Referral | None:
+        raw = await self._referrals.find_one(
+            {
+                "mentor_id": mentor_id,
+                "student_id": student_id,
+                "opening_id": opening_id,
+                "employer_job_id": employer_job_id,
+            }
+        )
+        return Referral.model_validate(raw) if raw else None
 
     async def referral(self, referral_id: str) -> Referral | None:
         raw = await self._referrals.find_one({"_id": referral_id})

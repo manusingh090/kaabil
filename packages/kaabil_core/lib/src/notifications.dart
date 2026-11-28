@@ -5,7 +5,8 @@ library;
 
 import 'models.dart' show Json;
 
-/// The screen a tap opens: scheme, mission, conversation, cohort, card or mentors; [id] says which one.
+/// The screen a tap opens: scheme, mission, conversation, cohort, card, mentors, student, missions_to_sign or
+/// modules; [id] says which one.
 class NoticeTarget {
   const NoticeTarget({required this.screen, this.id});
 

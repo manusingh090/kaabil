@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import ClassVar
+from typing import Any, ClassVar
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from kaabil.models.base import Document, Index, UserDoc
 from kaabil.shared.common import ObjectIdStr, Rupees, Slug, utcnow
@@ -31,13 +31,13 @@ class MissionTask(UserDoc):
     """One student's go at one mission. A student does each mission once.
 
     The photo is stored resized, with its hidden photo record (EXIF) removed after GPS and time are read,
-    and is shown only to the student and their teacher.
+    and is shown only to the student and their mentor.
     """
 
     collection: ClassVar[str] = "mission_tasks"
     indexes: ClassVar[tuple[Index, ...]] = (
         Index(name="student_mission_unique", keys=(("student_id", 1), ("mission_id", 1)), unique=True),
-        Index(name="teacher_status", keys=(("teacher_id", 1), ("status", 1), ("submitted_at", 1))),
+        Index(name="mentor_status", keys=(("mentor_id", 1), ("status", 1), ("submitted_at", 1))),
         Index(
             name="photo_hash", keys=(("photo_hash", 1),), partial_filter={"photo_hash": {"$type": "string"}}
         ),
@@ -46,8 +46,8 @@ class MissionTask(UserDoc):
 
     student_id: ObjectIdStr
     mission_id: Slug
-    teacher_id: ObjectIdStr | None = Field(
-        None, description="The teacher who signs, from the student's class"
+    mentor_id: ObjectIdStr | None = Field(
+        None, description="The mentor who signs: the student's main mentor when the photo was sent"
     )
     status: TaskStatus = "accepted"
     accepted_at: datetime = Field(default_factory=utcnow)
@@ -59,9 +59,19 @@ class MissionTask(UserDoc):
     )
     check: ProofCheck | None = None
     attempts: int = Field(0, ge=0)
-    teacher_note: str | None = Field(None, max_length=300)
+    mentor_note: str | None = Field(None, max_length=300)
     decided_by: ObjectIdStr | None = None
     decided_at: datetime | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _teacher_was_the_signer(cls, data: Any) -> Any:
+        # Tasks from before 2026-11-28 were signed by the class teacher.
+        if isinstance(data, dict) and ("teacher_id" in data or "teacher_note" in data):
+            data = dict(data)
+            data.setdefault("mentor_id", data.pop("teacher_id", None))
+            data.setdefault("mentor_note", data.pop("teacher_note", None))
+        return data
 
 
 class LedgerEntry(UserDoc):
@@ -84,3 +94,11 @@ class LedgerEntry(UserDoc):
     rupees: Rupees
     status: PayStatus
     funded_by: str = Field(max_length=120)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _teacher_share_is_the_mentor_share(cls, data: Any) -> Any:
+        # Entries written before 2026-11-28 name the signer "teacher".
+        if isinstance(data, dict) and data.get("payee") == "teacher":
+            data = {**data, "payee": "mentor"}
+        return data

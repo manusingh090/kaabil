@@ -23,6 +23,7 @@ from kaabil.models.mentors import (
     Referral,
 )
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
+from kaabil.models.modules import MentorModule, ModulePurchase
 from kaabil.models.money import EligibilityCheck, Scheme
 from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
@@ -69,6 +70,8 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     District,
     MissionSite,
     EmployerJob,
+    MentorModule,
+    ModulePurchase,
 )
 
 __all__ = [
@@ -98,10 +101,12 @@ __all__ = [
     "Job",
     "LedgerEntry",
     "Mentor",
+    "MentorModule",
     "Message",
     "Mission",
     "MissionSite",
     "MissionTask",
+    "ModulePurchase",
     "Notification",
     "Opening",
     "Organisation",

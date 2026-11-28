@@ -322,6 +322,90 @@ class EndorsementData {
   final String? organisation;
 }
 
+/// A job a mentor can refer mentees to: an organisation's opening ([source] `opening`) or an employer's
+/// vacancy published from WhatsApp (`employer_job`). `GET /mentor/jobs`.
+class JobData {
+  const JobData({
+    required this.source,
+    required this.id,
+    required this.title,
+    required this.kind,
+    this.employer,
+    this.place,
+    this.about = '',
+    this.careerIds = const [],
+    this.skills = const [],
+    this.pay,
+    this.openings,
+    this.link,
+    this.openUntil,
+    this.fitsYourPaths = false,
+    this.nearYou = false,
+    this.referred = const [],
+  });
+
+  factory JobData.fromJson(Json j) => JobData(
+        source: (j['source'] as String?) ?? 'opening',
+        id: j['id'] as String,
+        title: (j['title'] as String?) ?? '',
+        kind: (j['kind'] as String?) ?? 'job',
+        employer: j['employer'] as String?,
+        place: j['place'] as String?,
+        about: (j['about'] as String?) ?? '',
+        careerIds: _strings(j['career_ids']),
+        skills: _strings(j['skills']),
+        pay: j['pay'] as String?,
+        openings: j['openings'] as int?,
+        link: j['link'] as String?,
+        openUntil: _date(j['open_until']),
+        fitsYourPaths: (j['fits_your_paths'] as bool?) ?? false,
+        nearYou: (j['near_you'] as bool?) ?? false,
+        referred: _strings(j['referred']),
+      );
+
+  final String source;
+  final String id;
+  final String title;
+
+  /// job, internship or task (openings); the pay period (employer jobs).
+  final String kind;
+  final String? employer;
+  final String? place;
+  final String about;
+  final List<String> careerIds;
+  final List<String> skills;
+  final String? pay;
+  final int? openings;
+  final String? link;
+  final DateTime? openUntil;
+  final bool fitsYourPaths;
+  final bool nearYou;
+
+  /// The mentor's mentees already referred to it.
+  final List<String> referred;
+
+  bool get fromWhatsApp => source == 'employer_job';
+}
+
+/// A student the mentor can refer (`GET /mentor/mentees`).
+class MenteeData {
+  const MenteeData({required this.id, required this.name, this.studies, this.place, this.careers = const []});
+
+  factory MenteeData.fromJson(Json j) => MenteeData(
+        id: j['id'] as String,
+        name: (j['name'] as String?) ?? '',
+        studies: j['studies'] as String?,
+        place: j['place'] as String?,
+        careers: _strings(j['careers']),
+      );
+
+  final String id;
+  final String name;
+  final String? studies;
+  final String? place;
+  final List<String> careers;
+}
+
 class ReferralData {
   const ReferralData({
     required this.id,
@@ -329,12 +413,14 @@ class ReferralData {
     required this.note,
     required this.status,
     this.opening,
+    this.job,
     this.student,
   });
 
   factory ReferralData.fromJson(Json j) => ReferralData(
         id: j['id'] as String,
         opening: j['opening'] is Json ? OpeningData.fromJson(j['opening'] as Json) : null,
+        job: j['job'] is Json ? JobData.fromJson(j['job'] as Json) : null,
         student: j['student'] is Json ? PersonData.fromJson(j['student'] as Json) : null,
         mentorName: (j['mentor_name'] as String?) ?? '',
         note: (j['note'] as String?) ?? '',
@@ -343,6 +429,9 @@ class ReferralData {
 
   final String id;
   final OpeningData? opening;
+
+  /// The job referred to, from either source.
+  final JobData? job;
   final PersonData? student;
   final String mentorName;
   final String note;

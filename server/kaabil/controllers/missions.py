@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
 
-from kaabil.controllers.deps import Missions, Student, StudentOrTeacher, Teacher
+from kaabil.controllers.deps import MentorRole, Missions, Student, StudentOrMentor
 from kaabil.core.http import ERRORS, ApiError, roles
 from kaabil.dto.missions import (
     MissionDecisionIn,
@@ -33,7 +33,7 @@ async def list_missions(me: Student, missions: Missions, lang: TextLang = "en") 
 async def accept_mission(
     mission_id: MissionId, me: Student, missions: Missions, lang: TextLang = "en"
 ) -> MissionOut:
-    """Take the mission on ("I'll do it"). 409 `join_class_first` without a class. Safe to repeat."""
+    """Take the mission on ("I'll do it"). 409 `join_mentor_first` without a mentor. Safe to repeat."""
     return await missions.accept(me.id, mission_id, lang)
 
 
@@ -52,7 +52,7 @@ async def send_proof(
     """Send the photo, with the phone's location if the student allows it. The Proof Checker reads the
     photo's location and time, checks the place against the mission's sites (the photo's GPS, else the
     phone's), flags a reused photo and says whose it was, and the AI says whether it shows the task;
-    then the teacher approves or asks for a new photo. Sending the same photo again while it waits is a
+    then the mentor approves or asks for a new photo. Sending the same photo again while it waits is a
     safe retry."""
     if (lat is None) != (lng is None):
         raise ApiError(422, "location_incomplete", "Send both lat and lng, or neither")
@@ -67,27 +67,27 @@ async def send_proof(
     "/missions/tasks/{task_id}/photo",
     response_class=Response,
     responses={200: {"content": {"image/jpeg": {}}, "description": "The proof photo"}},
-    openapi_extra=roles("student", "teacher"),
+    openapi_extra=roles("student", "mentor"),
 )
-async def proof_photo(task_id: TaskId, me: StudentOrTeacher, missions: Missions) -> Response:
-    """The proof photo: only for the student who sent it and the teacher of their class (404 otherwise)."""
+async def proof_photo(task_id: TaskId, me: StudentOrMentor, missions: Missions) -> Response:
+    """The proof photo: only for the student who sent it and the mentor who signs it (404 otherwise)."""
     jpeg = await missions.photo(me.id, me.role, task_id)
     return Response(content=jpeg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
 
 
-@router.get("/teacher/missions", response_model=list[MissionReviewOut], openapi_extra=roles("teacher"))
-async def missions_to_sign(me: Teacher, missions: Missions) -> list[MissionReviewOut]:
-    """Mission photos from the teacher's students that wait for a decision, oldest first, each with the
+@router.get("/mentor/missions", response_model=list[MissionReviewOut], openapi_extra=roles("mentor"))
+async def missions_to_sign(me: MentorRole, missions: Missions) -> list[MissionReviewOut]:
+    """Mission photos from the mentor's mentees that wait for a decision, oldest first, each with the
     Proof Checker's advice and the reasons to look closely."""
     return await missions.to_sign(me.id)
 
 
 @router.post(
-    "/teacher/missions/{task_id}/decide", response_model=MissionDecisionOut, openapi_extra=roles("teacher")
+    "/mentor/missions/{task_id}/decide", response_model=MissionDecisionOut, openapi_extra=roles("mentor")
 )
 async def decide_mission(
-    task_id: TaskId, body: MissionDecisionIn, me: Teacher, missions: Missions
+    task_id: TaskId, body: MissionDecisionIn, me: MentorRole, missions: Missions
 ) -> MissionDecisionOut:
     """Approve (the student gets a Proof of Skill on the Kaabil Card; the CSR money is recorded: student,
-    teacher, Kaabil) or ask for a new photo with a note. 409 if it no longer waits for this teacher."""
+    mentor, Kaabil) or ask for a new photo with a note. 409 if it no longer waits for this mentor."""
     return await missions.decide(me.id, task_id, body)

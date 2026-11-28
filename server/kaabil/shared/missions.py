@@ -1,8 +1,8 @@
-"""Village Missions: real village tasks a student does with photo proof, signed by their teacher.
+"""Village Missions: real village tasks a student does with photo proof, signed by their mentor.
 
-Each mission is CSR-funded at a fixed amount split three ways (student, teacher, Kaabil). Amounts
+Each mission is CSR-funded at a fixed amount split three ways (student, mentor, Kaabil). Amounts
 come from the catalogue in MongoDB, never from an LLM. The Proof Checker only advises; the
-teacher always decides.
+mentor always decides.
 """
 
 from __future__ import annotations
@@ -20,12 +20,22 @@ class MissionPay(Model):
     """Where one mission's CSR money goes. Payouts are recorded in the ledger; nothing is sent yet."""
 
     student: Rupees
-    teacher: Rupees
+    mentor: Rupees = Field(
+        description="For the mentor who signs the proof (the class teacher until 2026-11-28)"
+    )
     kaabil: Rupees
+
+    @model_validator(mode="before")
+    @classmethod
+    def _teacher_share_is_the_mentor_share(cls, data: object) -> object:
+        # Catalogues seeded before 2026-11-28 call the signer's share "teacher".
+        if isinstance(data, dict) and "teacher" in data and "mentor" not in data:
+            data = {("mentor" if k == "teacher" else k): v for k, v in data.items()}
+        return data
 
     @property
     def total(self) -> int:
-        return self.student + self.teacher + self.kaabil
+        return self.student + self.mentor + self.kaabil
 
 
 class MissionEntry(Model):
@@ -59,14 +69,14 @@ class MissionCatalogue(Model):
 
 
 TaskStatus = Literal["accepted", "submitted", "approved", "redo"]
-"""accepted: the student took it on. submitted: a photo waits for the teacher. approved: signed,
-paid and on the Kaabil Card. redo: the teacher asked for a new photo (with a note)."""
+"""accepted: the student took it on. submitted: a photo waits for the mentor. approved: signed,
+paid and on the Kaabil Card. redo: the mentor asked for a new photo (with a note)."""
 
 PayStatus = Literal["owed", "held_for_guardian", "fee"]
 """owed: to be paid out (simulated in the prototype). held_for_guardian: the student is not known to be
 18 or over, so their share is kept for a guardian. fee: Kaabil's share, for servers, support, audits."""
 
-Payee = Literal["student", "teacher", "kaabil"]
+Payee = Literal["student", "mentor", "kaabil"]
 
 
 AiVerdict = Literal["likely", "possible", "no_signs"]
@@ -93,7 +103,7 @@ PlaceFrom = Literal["photo", "phone"]
 
 ReusedFrom = Literal["other_student", "own_other_mission", "own_redo"]
 """Whose earlier photo this one matches: another student's, the same student's for another mission, or
-the photo the teacher already asked them to replace."""
+the photo the mentor already asked them to replace."""
 
 Look = Literal["fine", "closely"]
 
@@ -248,7 +258,7 @@ def _far(metres: int) -> str:
 
 
 class SkillProof(Model):
-    """One teacher-signed Proof of Skill, shown on the Kaabil Card."""
+    """One mentor-signed Proof of Skill, shown on the Kaabil Card."""
 
     mission_id: Slug
     title: LocalText

@@ -58,5 +58,5 @@ async def public_card(
     share_code: Annotated[str, Path(pattern=r"^[A-Z0-9]{8}$")], profiles: Profiles, lang: CardLang = "en"
 ) -> PublicCardOut:
     """A shared Kaabil Card, in English unless `lang` asks for Hindi or Marathi.
-    Visible as soon as it is made; `card.verified` shows the teacher's check."""
+    Visible as soon as it is made."""
     return await profiles.public_card(share_code, lang)

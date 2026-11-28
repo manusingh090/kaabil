@@ -1,11 +1,11 @@
-"""Proof Checker (Village Missions): reads a mission photo and advises the teacher.
+"""Proof Checker (Village Missions): reads a mission photo and advises the mentor.
 
 Code does what code can check: the photo's own record (EXIF) for GPS and time, a perceptual hash
 (dHash) so a reused photo is flagged, and the file's metadata (camera, software, Content Credentials,
 the IPTC "made by AI" label, prompts that image generators save) for signs the photo was made or edited by
 AI. The vision model says whether the photo shows the task, whether faces are visible, and whether it
 looks AI-made. None of this is proof: metadata can be stripped (forwarding on a chat app does) and no
-detector is reliable, so every finding is advice. The teacher signs.
+detector is reliable, so every finding is advice. The mentor signs.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ AI_TOOLS: tuple[tuple[str, str], ...] = (
     ("ai generated", "an AI tool"),
     ("ai-generated", "an AI tool"),
 )
-"""Words in a photo's metadata that say an AI tool made it, with the name shown to the teacher.
+"""Words in a photo's metadata that say an AI tool made it, with the name shown to the mentor.
 Long, specific words only, so random bytes in an embedded thumbnail cannot match by chance."""
 
 EDITORS = (
@@ -84,7 +84,7 @@ EDITORS = (
     "remini",
     "fotor",
 )
-"""Editing apps that a Software tag may name. Editing is not cheating, but the teacher should know."""
+"""Editing apps that a Software tag may name. Editing is not cheating, but the mentor should know."""
 
 AI_SIZES = frozenset(
     {
@@ -339,18 +339,18 @@ village. Look only at what is visible in the photo. Answer:
   it looks like an ordinary phone photo. "not_sure" otherwise. Real village photos are often blurry,
   dark or badly framed: that is not a sign of AI.
 - ai_clues: the signs you saw, in a few words, or "" when there are none.
-You only advise. A teacher decides."""
+You only advise. A mentor decides."""
 
 
 async def check_photo(
     api: VisionApi | None, mission_title: str, photo_shows: str, jpeg: bytes
 ) -> PhotoCheckOut | None:
-    """The vision model's view of the photo; None when the check is unavailable (the teacher decides)."""
+    """The vision model's view of the photo; None when the check is unavailable (the mentor decides)."""
     if api is None:
         return None
     context = f"Task: {mission_title}\nThe photo should show: {photo_shows}"
     try:
         return await api.see(SYSTEM, context, jpeg, PhotoCheckOut)
-    except Exception as exc:  # any provider failure leaves the decision to the teacher
+    except Exception as exc:  # any provider failure leaves the decision to the mentor
         logger.warning("Proof Checker photo check failed: %s", type(exc).__name__)
         return None

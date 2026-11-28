@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import Field
 
 from kaabil.shared.common import EligibilityStatus, Model, ObjectIdStr
-from kaabil.shared.domain import AlertKind, Fit, KaabilCard, ProfileFields, ProfileStatus, Studies
+from kaabil.shared.domain import AlertKind, Fit, KaabilCard, ProfileFields, Studies
 
 
 class ClassIn(Model):
@@ -24,28 +24,6 @@ class ClassOut(Model):
     student_count: int
 
 
-class ProfileReviewOut(Model):
-    """A student's profile as their teacher sees it, to verify or send back."""
-
-    student_id: ObjectIdStr
-    name: str
-    class_name: str
-    fields: ProfileFields
-    studies: Studies = Field(description="Class or course and place, from the confirmed facts")
-    status: ProfileStatus
-    card: KaabilCard | None
-    teacher_note: str | None = None
-    verified_at: datetime | None = None
-    updated_at: datetime
-
-
-class ProfileVerifyIn(Model):
-    """verify: the card shows "verified". request_changes: the student sees the note and edits."""
-
-    decision: Literal["verify", "request_changes"]
-    note: str | None = Field(None, max_length=300, description="Needed when asking for changes")
-
-
 class AlertOut(Model):
     id: ObjectIdStr
     kind: AlertKind
@@ -55,7 +33,7 @@ class AlertOut(Model):
     created_at: datetime
 
 
-KnowMeStatus = Literal["not_started", "waiting_teacher", "verified", "changes_requested", "draft"]
+KnowMeStatus = Literal["not_started", "draft", "saved"]
 """Where the student is with Know me: not_started has no saved profile yet."""
 
 
@@ -103,8 +81,6 @@ class SchemeBrief(Model):
 class StudentDetailOut(StudentOut):
     fields: ProfileFields | None = Field(None, description="The five Know me fields; None before Know me")
     card: KaabilCard | None = None
-    teacher_note: str | None = None
-    verified_at: datetime | None = None
     paths: list[PathBrief] = Field(default_factory=list)
     plan_made_at: datetime | None = None
     schemes: list[SchemeBrief] = Field(default_factory=list)

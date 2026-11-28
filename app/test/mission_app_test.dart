@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 http.Response _json(Object body, [int status = 200]) =>
     http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
-/// A 1x1 PNG, so the teacher's photo view has a real image to show.
+/// A 1x1 PNG, so the mentor's photo view has a real image to show.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
@@ -23,7 +23,7 @@ final _png = base64Decode(
 Map<String, dynamic> _user(String role) => {
   'id': '665f1c2ab3e4d5f6a7b8c9d0',
   'role': role,
-  'name': role == 'teacher' ? 'Sunita' : 'Rahul',
+  'name': role == 'mentor' ? 'Meena' : 'Rahul',
   'lang': 'en',
   'phone_last4': '0001',
   'is_minor': true,
@@ -36,12 +36,12 @@ Map<String, dynamic> _mission(String? status) => {
   'why': 'Helps the panchayat plan repairs before summer.',
   'steps': ['Go with an adult', 'Look for leaks', 'Take one clear photo'],
   'skill': 'Field survey',
-  'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+  'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
   'funded_by': 'CSR partner (demo)',
   'minutes': 45,
   'task_id': status == null ? null : 't1',
   'status': status,
-  'teacher_note': null,
+  'mentor_note': null,
   'submitted_at': null,
 };
 
@@ -71,30 +71,28 @@ class _FakeServer {
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user(role), 'is_new': false});
       case ('GET', '/missions'):
         return _json({
-          'in_class': true,
+          'has_mentor': true,
           'earnings': {'approved': 1, 'owed': 0, 'held_for_guardian': 70},
           'missions': [_mission(status)],
         });
       case ('POST', '/missions/water_tank_check/accept'):
         status = 'accepted';
         return _json(_mission(status));
-      case ('GET', '/teacher/classes'):
-      case ('GET', '/teacher/profiles'):
-      case ('GET', '/teacher/alerts'):
-      case ('GET', '/teacher/students'):
+      case ('GET', '/cohorts/mine'):
+      case ('GET', '/conversations'):
         return _json([]);
-      case ('GET', '/teacher/missions'):
+      case ('GET', '/mentor/missions'):
         return _json([
           if (waiting)
             {
               'task_id': 't1',
               'student_id': 's1',
               'student_name': 'Rahul',
-              'class_name': 'B.Com 2',
+              'cohort_name': 'Sarkari naukri study group',
               'mission_id': 'water_tank_check',
               'title': 'Check the village water tank',
               'photo_shows': 'A village water tank or its outlet taps, outdoors.',
-              'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+              'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
               'submitted_at': '2026-11-25T10:30:00Z',
               'attempts': 1,
               'check': {
@@ -127,9 +125,9 @@ class _FakeServer {
         ]);
       case ('GET', '/missions/tasks/t1/photo'):
         return http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
-      case ('POST', '/teacher/missions/t1/decide'):
+      case ('POST', '/mentor/missions/t1/decide'):
         waiting = false;
-        return _json({'task_id': 't1', 'status': 'approved', 'student_rupees': 70, 'teacher_rupees': 10});
+        return _json({'task_id': 't1', 'status': 'approved', 'student_rupees': 70, 'mentor_rupees': 10});
     }
     return _json({
       'error': {'code': 'not_found', 'message': 'no'},
@@ -198,16 +196,20 @@ void main() {
     expect(find.byKey(const Key('pick-photo')), findsOneWidget, reason: 'next step: send the photo');
   });
 
-  testWidgets('a teacher sees the photo and the Proof Checker advice, then approves', (tester) async {
+  testWidgets('a mentor sees the photo and the Proof Checker advice, then approves', (tester) async {
     tester.view.physicalSize = const Size(480, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final server = _FakeServer('teacher');
+    final server = _FakeServer('mentor');
     final state = await _state(server);
-    await state.login('+919000100001');
+    await state.login('+919800020004');
     await tester.pumpWidget(ProfileApp(state: state));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('mentor-jobs')), findsOneWidget);
+    expect(find.byKey(const Key('mentor-modules')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('mentor-missions')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sign-t1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('mission-photo')), findsOneWidget);
@@ -222,6 +224,6 @@ void main() {
     await tester.tap(find.byKey(const Key('approve-mission')));
     await tester.pumpAndSettle();
     expect(server.lastBody, {'decision': 'approve'});
-    expect(find.byKey(const Key('sign-t1')), findsNothing, reason: 'back home, nothing left to sign');
+    expect(find.byKey(const Key('sign-t1')), findsNothing, reason: 'back on the list, nothing left to sign');
   });
 }

@@ -84,7 +84,7 @@ class _FakeServer {
         );
       case ('GET', '/missions'):
         return _json({
-          'in_class': true,
+          'has_mentor': true,
           'earnings': {'approved': 0, 'owed': 0, 'held_for_guardian': 0},
           'missions': [
             {
@@ -93,12 +93,12 @@ class _FakeServer {
               'why': 'Helps the panchayat plan repairs before summer.',
               'steps': ['Go with an adult', 'Look for leaks'],
               'skill': 'Field survey',
-              'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+              'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
               'funded_by': 'CSR partner (demo)',
               'minutes': 45,
               'task_id': null,
               'status': null,
-              'teacher_note': null,
+              'mentor_note': null,
               'submitted_at': null,
             },
           ],

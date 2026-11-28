@@ -29,7 +29,7 @@ from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRoute
 from kaabil.integrations.privacy import redact
 from kaabil.integrations.sarvam import SarvamError
 from kaabil.integrations.tracing import student_trace_name, trace_input, trace_output, trace_span
-from kaabil.models import Alert, CareerPlan, EligibilityCheck, Message, Profile, Thread, User
+from kaabil.models import CareerPlan, EligibilityCheck, Message, Profile, Thread, User
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.chat_repository import ChatRepository
 from kaabil.repositories.checkpoints import checkpoint_backend
@@ -40,11 +40,12 @@ from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.career_search import CatalogueSearch
+from kaabil.services.mentor_alerts import MentorAlertKind, MentorAlerts, make_mentor_alerts
 from kaabil.services.profile_service import card_from, save_facts
 from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
-from kaabil.shared.domain import AlertKind, Fact, FactKey, KaabilCard, Studies, merge_study_facts
+from kaabil.shared.domain import Fact, FactKey, KaabilCard, Studies, merge_study_facts
 
 logger = logging.getLogger(__name__)
 AUDIO_LINK_SECONDS = 300
@@ -94,8 +95,10 @@ class ChatService:
         careers: CareerRepository | None = None,
         schemes: SchemeRepository | None = None,
         vectors: ProfileVectors | None = None,
+        mentor_alerts: MentorAlerts | None = None,
     ) -> None:
         self._chats = chats
+        self._mentor_alerts = mentor_alerts
         self._vectors = vectors
         self._careers = careers
         self._schemes = schemes
@@ -229,24 +232,10 @@ class ChatService:
             raise OpenRouterError("The translated read-back is missing")
         return localized, None
 
-    async def _notify(self, user: User, state: GuideState, kind: AlertKind, ref_id: str) -> None:
-        teacher_id = await self._chats.teacher_id(user.class_id)
-        if teacher_id is None:
-            return
-        await self._chats.notify_teacher(
-            Alert(
-                id=stable_id("alert", user.id, state.message_id, kind),
-                teacher_id=teacher_id,
-                student_id=user.id,
-                kind=kind,
-                detail={
-                    "distress": "Please check on this student.",
-                    "profile_to_verify": "A profile is ready to verify.",
-                    "eligibility_check": "A scholarship check needs you: the rules and the AI differ.",
-                }[kind],
-                ref_id=ref_id,
-            )
-        )
+    async def _notify(self, user: User, kind: MentorAlertKind, ref_id: str) -> None:
+        """Tell the student's mentors (it was the class teacher before the mentor view)."""
+        if self._mentor_alerts is not None:
+            await self._mentor_alerts.alert(user.id, kind, ref_id)
 
     async def turn(
         self, me: Principal, form: ChatTurnForm, audio: bytes | None = None, filename: str = "answer.wav"
@@ -437,7 +426,7 @@ class ChatService:
                     )
                 )
                 if any(r.needs_teacher_check for r in state.eligibility.results):
-                    await self._notify(user, state, "eligibility_check", check.id)
+                    await self._notify(user, "eligibility_check", check.id)
             cards.extend(SchemeCardOut(result=r) for r in state.eligibility.results)
         if state.stage == "career_results":
             if state.save_career_plan and self._careers is not None:
@@ -485,10 +474,8 @@ class ChatService:
             if profile is not None and profile.card is not None:
                 card = await self._cards.card(profile, state.lang)
                 cards.append(ProfileCardOut(card=card or profile.card))
-            if state.save_profile and profile is not None:
-                await self._notify(user, state, "profile_to_verify", profile.id)
         if state.alert_teacher:
-            await self._notify(user, state, "distress", state.thread_id)
+            await self._notify(user, "distress", state.thread_id)
         out = ChatTurnOut(
             message_id=form.message_id,
             thread_id=thread_id,
@@ -638,6 +625,7 @@ async def chat_runtime(
                 careers,
                 schemes,
                 vectors,
+                make_mentor_alerts(db),
             )
     finally:
         await api.aclose()

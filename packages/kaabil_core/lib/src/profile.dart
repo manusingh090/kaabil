@@ -157,7 +157,8 @@ class Studies {
   }
 }
 
-/// The shareable Kaabil Card. [verified] is false until the student's teacher checks it.
+/// The shareable Kaabil Card, made and shareable as soon as the student agrees to their profile.
+/// No one checks it: trust comes from mentor endorsements and mentor-signed Proofs of Skill.
 class KaabilCardData {
   KaabilCardData({
     required this.firstName,
@@ -168,8 +169,6 @@ class KaabilCardData {
     required this.interests,
     required this.goals,
     this.proudMoment,
-    this.verified = false,
-    this.verifiedOn,
     this.shareCode,
   });
 
@@ -182,8 +181,6 @@ class KaabilCardData {
         interests: _strings(j['interests']),
         goals: _strings(j['goals']),
         proudMoment: j['proud_moment'] as String?,
-        verified: (j['verified'] as bool?) ?? false,
-        verifiedOn: _date(j['verified_on']),
         shareCode: j['share_code'] as String?,
       );
 
@@ -202,12 +199,10 @@ class KaabilCardData {
   final List<String> interests;
   final List<String> goals;
   final String? proudMoment;
-  final bool verified;
-  final DateTime? verifiedOn;
   final String? shareCode;
 }
 
-/// `GET /profile/me`. [status] is waiting_teacher, verified or changes_requested.
+/// `GET /profile/me`. [status] is draft (interview running) or saved (the card is made).
 class ProfileData {
   ProfileData({
     required this.studentId,
@@ -215,7 +210,6 @@ class ProfileData {
     this.studies = const Studies(),
     required this.status,
     this.card,
-    this.teacherNote,
     this.updatedAt,
     this.proofs = const [],
   });
@@ -226,7 +220,6 @@ class ProfileData {
         studies: j['studies'] is Json ? Studies.fromJson(j['studies'] as Json) : const Studies(),
         status: (j['status'] as String?) ?? 'draft',
         card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
-        teacherNote: j['teacher_note'] as String?,
         updatedAt: _date(j['updated_at']),
         proofs: ((j['proofs'] as List?) ?? const []).cast<Json>().map(SkillProofData.fromJson).toList(),
       );
@@ -236,13 +229,12 @@ class ProfileData {
   final Studies studies;
   final String status;
   final KaabilCardData? card;
-  final String? teacherNote;
   final DateTime? updatedAt;
 
-  /// Teacher-signed Proofs of Skill from Village Missions, oldest first.
+  /// Mentor-signed Proofs of Skill from Village Missions, oldest first.
   final List<SkillProofData> proofs;
 
-  bool get verified => status == 'verified';
+  bool get saved => status == 'saved';
 }
 
 /// One reply from `POST /chat/turn`.

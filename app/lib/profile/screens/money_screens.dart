@@ -472,9 +472,9 @@ class _SchemeCardState extends State<_SchemeCard> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 app.l(
-                  'Ask your teacher to check this one with you.',
-                  'इसे अपने टीचर के साथ जाँचें।',
-                  'हे तुमच्या शिक्षकांसोबत तपासा.',
+                  'Ask your mentor to check this one with you.',
+                  'इसे अपने मेंटर के साथ जाँचें।',
+                  'हे तुमच्या मार्गदर्शकांसोबत तपासा.',
                 ),
                 key: Key('teacher-check-${r.schemeId}'),
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: K.amberInk),

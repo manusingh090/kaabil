@@ -10,6 +10,7 @@ import 'card_screen.dart';
 import 'know_me_screen.dart';
 import 'mentor_screens.dart';
 import 'mission_screens.dart';
+import 'module_screens.dart';
 import 'money_screens.dart';
 import 'profile_screen.dart';
 
@@ -193,6 +194,13 @@ class _AlertsScreenState extends State<AlertsScreen> {
           return card != null ? CardScreen(card: card) : const ProfileScreen();
         case 'mentors':
           return const MentorsScreen();
+        case 'student':
+          return target.id == null ? null : StudentPageScreen(studentId: target.id!);
+        case 'missions_to_sign':
+          await app.refreshMentor();
+          return const MentorMissionsScreen();
+        case 'modules':
+          return app.isMentor ? const MentorModulesScreen() : const ModulesScreen();
       }
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));

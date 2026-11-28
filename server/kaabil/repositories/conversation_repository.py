@@ -41,6 +41,18 @@ class ConversationRepository:
             assert raw is not None
             return Conversation.model_validate(raw)
 
+    async def has_direct(self, mentor_id: str, student_id: str) -> bool:
+        return (
+            await self._conversations.find_one({"pair": f"{mentor_id}:{student_id}"}, {"_id": 1}) is not None
+        )
+
+    async def direct_students(self, mentor_id: str) -> list[str]:
+        """Students this mentor has a one-to-one chat with."""
+        cursor = self._conversations.find(
+            {"kind": "direct", "pair": {"$regex": f"^{mentor_id}:"}}, {"pair": 1}
+        )
+        return [raw["pair"].split(":", 1)[1] async for raw in cursor]
+
     async def for_member(self, user_id: str) -> list[Conversation]:
         cursor = self._conversations.find({"member_ids": user_id}).sort("last_message_at", -1)
         return [Conversation.model_validate(r) async for r in cursor]

@@ -92,7 +92,7 @@ def test_saved_profile_reply_carries_rahuls_card() -> None:
         }
     )
     assert isinstance(turn.cards[0], ProfileCardOut)
-    assert turn.cards[0].card.verified is False
+    assert turn.cards[0].card.share_code is not None
 
 
 def test_readback_stage_needs_a_summary() -> None:

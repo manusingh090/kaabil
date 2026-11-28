@@ -81,8 +81,6 @@ def to_out(profile: Profile, card: KaabilCard | None = None) -> ProfileOut:
         studies=Studies.from_facts(profile.facts),
         status=profile.status,
         card=card or profile.card,
-        teacher_note=profile.teacher_note,
-        verified_at=profile.verified_at,
         updated_at=profile.updated_at,
     )
 

@@ -188,8 +188,6 @@ class _BlueCard extends StatelessWidget {
                                 style: const TextStyle(fontSize: 13, color: K.nightLine),
                               ),
                             ),
-                          const SizedBox(height: 6),
-                          StatusBadge(verified: card.verified),
                         ],
                       ),
                     ),

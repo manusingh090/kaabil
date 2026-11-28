@@ -122,9 +122,9 @@ def test_confirmed_profile_is_saved_and_readable(client: TestClient, api: FakeAp
     )  # not saved before confirmation
     saved = send(client, token, thread_id=thread_id, action="agree")
     assert saved.status_code == 200 and saved.json()["stage"] == "saved"
-    assert saved.json()["cards"][0]["card"]["verified"] is False
+    assert "verified" not in saved.json()["cards"][0]["card"], "no one checks the card"
     profile = client.get("/profile/me", headers=bearer(token)).json()
-    assert profile["status"] == "waiting_teacher"
+    assert profile["status"] == "saved"
     assert profile["fields"]["skills"] == ["phone repair"] and profile["facts"] == []
     assert len(api.model_calls) == 3
 
@@ -348,38 +348,29 @@ def test_personal_details_are_removed_before_models_and_message_storage(
         assert "1234 5678 9012" not in stored["input_text_en"]
 
 
-def test_teacher_notices_are_durable_and_duplicate_confirmation_does_not_duplicate_them(
+def test_mentor_alerts_are_durable_and_a_replay_does_not_repeat_them(
     client: TestClient, settings: Settings, api: FakeApi
 ) -> None:
+    """The student's mentor (it was the class teacher before 2026-11-28) hears when the student sounds
+    distressed, once, even when the message is replayed. Saving the profile alerts no one."""
+    from tests.mentor_helpers import join_group, make_mentor
+
     identity = login(client)
     student_id = identity["user"]["id"]
-    teacher = login(client, "+919800000003")["user"]["id"]
-    class_id = "665f1c2ab3e4d5f6a7b8c9d9"
-    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
-        db = mongo[settings.mongo_db]
-        db["users"].update_one({"_id": teacher}, {"$set": {"role": "teacher"}})
-        db["classes"].insert_one(
-            {
-                "_id": class_id,
-                "teacher_id": teacher,
-                "name": "Class 10",
-                "institution": "Village School",
-                "join_code": "ABC123",
-                "created_at": utcnow(),
-                "updated_at": utcnow(),
-            }
-        )
-        db["users"].update_one({"_id": student_id}, {"$set": {"class_id": class_id}})
     token = identity["access_token"]
+    mentor, cohort_id = make_mentor(client, settings)
+    join_group(client, token, cohort_id)
+
+    def alerts() -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = client.get("/notifications", headers=bearer(mentor)).json()["items"]
+        return [n for n in items if n["kind"] in ("distress", "profile_to_verify")]
+
     tid = interview(client, token)
-    kwargs = {"thread_id": tid, "message_id": "teacher-notice-0001", "action": "agree"}
+    kwargs = {"thread_id": tid, "message_id": "mentor-notice-0001", "action": "agree"}
     assert send(client, token, **kwargs).status_code == 200
     assert send(client, token, **kwargs).json()["replayed"]
-    with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
-        notices = list(
-            mongo[settings.mongo_db]["alerts"].find({"teacher_id": teacher, "student_id": student_id})
-        )
-        assert len(notices) == 1 and notices[0]["kind"] == "profile_to_verify"
+    assert alerts() == [], "profiles are not checked, so saving one alerts no one"
+
     second_thread = send(client, token, action="start", button="profile").json()["thread_id"]
     api.decisions.append({"answers": {"distress": {"type": "noul", "noul": 0.98}}})
     distressed = send(
@@ -391,14 +382,12 @@ def test_teacher_notices_are_durable_and_duplicate_confirmation_does_not_duplica
     )
     assert replayed.json()["replayed"]
     assert send(client, token, thread_id=second_thread, text=GOAL).status_code == 409
+    [alert] = alerts()
+    assert alert["kind"] == "distress" and alert["values"]["student_id"] == student_id
+    assert alert["target"] == {"screen": "student", "id": student_id}
+    assert alert["text"].endswith("sounded upset while talking to Kaabil. Please check on them.")
     with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
-        notices = list(
-            mongo[settings.mongo_db]["alerts"].find({"teacher_id": teacher, "student_id": student_id})
-        )
-        assert len(notices) == 2 and {notice["kind"] for notice in notices} == {
-            "profile_to_verify",
-            "distress",
-        }
+        assert mongo[settings.mongo_db]["alerts"].count_documents({"student_id": student_id}) == 0
     assert len(api.model_calls) == 3
 
 

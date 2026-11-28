@@ -19,6 +19,7 @@ from kaabil.services.form_service import FormService, make_form_service
 from kaabil.services.map_service import MapService, make_map_service
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
+from kaabil.services.module_service import ModuleService, make_module_service
 from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
@@ -85,6 +86,10 @@ def get_mentor_service(request: Request) -> MentorService:
     )
 
 
+def get_module_service(request: Request) -> ModuleService:
+    return make_module_service(request.app.state.db)
+
+
 def get_notification_service(request: Request) -> NotificationService:
     return make_notification_service(request.app.state.db)
 
@@ -133,11 +138,12 @@ Teacher = Annotated[Principal, Depends(require("teacher"))]
 Teaching = Annotated[TeacherService, Depends(get_teacher_service)]
 Missions = Annotated[MissionService, Depends(get_mission_service)]
 WhatsApp = Annotated[WhatsAppService, Depends(get_whatsapp_service)]
-StudentOrTeacher = Annotated[Principal, Depends(require("student", "teacher"))]
+StudentOrMentor = Annotated[Principal, Depends(require("student", "mentor"))]
 Notifiable = Annotated[Principal, Depends(require("student", "teacher", "mentor"))]
 Notifications = Annotated[NotificationService, Depends(get_notification_service)]
 Forms = Annotated[FormService, Depends(get_form_service)]
 SignedIn = Annotated[Principal, Depends(require("student", "teacher", "mentor", "partner", "admin"))]
 MentorRole = Annotated[Principal, Depends(require("mentor"))]
 Mentors = Annotated[MentorService, Depends(get_mentor_service)]
+Modules = Annotated[ModuleService, Depends(get_module_service)]
 Maps = Annotated[MapService, Depends(get_map_service)]

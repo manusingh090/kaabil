@@ -20,8 +20,10 @@ from kaabil.dto.mentors import (
     CohortPatch,
     ConversationOut,
     EndorsementIn,
+    JobOut,
     MemberDecisionIn,
     MemberOut,
+    MenteeOut,
     MentorBrief,
     MentorOut,
     MessageOut,
@@ -41,6 +43,7 @@ from kaabil.models import (
     ChatMessage,
     Cohort,
     Conversation,
+    EmployerJob,
     Endorsement,
     Mentor,
     Opening,
@@ -50,6 +53,7 @@ from kaabil.models import (
 )
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.conversation_repository import ConversationRepository
+from kaabil.repositories.employer_job_repository import EmployerJobRepository
 from kaabil.repositories.mentor_repository import MentorRepository
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.repositories.profile_repository import ProfileRepository
@@ -98,7 +102,9 @@ class MentorService:
         notifications: NotificationService | None = None,
         voice: VoiceService | None = None,
         files: FileService | None = None,
+        jobs: EmployerJobRepository | None = None,
     ) -> None:
+        self._jobs = jobs
         self._mentors = mentors
         self._chats = chats
         self._users = users
@@ -622,12 +628,23 @@ class MentorService:
         return await self._endorsement_out(e)
 
     async def _referral_out(self, r: Referral, lang: Lang) -> ReferralOut:
-        opening = await self._mentors.opening(r.opening_id)
+        opening = await self._mentors.opening(r.opening_id) if r.opening_id else None
+        employer_job = (
+            await self._jobs.get(r.employer_job_id) if r.employer_job_id and self._jobs is not None else None
+        )
+        job = (
+            job_from_opening(opening, await self._mentors.organisation(opening.organisation_id))
+            if opening
+            else job_from_employer(employer_job)
+            if employer_job
+            else None
+        )
         student = await self._users.get(r.student_id)
         mentor = await self._users.get(r.mentor_id)
         return ReferralOut(
             id=r.id,
             opening=await self._opening_out(opening) if opening else None,
+            job=job,
             student=await self.person(student, lang) if student else None,
             mentor_name=mentor.name if mentor and mentor.name else "Mentor",
             note=r.note,
@@ -636,15 +653,33 @@ class MentorService:
         )
 
     async def refer(self, me: Principal, body: ReferralIn, lang: Lang = "en") -> ReferralOut:
+        """Refer a mentee to one job. Referring the same mentee to the same job again returns the first."""
         student = await self._user(body.student_id)
         if student.role != "student":
             raise ApiError(422, "not_a_student", "Only students can be referred")
-        opening = await self._mentors.opening(body.opening_id)
-        if opening is None:
-            raise not_found("opening")
+        if not await self._can_refer(me.id, student.id):
+            raise ApiError(403, "not_your_mentee", "Refer students in your groups or one-to-one chats only")
+        if body.opening_id is not None:
+            opening = await self._mentors.opening(body.opening_id)
+            if opening is None:
+                raise not_found("opening")
+            title = opening.title
+        else:
+            employer_job = await self._jobs.get(body.employer_job_id or "") if self._jobs else None
+            if employer_job is None or employer_job.status != "published":
+                raise not_found("employer_job")
+            title = job_from_employer(employer_job).title
+        same = await self._mentors.same_referral(me.id, student.id, body.opening_id, body.employer_job_id)
+        if same is not None:
+            return await self._referral_out(same, lang)
         r = await self._mentors.insert_referral(
             Referral(
-                id=new_id(), mentor_id=me.id, student_id=student.id, opening_id=opening.id, note=body.note
+                id=new_id(),
+                mentor_id=me.id,
+                student_id=student.id,
+                opening_id=body.opening_id,
+                employer_job_id=body.employer_job_id,
+                note=body.note,
             )
         )
         await self._notify(
@@ -652,9 +687,61 @@ class MentorService:
             key=f"referral:{r.id}",
             kind="referral",
             text_key="mentor.referred",
-            values={"opening": opening.title},
+            values={"opening": title},
         )
         return await self._referral_out(r, lang)
+
+    async def _can_refer(self, mentor_id: str, student_id: str) -> bool:
+        """A mentee: a member of one of the mentor's groups, or in a one-to-one chat with them."""
+        return await self._mentors.is_mentee(mentor_id, student_id) or await self._chats.has_direct(
+            mentor_id, student_id
+        )
+
+    async def mentees(self, me: Principal, lang: Lang = "en") -> list[MenteeOut]:
+        """Everyone the mentor can refer: group members first, then one-to-one chats."""
+        ids = await self._mentors.mentees_of(me.id)
+        ids += [i for i in await self._chats.direct_students(me.id) if i not in ids]
+        out = []
+        for user in await self._users.many(ids):
+            if user.role != "student":
+                continue
+            person = await self.person(user, lang)
+            out.append(
+                MenteeOut(
+                    id=user.id,
+                    name=person.name,
+                    studies=person.studies,
+                    place=person.place,
+                    careers=person.careers[:3],
+                )
+            )
+        order = {i: n for n, i in enumerate(ids)}
+        out.sort(key=lambda m: order.get(m.id, len(order)))
+        return out
+
+    async def jobs(self, me: Principal) -> list[JobOut]:
+        """Every job the mentor can refer to: organisations' openings and employers' published vacancies
+        from WhatsApp. Jobs on the mentor's paths and in their district first; each lists the mentor's
+        mentees already referred to it."""
+        mentor = await self._mentors.mentor(me.id)
+        paths = set(mentor.career_ids) if mentor else set()
+        district = (mentor.district or "").strip().lower() if mentor else ""
+        referred: dict[tuple[str, str], list[str]] = {}
+        for r in await self._mentors.referrals(mentor_id=me.id):
+            key = ("opening", r.opening_id) if r.opening_id else ("employer_job", r.employer_job_id or "")
+            referred.setdefault(key, []).append(r.student_id)
+        found: list[JobOut] = []
+        openings = await self._mentors.openings()
+        orgs = await self._mentors.organisations(sorted({o.organisation_id for o in openings}))
+        found += [job_from_opening(o, orgs.get(o.organisation_id)) for o in openings]
+        if self._jobs is not None:
+            found += [job_from_employer(j) for j in await self._jobs.list_jobs({"status": "published"})]
+        for job in found:
+            job.fits_your_paths = bool(paths & set(job.career_ids))
+            job.near_you = bool(district) and district in (job.place or "").lower()
+            job.referred = referred.get((job.source, job.id), [])
+        found.sort(key=lambda j: (not j.fits_your_paths, not j.near_you, j.title))
+        return found
 
     async def referrals(self, me: Principal, lang: Lang = "en") -> list[ReferralOut]:
         found = (
@@ -717,6 +804,43 @@ class MentorService:
             log.warning("Mentor notification not stored: %s", type(ex).__name__)
 
 
+PERIOD_WORDS = {"hour": "an hour", "day": "a day", "week": "a week", "month": "a month", "task": "a task"}
+
+
+def job_from_opening(opening: Opening, org: Organisation | None) -> JobOut:
+    return JobOut(
+        source="opening",
+        id=opening.id,
+        title=opening.title,
+        employer=org.name if org else None,
+        kind=opening.kind,
+        place=", ".join(p for p in (opening.district, opening.state) if p) or None,
+        about=opening.about,
+        career_ids=opening.career_ids,
+        skills=opening.skills,
+        link=opening.link,
+        open_until=opening.open_until,
+    )
+
+
+def job_from_employer(job: EmployerJob) -> JobOut:
+    """An employer's vacancy from a WhatsApp voice note, published by the employer (never a contact)."""
+    d = job.details
+    pay = f"₹{d.pay:,} {PERIOD_WORDS.get(d.period or '', '')}".strip() if d.pay else None
+    about = ", ".join(x for x in (d.days, d.hours) if x)
+    return JobOut(
+        source="employer_job",
+        id=job.id,
+        title=d.role or "Local job",
+        employer=d.shop,
+        kind=d.period or "job",
+        place=d.village,
+        about=about,
+        pay=pay,
+        openings=d.openings,
+    )
+
+
 async def new_cohort(
     mentors: MentorRepository, chats: ConversationRepository, mentor_id: str, body: CohortIn
 ) -> Cohort:
@@ -741,4 +865,5 @@ def make_mentor_service(
         make_notification_service(db),
         voice,
         files,
+        EmployerJobRepository(db),
     )

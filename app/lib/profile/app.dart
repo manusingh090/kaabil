@@ -7,7 +7,6 @@ import 'screens/home_screen.dart';
 import 'screens/jobs_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/mentor_screens.dart';
-import 'screens/teacher_screens.dart';
 import 'state.dart';
 
 /// Gives every screen the shared [ProfileState] and rebuilds them when it changes.
@@ -21,8 +20,9 @@ extension ProfileContext on BuildContext {
   ProfileState get profileState => ProfileScope.of(this);
 }
 
-/// The minimal Kaabil app: students (Know me, profile, Kaabil Card, Plan my path, Find money)
-/// and teachers (class, profiles to check, alerts). The login role picks the view.
+/// The minimal Kaabil app: students (Know me, profile, Kaabil Card, Plan my path, Find money, Village
+/// Missions, modules) and mentors (groups, chats, missions to sign, jobs to refer to, modules to sell).
+/// The login role picks the view. The mentor view replaced the teacher view on 2026-11-28.
 class ProfileApp extends StatelessWidget {
   const ProfileApp({super.key, required this.state});
 
@@ -45,6 +45,6 @@ class _Gate extends StatelessWidget {
     if (!app.signedIn) return const LoginScreen();
     if (app.me?.isEmployer == true) return const JobsScreen(employer: true);
     if (app.isMentor) return const MentorHomeScreen();
-    return app.isTeacher ? const TeacherHomeScreen() : const HomeScreen();
+    return const HomeScreen();
   }
 }

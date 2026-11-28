@@ -18,8 +18,8 @@ def test_every_text_has_three_languages_with_the_same_placeholders() -> None:
 def test_every_text_key_the_code_stores_has_a_text() -> None:
     used: set[str] = set()
     for path in ROOT.rglob("*.py"):
-        used |= set(re.findall(r'text_key="([a-z0-9_.]+)"', path.read_text()))
-        used |= set(re.findall(r'"((?:deadline|mission|mentor)\.[a-z_]+)"', path.read_text()))
+        used |= set(re.findall(r'text_key="([a-z0-9_.]+)"', path.read_text(encoding="utf-8")))
+        used |= set(re.findall(r'"((?:deadline|mission|mentor)\.[a-z_]+)"', path.read_text(encoding="utf-8")))
     assert used, "the search found the text keys"
     assert used <= set(TEXTS), used - set(TEXTS)
 

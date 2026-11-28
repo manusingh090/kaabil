@@ -21,10 +21,10 @@ Other docs:
 CLAUDE.md, CLAUDE.local.md.example, README.md, LICENSE (Apache 2.0)
 docs/                          KAABIL.md (source of truth), PROFILE_FLOW.md, architecture.md, demo_script.md, ROADMAP.md, PLAN_NEXT.md, images/
 server/                        backend (FastAPI + MongoDB), controller / service / repository; see server/README.md
-  kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money, teacher, missions, notifications and WhatsApp webhook work
+  kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money, mentors, modules, missions, notifications, jobs, WhatsApp; teacher (older)
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
-  kaabil/models/               25 application collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/models/               40 collections (incl. modules, module_purchases) + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
   kaabil/worker.py             background job worker (second process); jobs in services/job_service.py
   kaabil/integrations/         openrouter.py + sarvam.py + whatsapp.py + embeddings.py + storage.py; running Guide/Profile/Career/Eligibility graph; Proof Checker (agents/proof.py); other contracts draft
@@ -33,7 +33,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   openapi.json                 GENERATED contract (scripts/export_openapi.py); never edit by hand
 voice_models&profiler_agent/   Nikunj's standalone prototype: on-device speech benchmarks + a Profile Agent + a Career Agent (career/; see its README)
 app/                           Flutter. lib/main_profile.dart + lib/profile/: the minimal profile app for the new backend
-                               (login, Know me, profile, Kaabil Card, Village Missions, path cost charts, teacher view). lib/main.dart and the rest: OLD PoC app, kept
+                               (login, Know me, profile, Kaabil Card, Village Missions, path cost charts, modules, mentor view). lib/main.dart and the rest: OLD PoC app, kept
 packages/kaabil_core/          Dart API client; src/profile.dart, src/village_missions.dart, src/career_money.dart + the "new backend" section of api.dart are current
 partner_web/                   OLD partner portal (earlier PoC); to be rebuilt
 data/                          OLD starter data (earlier PoC); to be replaced
@@ -115,6 +115,14 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Mentor view replaces the teacher view; profiles are no longer checked (manusingh 090).
+  - **No profile check.** `ProfileStatus` is `draft` or `saved`; `KaabilCard.verified`/`verified_on` and the profile's `verified_by`, `verified_at`, `teacher_note` are gone (older documents still read: before-validators drop them and map `waiting_teacher`/`verified`/`changes_requested` to `saved`). `/teacher/profiles` and `/teacher/profiles/{id}/verify` removed; no `profile_to_verify` alert is made. Chat replies say the card is ready to share.
+  - **The mentor signs Village Missions.** The student's main mentor (`MentorRepository.mentors_of`: the first cohort they joined as a member) signs and gets the ₹10. `MissionTask.mentor_id`/`mentor_note`, payee `mentor`, `MissionPay.mentor` (`missions.json` renamed; old `teacher` keys and fields still read). Routes moved to `GET /mentor/missions` and `POST /mentor/missions/{task_id}/decide`; 409 `join_mentor_first`; `MissionsOut.has_mentor`; `MissionReviewOut.cohort_name`; `MissionDecisionOut.mentor_rupees`. The student is told the decision (`mission_decided`).
+  - **Alerts to mentors.** `services/mentor_alerts.py` sends distress, scholarship-check and photo-to-sign alerts as in-app notifications to the student's mentors (new texts `mentor.distress`, `mentor.eligibility_check`, `mentor.mission_to_sign`, `mission.approved`, `mission.redo`, `module.sold`; new tap targets `student`, `missions_to_sign`, `modules`). The class teacher no longer gets them.
+  - **Jobs and referrals.** `GET /mentor/jobs`: organisations' openings and employers' published WhatsApp vacancies in one `JobOut` (`source`), the mentor's paths and district first, with mentees already referred. `GET /mentor/mentees`. `Referral` takes `opening_id` or `employer_job_id` (exactly one); only mentees (group members or one-to-one chats, 403 `not_your_mentee`); a repeat returns the first.
+  - **Modules.** New collections `modules` and `module_purchases` (`models/modules.py`, `shared/modules.py`, `module_repository.py`, `module_service.py`, `controllers/modules.py`): mentors create, list (sales, earnings) and switch off modules; students browse, open and buy. Payment simulated; each purchase recorded once with the split (80% mentor, 20% Kaabil), and the mentor is alerted.
+  - App: teacher home and `teacher_screens.dart` removed (teacher accounts are refused at login, no teacher demo login); the mentor home has Missions to sign, Jobs (`MentorJobsScreen`, refer several mentees with a note) and My modules (`module_screens.dart`); students get "Learn from mentors"; no "verified" badge, teacher note or class-code box; Village Missions send a student with no mentor to Mentors. `kaabil_core`: `src/modules.dart`, `JobData`, `MenteeData`, `referToJob`, `mentorJobs`, `mentees`, module calls; renamed mission fields.
+  - Seed: `seed_demo` drops Sunita and her class; Meena signs Priya's missions and sells two modules (Priya bought one). Re-seed missions (`seed_missions`) and the demo (`seed_demo`). The Teacher Helper agent keeps its name (team rule); `needs_teacher_check` keeps its name in the API. No new dependencies.
 - 2026-11-28: Proof Checker: place, whose photo, time zone, summary (Jagdeep Singh), 4.5 of `docs/PLAN_NEXT.md`.
   - Place: the photo's EXIF GPS (and its accuracy), else the phone's location, which `POST /missions/{id}/proof` now takes as optional form fields `lat`, `lng`, `accuracy_m`, against the mission's nearest active `mission_sites` entry (`$geoNear`); its `radius_m`, or 1 km for an `approximate` village-centre site. A phone-only location is a note, not a red flag.
   - Reuse through an index: `mission_tasks.photo_hash_bands` (8 one-byte bands of the dHash, new index `photo_bands`) finds every photo within 6 bits without reading all hashes; older photos get bands at API startup. It says whose photo it was: `reused_from` other_student, own_other_mission or own_redo (the photo already sent back).

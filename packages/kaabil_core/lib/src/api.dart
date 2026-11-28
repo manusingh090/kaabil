@@ -11,6 +11,7 @@ import 'employer_jobs.dart';
 import 'forms.dart';
 import 'mentors.dart';
 import 'models.dart';
+import 'modules.dart';
 import 'money.dart';
 import 'near_me.dart';
 import 'notifications.dart';
@@ -464,7 +465,7 @@ class KaabilApi {
   Future<Me> joinClass(String joinCode) async =>
       Me.fromJson(await _post('/me/class', {'join_code': joinCode.trim().toUpperCase()}));
 
-  // ---------------------------------------------------------------- new backend: teacher view
+  // ---------------------------------------------------------------- new backend: teacher endpoints (older; the app shows the mentor view)
 
   /// The teacher's classes with their join codes.
   Future<List<ClassData>> teacherClasses() async =>
@@ -472,17 +473,6 @@ class KaabilApi {
 
   Future<ClassData> createClass({required String name, required String institution}) async =>
       ClassData.fromJson(await _post('/teacher/classes', {'name': name, 'institution': institution}));
-
-  /// Profiles of the teacher's students that wait for the teacher's check.
-  Future<List<ProfileReviewData>> profilesToCheck() async =>
-      (await _getList('/teacher/profiles')).map(ProfileReviewData.fromJson).toList();
-
-  /// Verify a profile (the card shows verified), or ask for changes: [note] is then required.
-  Future<ProfileReviewData> checkProfile(String studentId, {required bool verify, String? note}) async =>
-      ProfileReviewData.fromJson(await _post('/teacher/profiles/$studentId/verify', {
-        'decision': verify ? 'verify' : 'request_changes',
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      }));
 
   Future<List<AlertData>> teacherAlerts() async =>
       (await _getList('/teacher/alerts')).map(AlertData.fromJson).toList();
@@ -528,11 +518,11 @@ class KaabilApi {
   Future<VillageMissionsData> villageMissions({String? lang}) async =>
       VillageMissionsData.fromJson(await _getObj('/missions', _lang(lang)));
 
-  /// Take a mission on. Throws 409 join_class_first when the student has no class yet.
+  /// Take a mission on. Throws 409 join_mentor_first when the student is in no mentor's group yet.
   Future<VillageMission> acceptVillageMission(String missionId, {String? lang}) async => VillageMission.fromJson(
       (await _send('POST', '/missions/$missionId/accept', body: {}, query: _lang(lang))) as Json);
 
-  /// Send the proof photo. The Proof Checker reads it, then the teacher approves or asks for a new one.
+  /// Send the proof photo. The Proof Checker reads it, then the mentor approves or asks for a new one.
   /// The proof photo, with the phone's location when the student allows it ([lat] and [lng] together).
   Future<ProofSentData> sendMissionProof(String missionId, List<int> photo,
           {String filename = 'proof.jpg', double? lat, double? lng, double? accuracyM}) async =>
@@ -546,7 +536,7 @@ class KaabilApi {
           fileField: 'photo',
           filename: filename)) as Json);
 
-  /// The proof photo (JPEG): only for the student who sent it and their teacher.
+  /// The proof photo (JPEG): only for the student who sent it and the mentor who signs it.
   Future<List<int>> missionPhoto(String taskId) async {
     final http.Response res;
     try {
@@ -560,13 +550,13 @@ class KaabilApi {
     return res.bodyBytes;
   }
 
-  /// Teachers: mission photos from their students that wait for a decision, with the Proof Checker's advice.
+  /// Mentors: mission photos from their mentees that wait for a decision, with the Proof Checker's advice.
   Future<List<MissionReviewData>> missionsToSign() async =>
-      (await _getList('/teacher/missions')).map(MissionReviewData.fromJson).toList();
+      (await _getList('/mentor/missions')).map(MissionReviewData.fromJson).toList();
 
   /// Approve (Proof of Skill and money recorded) or ask for a new photo: [note] is then required.
   Future<MissionDecisionData> decideMission(String taskId, {required bool approve, String? note}) async =>
-      MissionDecisionData.fromJson(await _post('/teacher/missions/$taskId/decide', {
+      MissionDecisionData.fromJson(await _post('/mentor/missions/$taskId/decide', {
         'decision': approve ? 'approve' : 'redo',
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       }));
@@ -721,8 +711,68 @@ class KaabilApi {
   Future<EndorsementData> endorse(String studentId, String skill, {String note = ''}) async =>
       EndorsementData.fromJson(await _post('/endorsements', {'student_id': studentId, 'skill': skill, 'note': note}));
 
+  /// Refer a mentee to an organisation's opening.
   Future<ReferralData> refer(String studentId, String openingId, {String note = ''}) async =>
       ReferralData.fromJson(await _post('/referrals', {'student_id': studentId, 'opening_id': openingId, 'note': note}));
+
+  /// Refer a mentee to a job from `GET /mentor/jobs`, whichever its source.
+  Future<ReferralData> referToJob(String studentId, JobData job, {String note = ''}) async =>
+      ReferralData.fromJson(await _post('/referrals', {
+        'student_id': studentId,
+        if (job.fromWhatsApp) 'employer_job_id': job.id else 'opening_id': job.id,
+        'note': note,
+      }));
+
+  /// Mentors: every job they can refer to (openings and WhatsApp vacancies), their paths and district first.
+  Future<List<JobData>> mentorJobs() async => (await _getList('/mentor/jobs')).map(JobData.fromJson).toList();
+
+  /// Mentors: students they can refer (group members, then one-to-one chats).
+  Future<List<MenteeData>> mentees({String? lang}) async =>
+      (await _getList('/mentor/mentees', _lang(lang))).map(MenteeData.fromJson).toList();
+
+  // ---------------------------------------------------------------- new backend: mentor modules
+
+  /// Mentors: their modules with sales and earnings (simulated payments).
+  Future<MentorModulesData> myModules({String? lang}) async =>
+      MentorModulesData.fromJson(await _getObj('/mentor/modules', _lang(lang)));
+
+  /// Mentors: put a module on sale. [lessons] are {title, body, link?}; price 0 is free.
+  Future<ModuleData> createModule({
+    required String title,
+    String about = '',
+    List<String> careerIds = const [],
+    String lang = 'hi',
+    int price = 0,
+    required List<LessonData> lessons,
+  }) async =>
+      ModuleData.fromJson(await _post('/mentor/modules', {
+        'title': title,
+        'about': about,
+        'career_ids': careerIds,
+        'lang': lang,
+        'price': price,
+        'lessons': [for (final l in lessons) l.toJson()],
+      }));
+
+  /// Mentors: change a module, or take it off sale with [active] false.
+  Future<ModuleData> updateModule(String moduleId, {bool? active, int? price, String? title, String? about}) async =>
+      ModuleData.fromJson((await _send('PATCH', '/mentor/modules/$moduleId', body: {
+        if (active != null) 'active': active,
+        if (price != null) 'price': price,
+        if (title != null) 'title': title,
+        if (about != null) 'about': about,
+      })) as Json);
+
+  /// Students: modules on sale, those for their plan's paths first.
+  Future<List<ModuleData>> browseModules({String? career, String? lang}) async =>
+      (await _getList('/modules', {if (career != null) 'career': career, ...?_lang(lang)})).map(ModuleData.fromJson).toList();
+
+  Future<ModuleData> moduleDetail(String moduleId, {String? lang}) async =>
+      ModuleData.fromJson(await _getObj('/modules/$moduleId', _lang(lang)));
+
+  /// Students: buy (or open, when free). Demo: the payment is simulated. Safe to repeat.
+  Future<PurchaseData> buyModule(String moduleId, {String? lang}) async =>
+      PurchaseData.fromJson((await _send('POST', '/modules/$moduleId/buy', body: {}, query: _lang(lang))) as Json);
 
   Future<List<ReferralData>> referrals() async =>
       (await _getList('/referrals')).map(ReferralData.fromJson).toList();

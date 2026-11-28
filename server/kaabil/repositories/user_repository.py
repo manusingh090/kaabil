@@ -21,6 +21,11 @@ class UserRepository:
         raw = await self._users.find_one({"_id": user_id})
         return User.model_validate(raw) if raw else None
 
+    async def many(self, user_ids: list[str]) -> list[User]:
+        if not user_ids:
+            return []
+        return [User.model_validate(raw) async for raw in self._users.find({"_id": {"$in": user_ids}})]
+
     async def by_phone_hash(self, phone_hash: str) -> User | None:
         raw = await self._users.find_one({"phone_hash": phone_hash})
         return User.model_validate(raw) if raw else None

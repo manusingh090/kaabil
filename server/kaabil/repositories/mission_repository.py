@@ -76,10 +76,10 @@ class MissionRepository:
 
     # ------------------------------------------------------------ tasks
 
-    async def accept(self, student_id: str, mission_id: str, teacher_id: str | None) -> MissionTask:
+    async def accept(self, student_id: str, mission_id: str, mentor_id: str | None) -> MissionTask:
         """The student's task for this mission, made the first time. Safe to repeat."""
         task = MissionTask.model_validate(
-            {"_id": new_id(), "student_id": student_id, "mission_id": mission_id, "teacher_id": teacher_id}
+            {"_id": new_id(), "student_id": student_id, "mission_id": mission_id, "mentor_id": mentor_id}
         )
         try:
             await self._tasks.insert_one(to_mongo(task))
@@ -136,19 +136,19 @@ class MissionRepository:
         self,
         task_id: str,
         student_id: str,
-        teacher_id: str,
+        mentor_id: str,
         photo_jpeg: bytes,
         photo_hash: str,
         check: ProofCheck,
     ) -> MissionTask | None:
-        """Attach the photo and its check, and wait for the teacher. Only from accepted or redo."""
+        """Attach the photo and its check, and wait for the mentor. Only from accepted or redo."""
         now = utcnow()
         raw = await self._tasks.find_one_and_update(
             {"_id": task_id, "student_id": student_id, "status": {"$in": ["accepted", "redo"]}},
             {
                 "$set": {
                     "status": "submitted",
-                    "teacher_id": teacher_id,
+                    "mentor_id": mentor_id,
                     "photo_jpeg": photo_jpeg,
                     "photo_hash": photo_hash,
                     "photo_hash_bands": hash_bands(photo_hash),
@@ -162,26 +162,26 @@ class MissionRepository:
         )
         return MissionTask.model_validate(raw) if raw else None
 
-    async def waiting_for(self, teacher_id: str, student_ids: list[str]) -> list[MissionTask]:
-        """Photos this teacher has to sign, oldest first (only students still in their classes)."""
+    async def waiting_for(self, mentor_id: str, student_ids: list[str]) -> list[MissionTask]:
+        """Photos this mentor has to sign, oldest first (only students still in their groups)."""
         cursor = self._tasks.find(
-            {"teacher_id": teacher_id, "status": "submitted", "student_id": {"$in": student_ids}},
+            {"mentor_id": mentor_id, "status": "submitted", "student_id": {"$in": student_ids}},
             {"photo_jpeg": 0},
         ).sort("submitted_at", 1)
         return [MissionTask.model_validate(raw) async for raw in cursor]
 
     async def decide(
-        self, task_id: str, teacher_id: str, approve: bool, note: str | None
+        self, task_id: str, mentor_id: str, approve: bool, note: str | None
     ) -> MissionTask | None:
-        """Approve, or ask for a new photo. Only a task that waits for this teacher."""
+        """Approve, or ask for a new photo. Only a task that waits for this mentor."""
         now = utcnow()
         raw = await self._tasks.find_one_and_update(
-            {"_id": task_id, "teacher_id": teacher_id, "status": "submitted"},
+            {"_id": task_id, "mentor_id": mentor_id, "status": "submitted"},
             {
                 "$set": {
                     "status": "approved" if approve else "redo",
-                    "teacher_note": note,
-                    "decided_by": teacher_id,
+                    "mentor_note": note,
+                    "decided_by": mentor_id,
                     "decided_at": now,
                     "updated_at": now,
                 }

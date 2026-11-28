@@ -103,7 +103,7 @@ REACH_WORDS = {
     "anywhere": "anywhere",
 }
 NEED_PROFILE = "Let's build your profile first, so I can suggest paths that fit you. Tap Know me to start."
-NO_CATALOGUE = "The career list is not loaded yet. Please ask your teacher to try again later."
+NO_CATALOGUE = "The career list is not loaded yet. Please try again later."
 Scored = tuple[float, CareerEntry, Evaluation]
 
 MONEY = re.compile(

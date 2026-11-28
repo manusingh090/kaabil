@@ -1,5 +1,5 @@
 {
-  "_comment": "Village Missions catalogue. Every mission is CSR-funded at Rs 100: Rs 70 to the student, Rs 10 to the teacher, Rs 20 to Kaabil (docs/KAABIL.md section 5). photo_shows is what the Proof Checker looks for. Load with: uv run --env-file .env python -m scripts.seed_missions",
+  "_comment": "Village Missions catalogue. Every mission is CSR-funded at Rs 100: Rs 70 to the student, Rs 10 to the mentor who signs it, Rs 20 to Kaabil (docs/KAABIL.md section 5). photo_shows is what the Proof Checker looks for. Load with: uv run --env-file .env python -m scripts.seed_missions",
   "version": 1,
   "missions": [
     {
@@ -13,7 +13,7 @@
       ],
       "skill": {"en": "Field survey", "hi": "फ़ील्ड सर्वे", "mr": "क्षेत्र सर्वेक्षण"},
       "photo_shows": "A village water tank or its outlet taps, outdoors.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 45
     },
@@ -28,7 +28,7 @@
       ],
       "skill": {"en": "Survey and record keeping", "hi": "सर्वे और रिकॉर्ड रखना", "mr": "सर्वेक्षण आणि नोंदी ठेवणे"},
       "photo_shows": "A handpump in a village, outdoors.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 90
     },
@@ -43,7 +43,7 @@
       ],
       "skill": {"en": "Market price records", "hi": "बाज़ार भाव का रिकॉर्ड", "mr": "बाजारभावाच्या नोंदी"},
       "photo_shows": "A handwritten or printed list of crop names with prices, or a market price board.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 60
     },
@@ -58,7 +58,7 @@
       ],
       "skill": {"en": "Farm science basics", "hi": "खेती विज्ञान की बुनियादी बातें", "mr": "शेती विज्ञानाची मूलभूत माहिती"},
       "photo_shows": "A soil sample in a bag or container with a label, near a farm field.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 60
     },
@@ -73,7 +73,7 @@
       ],
       "skill": {"en": "Record keeping", "hi": "रिकॉर्ड रखना", "mr": "नोंदी ठेवणे"},
       "photo_shows": "Books on shelves, with a handwritten list or register of books.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 120
     },
@@ -88,7 +88,7 @@
       ],
       "skill": {"en": "Field survey", "hi": "फ़ील्ड सर्वे", "mr": "क्षेत्र सर्वेक्षण"},
       "photo_shows": "A streetlight pole on a village road.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 45
     },
@@ -103,7 +103,7 @@
       ],
       "skill": {"en": "Environment care", "hi": "पर्यावरण की देखभाल", "mr": "पर्यावरणाची काळजी"},
       "photo_shows": "A newly planted sapling in the ground with a tree guard or fence around it.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 60
     },
@@ -118,7 +118,7 @@
       ],
       "skill": {"en": "Teaching digital safety", "hi": "डिजिटल सुरक्षा सिखाना", "mr": "डिजिटल सुरक्षितता शिकवणे"},
       "photo_shows": "A handmade poster about safe digital or UPI payments, on paper or on a wall or notice board.",
-      "pay": {"student": 70, "teacher": 10, "kaabil": 20},
+      "pay": {"student": 70, "mentor": 10, "kaabil": 20},
       "funded_by": "CSR partner (demo)",
       "minutes": 60
     }

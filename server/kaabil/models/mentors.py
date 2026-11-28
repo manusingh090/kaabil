@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import ClassVar
 
-from pydantic import Field, HttpUrl
+from pydantic import Field, HttpUrl, model_validator
 
 from kaabil.models.base import Document, Index, UserDoc
 from kaabil.shared.common import Lang, ObjectIdStr, Role, Slug, utcnow
@@ -189,7 +189,8 @@ class Endorsement(UserDoc):
 
 
 class Referral(UserDoc):
-    """A mentor refers a student to an opening."""
+    """A mentor refers one of their mentees to a job: an organisation's opening, or an employer's vacancy
+    published from WhatsApp (`employer_jobs`). Exactly one of the two ids is set."""
 
     collection: ClassVar[str] = "referrals"
     indexes: ClassVar[tuple[Index, ...]] = (
@@ -199,6 +200,13 @@ class Referral(UserDoc):
 
     mentor_id: ObjectIdStr
     student_id: ObjectIdStr
-    opening_id: Slug
+    opening_id: Slug | None = None
+    employer_job_id: ObjectIdStr | None = None
     note: str = Field("", max_length=300)
     status: ReferralStatus = "sent"
+
+    @model_validator(mode="after")
+    def _one_job(self) -> Referral:
+        if (self.opening_id is None) == (self.employer_job_id is None):
+            raise ValueError("a referral is for exactly one opening or one employer job")
+        return self

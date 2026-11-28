@@ -14,7 +14,9 @@ from kaabil.dto.mentors import (
     DirectIn,
     EndorsementIn,
     EndorsementOut,
+    JobOut,
     MemberDecisionIn,
+    MenteeOut,
     MentorOut,
     MessageOut,
     MessagesOut,
@@ -241,9 +243,25 @@ async def endorse(body: EndorsementIn, me: MentorRole, mentors: Mentors) -> Endo
     return await mentors.endorse(me, body)
 
 
+@router.get("/mentor/jobs", response_model=list[JobOut], openapi_extra=MENTOR)
+async def mentor_jobs(me: MentorRole, mentors: Mentors) -> list[JobOut]:
+    """Every job the mentor can refer mentees to, in one list: organisations' openings and employers'
+    vacancies published from WhatsApp. Those on the mentor's paths and in their district first; each
+    lists the mentees already referred to it."""
+    return await mentors.jobs(me)
+
+
+@router.get("/mentor/mentees", response_model=list[MenteeOut], openapi_extra=MENTOR)
+async def mentees(me: MentorRole, mentors: Mentors, lang: TextLang = "en") -> list[MenteeOut]:
+    """Students the mentor can refer: members of their groups, then students in one-to-one chats."""
+    return await mentors.mentees(me, lang)
+
+
 @router.post("/referrals", response_model=ReferralOut, openapi_extra=MENTOR)
 async def refer(body: ReferralIn, me: MentorRole, mentors: Mentors, lang: TextLang = "en") -> ReferralOut:
-    """Refer a student to an opening."""
+    """Refer a mentee to a job: an opening (`opening_id`) or an employer's vacancy (`employer_job_id`).
+    403 `not_your_mentee` for a student outside the mentor's groups and chats. The student is told in
+    the app. Referring the same mentee to the same job again returns the first referral."""
     return await mentors.refer(me, body, lang)
 
 

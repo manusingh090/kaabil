@@ -6,8 +6,6 @@ from kaabil.dto.teacher import (
     AlertOut,
     ClassIn,
     ClassOut,
-    ProfileReviewOut,
-    ProfileVerifyIn,
     StudentDetailOut,
     StudentOut,
 )
@@ -42,24 +40,9 @@ async def one_student(student_id: str, me: Teacher, teaching: Teaching) -> Stude
     return await teaching.student(me.id, student_id)
 
 
-@router.get("/teacher/profiles", response_model=list[ProfileReviewOut], openapi_extra=TEACHER)
-async def profiles_to_verify(me: Teacher, teaching: Teaching) -> list[ProfileReviewOut]:
-    """Profiles of the teacher's students that wait for the teacher's check, oldest first."""
-    return await teaching.profiles_to_check(me.id)
-
-
-@router.post("/teacher/profiles/{student_id}/verify", response_model=ProfileReviewOut, openapi_extra=TEACHER)
-async def verify_profile(
-    student_id: str, body: ProfileVerifyIn, me: Teacher, teaching: Teaching
-) -> ProfileReviewOut:
-    """Verify the profile (the Kaabil Card shows "verified") or ask for changes with a note.
-    Only for a profile that waits for a check (409 otherwise); closes its "profile to verify" alert."""
-    return await teaching.decide(me.id, student_id, body)
-
-
 @router.get("/teacher/alerts", response_model=list[AlertOut], openapi_extra=TEACHER)
 async def open_alerts(me: Teacher, teaching: Teaching) -> list[AlertOut]:
-    """Open alerts about the teacher's own students: distress, profiles to verify, scholarship checks."""
+    """Open alerts about the teacher's own students (older data; mentors get these as notifications now)."""
     return await teaching.alerts(me.id)
 
 

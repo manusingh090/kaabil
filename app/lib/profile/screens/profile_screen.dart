@@ -126,23 +126,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (!_editing) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: StatusBadge(verified: profile.verified),
-                        ),
-                        if (profile.status == 'changes_requested' && (profile.teacherNote?.isNotEmpty ?? false)) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            key: const Key('teacher-note'),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(color: K.amberTint, borderRadius: BorderRadius.circular(20)),
-                            child: Text(
-                              '${app.l('Your teacher asks', 'टीचर का कहना है', 'शिक्षक म्हणतात')}: ${profile.teacherNote}',
-                              style: const TextStyle(fontSize: 15, color: K.amberInk),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
                         _StudiesCard(studies: profile.studies, onEdit: _busy ? null : _openStudies),
                         const SizedBox(height: 12),
                         Container(

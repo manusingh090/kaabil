@@ -132,7 +132,7 @@ def test_a_failed_embedding_never_stops_saving_and_is_made_when_needed(
     embedder.down = True
     token = saved_profile(client)
     raw = stored(settings)
-    assert raw["status"] == "waiting_teacher" and raw["embedding"] is None
+    assert raw["status"] == "saved" and raw["embedding"] is None
 
     edited = Profile.model_validate(raw).fields.model_copy(update={"goals": ["teacher"]})
     response = client.patch("/profile/me", json={"fields": edited.model_dump()}, headers=bearer(token))

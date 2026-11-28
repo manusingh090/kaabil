@@ -47,22 +47,13 @@ class ProfileState extends ChangeNotifier {
   /// The latest Find money check; null before the first one.
   EligibilityData? eligibility;
 
-  /// Teachers: their classes, profiles waiting for their check, and open alerts.
-  List<ClassData> classes = const [];
-  List<ProfileReviewData> toCheck = const [];
-  List<AlertData> alerts = const [];
-
-  /// Teachers: everyone in their classes, newest first.
-  List<ClassStudentData> students = const [];
-
-  /// Teachers: Village Mission photos waiting for their signature.
+  /// Mentors: Village Mission photos from their mentees waiting for their signature.
   List<MissionReviewData> missionsToSign = const [];
 
   /// True once a saved token was checked against the server (or there was none).
   bool ready = false;
 
   bool get signedIn => me != null && api.token != null;
-  bool get isTeacher => me?.isTeacher ?? false;
   bool get isMentor => me?.role == 'mentor';
 
   /// The last Near me map, kept on the phone so the map opens at once next time.
@@ -148,19 +139,16 @@ class ProfileState extends ChangeNotifier {
     final result = await api.login(phone, lang: lang);
     me = result.user;
     await _prefs.setString(_kToken, result.token);
-    if (!result.user.isStudent &&
-        !result.user.isTeacher &&
-        !result.user.isEmployer &&
-        result.user.role != 'mentor') {
-      // Students, teachers, mentors and employers for now; other partners get their own view later.
+    if (!result.user.isStudent && !result.user.isEmployer && result.user.role != 'mentor') {
+      // Students, mentors and employers for now. Teachers: the mentor view replaced the teacher view.
       await signOut();
       throw ApiException(
         403,
         'role_not_ready',
         l(
-          'This app is for students, teachers, mentors and employers.',
-          'यह ऐप छात्रों, टीचरों, मेंटरों और नियोक्ताओं के लिए है।',
-          'हे ॲप विद्यार्थी, शिक्षक, मार्गदर्शक आणि नियोक्त्यांसाठी आहे.',
+          'This app is for students, mentors and employers.',
+          'यह ऐप छात्रों, मेंटरों और नियोक्ताओं के लिए है।',
+          'हे ॲप विद्यार्थी, मार्गदर्शक आणि नियोक्त्यांसाठी आहे.',
         ),
       );
     }
@@ -174,62 +162,29 @@ class ProfileState extends ChangeNotifier {
       if (me!.lang != lang) me = await api.updateAccount(lang: lang);
       return;
     }
-    if (isTeacher) {
-      await refreshTeacher();
+    if (isMentor) {
+      await refreshMentor(); // the mentor screens load their own cohorts, chats, jobs and modules
       return;
     }
-    if (isMentor) return; // the mentor screens load their own cohorts and chats
     await refreshProfile();
     await _loadCareerPlan();
     await _loadEligibility();
   }
 
-  /// Students: join the teacher's class with its code.
-  Future<void> joinClass(String code) async {
-    me = await api.joinClass(code);
-    notifyListeners();
-  }
-
-  /// Teachers: load classes, profiles to check and alerts again.
-  Future<void> refreshTeacher() async {
-    final results = await Future.wait([
-      api.teacherClasses(),
-      api.profilesToCheck(),
-      api.teacherAlerts(),
-      api.teacherStudents(),
-    ]);
-    classes = results[0] as List<ClassData>;
-    toCheck = results[1] as List<ProfileReviewData>;
-    alerts = results[2] as List<AlertData>;
-    students = results[3] as List<ClassStudentData>;
+  /// Mentors: the mission photos waiting for them. A failure keeps the screen working with none.
+  Future<void> refreshMentor() async {
     try {
       missionsToSign = await api.missionsToSign();
     } on ApiException {
-      missionsToSign = const []; // a server without Village Missions yet: the rest still works
+      missionsToSign = const [];
     }
     notifyListeners();
   }
 
-  /// Approve a mission photo (Proof of Skill and money recorded) or ask for a new one with [note].
+  /// Mentors: approve a mission photo (Proof of Skill and money recorded) or ask for a new one with [note].
   Future<void> decideMission(String taskId, {required bool approve, String? note}) async {
     await api.decideMission(taskId, approve: approve, note: note);
-    await refreshTeacher();
-  }
-
-  Future<void> createClass(String name, String institution) async {
-    await api.createClass(name: name, institution: institution);
-    await refreshTeacher();
-  }
-
-  /// Verify a student's profile, or ask for changes with [note].
-  Future<void> checkProfile(String studentId, {required bool verify, String? note}) async {
-    await api.checkProfile(studentId, verify: verify, note: note);
-    await refreshTeacher();
-  }
-
-  Future<void> closeAlert(String alertId) async {
-    await api.closeAlert(alertId);
-    await refreshTeacher();
+    await refreshMentor();
   }
 
   Future<void> _loadEligibility() async {
@@ -262,10 +217,6 @@ class ProfileState extends ChangeNotifier {
     profile = null;
     careerPlan = null;
     eligibility = null;
-    classes = const [];
-    toCheck = const [];
-    alerts = const [];
-    students = const [];
     missionsToSign = const [];
     nearMe = null;
     await _prefs.remove(_kToken);

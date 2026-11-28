@@ -1,5 +1,7 @@
-"""Teacher view: the teacher's classes, the profiles they check, and alerts about their students.
+"""Teacher endpoints: the teacher's classes and alerts about their students.
 
+Since 2026-11-28 the app shows a mentor view instead: the student's cohort mentor signs Village Missions
+and gets the alerts, and profiles are no longer checked. These endpoints are kept for older data.
 A teacher only ever sees students in their own classes (Teacher Helper guardrail).
 """
 
@@ -12,8 +14,6 @@ from kaabil.dto.teacher import (
     ClassOut,
     MoneyCounts,
     PathBrief,
-    ProfileReviewOut,
-    ProfileVerifyIn,
     SchemeBrief,
     StudentDetailOut,
     StudentOut,
@@ -74,42 +74,6 @@ class TeacherService:
         classes = {c.id: c for c in await self._classes.of_teacher(teacher_id)}
         students = {u.id: u for u in await self._classes.students(list(classes))}
         return students, classes
-
-    def _review(
-        self, profile: Profile, user: User | None, classes: dict[str, SchoolClass]
-    ) -> ProfileReviewOut:
-        school_class = classes.get(user.class_id) if user and user.class_id else None
-        return ProfileReviewOut(
-            student_id=profile.student_id,
-            name=student_name(user, profile),
-            class_name=school_class.name if school_class else "",
-            fields=profile.fields,
-            studies=Studies.from_facts(profile.facts),
-            status=profile.status,
-            card=profile.card,
-            teacher_note=profile.teacher_note,
-            verified_at=profile.verified_at,
-            updated_at=profile.updated_at,
-        )
-
-    async def profiles_to_check(self, teacher_id: str) -> list[ProfileReviewOut]:
-        students, classes = await self._students(teacher_id)
-        waiting = await self._profiles.waiting_for_check(list(students))
-        return [self._review(p, students.get(p.student_id), classes) for p in waiting]
-
-    async def decide(self, teacher_id: str, student_id: str, body: ProfileVerifyIn) -> ProfileReviewOut:
-        students, classes = await self._students(teacher_id)
-        if student_id not in students:
-            raise ApiError(404, "student_not_found", "This student is not in your classes")
-        verify = body.decision == "verify"
-        note = (body.note or "").strip() or None
-        if not verify and note is None:
-            raise ApiError(422, "note_needed", "Tell the student what to change")
-        profile = await self._profiles.teacher_decision(student_id, teacher_id, verify, note)
-        if profile is None:
-            raise ApiError(409, "not_waiting", "This profile is not waiting for a check any more")
-        await self._alerts.close_kind(teacher_id, student_id, "profile_to_verify")
-        return self._review(profile, students[student_id], classes)
 
     # ------------------------------------------------------------ students
 
@@ -182,8 +146,6 @@ class TeacherService:
             **out.model_dump(),
             fields=profile.fields if profile else None,
             card=profile.card if profile else None,
-            teacher_note=profile.teacher_note if profile else None,
-            verified_at=profile.verified_at if profile else None,
             paths=[PathBrief(career_id=c.career_id, title=c.title, fit=c.fit) for c in plan.cards]
             if plan
             else [],
