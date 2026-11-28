@@ -10,7 +10,9 @@ the phone below and the development code (DEV_OTP, 1234 by default).
                          paths, in Meena's study group with chat, one mission approved by Meena (money
                          shown) and one in progress, bought Meena's module
     mentor   9800020004  Meena Jadhav: runs Priya's group, has endorsed her, signs her missions, sells
-                         two modules (one free)
+                         two modules (one free); four more students in her group (My students):
+                         Rohit (a mission photo waiting for her), Sakshi (a skill she vouched for),
+                         Amol (referred to a job), Neha (just joined, no card yet)
     partner  9000200001  Gram Panchayat Velhe
     admin    9000090001  Admin
 
@@ -24,15 +26,18 @@ from datetime import timedelta
 from typing import Any
 
 from kaabil.core.config import load_settings
+from kaabil.integrations.agents.proof import read_photo
 from kaabil.models import (
     CareerPlan,
     ChatMessage,
+    CohortMember,
     Endorsement,
     LedgerEntry,
     MentorModule,
     MissionTask,
     ModulePurchase,
     Profile,
+    Referral,
     User,
 )
 from kaabil.repositories.conversation_repository import ConversationRepository
@@ -41,7 +46,16 @@ from kaabil.repositories.mongo import connect, ensure_indexes, new_id, to_mongo
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import hash_phone
 from kaabil.shared.common import utcnow
-from kaabil.shared.domain import CareerCard, CareerRouteCard, Fact, KaabilCard, ProfileFields, WhyPoint
+from kaabil.shared.domain import (
+    CareerCard,
+    CareerRouteCard,
+    Fact,
+    KaabilCard,
+    ProfileFields,
+    Studies,
+    WhyPoint,
+)
+from kaabil.shared.missions import ProofCheck, hash_bands
 from kaabil.shared.modules import split
 from scripts.seed_careers import read_catalogue
 from scripts.seed_missions import read_missions
@@ -95,6 +109,73 @@ PLAN = [
         ["Watch the free GST basics course", "Help the shop file its next GST return"],
     ),
 ]
+MENTEES: list[dict[str, Any]] = [
+    {
+        "phone": "+919000000002",
+        "name": "Rohit Kale",
+        "lang": "mr",
+        "birth_year": 2005,
+        "facts": {
+            "course_level": "ug",
+            "course_name": "B.A.",
+            "year_of_study": 3,
+            "district": "Satara",
+            "age": 21,
+        },
+        "fields": {
+            "daily_life": "Studies B.A. in Wai and runs the village library's evening hour.",
+            "interests": ["Reading", "Government jobs"],
+            "skills": ["Keeps the library register", "Speaks to elders easily"],
+            "goals": ["Clear the MPSC clerk exam"],
+            "proud_moment": "Got 40 new members for the village library.",
+        },
+        "mission": "library_catalogue",  # photo sent, waiting for Meena
+    },
+    {
+        "phone": "+919000000003",
+        "name": "Sakshi Mane",
+        "lang": "hi",
+        "birth_year": 2008,
+        "facts": {"class_level": 12, "school_stream": "commerce", "district": "Satara", "age": 17},
+        "fields": {
+            "daily_life": "Class 12 commerce in Koregaon; helps her mother's tailoring orders on weekends.",
+            "interests": ["Banking", "Numbers"],
+            "skills": ["Keeps the tailoring order book", "Quick mental maths"],
+            "goals": ["Bank job after B.Com"],
+            "proud_moment": "Topped accounts in Class 11.",
+        },
+        "vouch": ("Quick mental maths", "Solved every mock puzzle in our Sunday session."),
+    },
+    {
+        "phone": "+919000000004",
+        "name": "Amol Jagtap",
+        "lang": "mr",
+        "birth_year": 2006,
+        "facts": {
+            "course_level": "iti",
+            "course_name": "ITI Electrician",
+            "year_of_study": 1,
+            "district": "Satara",
+            "age": 20,
+        },
+        "fields": {
+            "daily_life": "ITI electrician course in Karad; fixes wiring for neighbours.",
+            "interests": ["Electrical work", "Solar"],
+            "skills": ["House wiring", "Fixes fans and motors"],
+            "goals": ["Apprenticeship, then his own shop"],
+            "proud_moment": "Rewired his school's computer lab safely.",
+        },
+        "refer": "gvt_electrician_apprentice",
+    },
+    {
+        "phone": "+919000000005",
+        "name": "Neha Salunkhe",
+        "lang": "hi",
+        "birth_year": 2007,
+        "facts": None,  # just joined: no Know me yet
+    },
+]
+
 CHAT = [
     ("mentor", "Namaste everyone! This week: one IBPS Clerk mock test each. Share your score here."),
     ("student", "Didi, I got 62 in the mock. Reasoning was hard."),
@@ -183,6 +264,138 @@ MODULES: list[dict[str, Any]] = [
 ]
 
 
+def _proof_photo() -> tuple[bytes, str]:
+    """A plain demo photo (a shelf of books), resized and hashed as the Proof Checker would."""
+    import io
+    import random
+
+    from PIL import Image, ImageDraw
+
+    rng = random.Random(7)
+    img = Image.new("RGB", (900, 600), (236, 228, 210))
+    draw = ImageDraw.Draw(img)
+    for row in range(4):
+        x = 30
+        while x < 860:
+            w = rng.randint(18, 40)
+            draw.rectangle(
+                (x, 40 + row * 140, x + w, 160 + row * 140),
+                fill=tuple(rng.randint(40, 200) for _ in range(3)),
+            )
+            x += w + 4
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85)
+    photo = read_photo(buf.getvalue())
+    return photo.jpeg, photo.dhash
+
+
+async def _seed_mentees(
+    db: Any,
+    users: UserRepository,
+    mentors: MentorRepository,
+    chats: ConversationRepository,
+    salt: str,
+    mentor: User,
+    cohort_id: str,
+    conversation_id: str,
+    now: Any,
+) -> None:
+    for i, m in enumerate(MENTEES):
+        student = await _user(users, salt, m["phone"], "student", m["name"], lang=m["lang"])
+        sid = student.id
+        await db[User.collection].update_one(
+            {"_id": sid},
+            {
+                "$set": {
+                    "place": {"district": "Satara", "state": "Maharashtra"},
+                    "birth_year": m["birth_year"],
+                    "consent_at": now,
+                }
+            },
+        )
+        await mentors.set_member(cohort_id, sid, "member")
+        await db[CohortMember.collection].update_one(
+            {"cohort_id": cohort_id, "student_id": sid},
+            {"$set": {"created_at": now - timedelta(days=20 - 4 * i)}},
+        )
+        await chats.add_member(conversation_id, sid)
+        await db[Profile.collection].delete_many({"student_id": sid})
+        await db[MissionTask.collection].delete_many({"student_id": sid})
+        await db[Endorsement.collection].delete_many({"student_id": sid})
+        await db[Referral.collection].delete_many({"student_id": sid})
+        if m["facts"] is None:
+            continue
+        fields = ProfileFields.model_validate(m["fields"])
+        facts = [Fact(key=k, value=v, confirmed=True) for k, v in m["facts"].items()]
+        studies = Studies.from_facts(facts)
+        profile = Profile.model_validate(
+            {
+                "_id": new_id(),
+                "student_id": sid,
+                "fields": fields,
+                "facts": facts,
+                "status": "saved",
+                "card": KaabilCard(
+                    first_name=m["name"].split()[0],
+                    lang="en",
+                    studies=studies.label(),
+                    place=studies.place(),
+                    strengths=fields.skills,
+                    interests=fields.interests,
+                    goals=fields.goals,
+                    proud_moment=fields.proud_moment,
+                    share_code=f"DEMO{i + 2:04d}",
+                ),
+            }
+        )
+        doc = to_mongo(profile)
+        doc["card"] = profile.card.model_dump(mode="json") if profile.card else None
+        doc["fields"] = profile.fields.model_dump(mode="json")
+        doc["facts"] = [f.model_dump(mode="json") for f in profile.facts]
+        await db[Profile.collection].insert_one(doc)
+        if "mission" in m:
+            jpeg, dhash = _proof_photo()
+            check = ProofCheck(
+                shows_task="met",
+                what_it_shows="Shelves of books with numbered labels",
+                gps="missing",
+                time="met",
+                taken_at=now - timedelta(hours=3),
+            )
+            task = MissionTask.model_validate(
+                {
+                    "_id": new_id(),
+                    "student_id": sid,
+                    "mission_id": m["mission"],
+                    "mentor_id": mentor.id,
+                    "status": "submitted",
+                    "accepted_at": now - timedelta(days=1),
+                    "submitted_at": now - timedelta(hours=2),
+                    "photo_jpeg": jpeg,
+                    "photo_hash": dhash,
+                    "photo_hash_bands": hash_bands(dhash),
+                    "check": check,
+                    "attempts": 1,
+                }
+            )
+            raw = to_mongo(task)
+            raw["check"] = check.model_dump(mode="python")
+            await db[MissionTask.collection].insert_one(raw)
+        if "vouch" in m:
+            skill, note = m["vouch"]
+            await mentors.endorse(mentor.id, sid, skill, note)
+        if "refer" in m:
+            await mentors.insert_referral(
+                Referral(
+                    id=new_id(),
+                    mentor_id=mentor.id,
+                    student_id=sid,
+                    opening_id=m["refer"],
+                    note="Apply this week",
+                )
+            )
+
+
 async def seed() -> None:
     settings = load_settings()
     client = connect(settings.mongo_url)
@@ -262,6 +475,9 @@ async def seed() -> None:
         if cohort is None:
             raise SystemExit(f"Meena's group '{GROUP}' is missing: run scripts.seed_mentors first")
         await mentors.set_member(cohort.id, sid, "member")
+        await db[CohortMember.collection].update_one(
+            {"cohort_id": cohort.id, "student_id": sid}, {"$set": {"created_at": now - timedelta(days=30)}}
+        )
         await chats.add_member(cohort.conversation_id, sid)
         await db[ChatMessage.collection].delete_many(
             {"conversation_id": cohort.conversation_id, "sender_id": {"$in": [sid, mentor.id]}}
@@ -371,6 +587,9 @@ async def seed() -> None:
                 )
             )
         )
+
+        # More students in Meena's group, so her "My students" list shows each kind
+        await _seed_mentees(db, users, mentors, chats, salt, mentor, cohort.id, cohort.conversation_id, now)
     finally:
         await client.close()
     print(__doc__.split("\n\n", 2)[2].rstrip())

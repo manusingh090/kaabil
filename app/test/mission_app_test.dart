@@ -157,6 +157,21 @@ class _FakeServer {
       case ('GET', '/cohorts/mine'):
       case ('GET', '/conversations'):
         return _json([]);
+      case ('GET', '/mentor/mentees'):
+        return _json([
+          {
+            'id': 's1',
+            'name': 'Rohit Kale',
+            'phone': '+919000000002',
+            'studies': 'B.A., year 3',
+            'place': 'Satara, Maharashtra',
+            'via': 'group',
+            'cohorts': ['Sarkari naukri study group'],
+            'has_card': true,
+            'to_sign': 1,
+          },
+          {'id': 's2', 'name': 'Neha Salunkhe', 'via': 'group', 'cohorts': ['Sarkari naukri study group']},
+        ]);
       case ('GET', '/mentor/missions'):
         return _json([
           if (waiting)
@@ -306,5 +321,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.lastBody, {'decision': 'approve'});
     expect(find.byKey(const Key('sign-t1')), findsNothing, reason: 'back on the list, nothing left to sign');
+  });
+
+  testWidgets('a mentor sees the students under them', (tester) async {
+    tester.view.physicalSize = const Size(480, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = _FakeServer('mentor');
+    final state = await _state(server);
+    await state.login('+919800020004');
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('mentor-students')));
+    await tester.pumpAndSettle();
+    expect(server.requests, contains('GET /mentor/mentees'));
+    expect(find.text('2 students · 1 with a photo to sign'), findsOneWidget);
+    expect(find.byKey(const Key('mentee-s1')), findsOneWidget);
+    expect(find.text('B.A., year 3 · Satara, Maharashtra'), findsOneWidget);
+    expect(find.text('1 photo to sign'), findsOneWidget);
+    expect(find.text('No card yet'), findsOneWidget, reason: 'Neha has not done Know me');
+    expect(find.byKey(const Key('call-s1')), findsOneWidget);
+    expect(find.byKey(const Key('call-s2')), findsNothing, reason: 'no number, no call button');
   });
 }

@@ -8704,7 +8704,7 @@
           "mentors and cohorts"
         ],
         "summary": "Mentees",
-        "description": "Students the mentor can refer: members of their groups, then students in one-to-one chats.",
+        "description": "The students under the mentor: members of their groups (in the order they joined), then students in\none-to-one chats, each with their groups, whether the card is made, approved missions, photos waiting\nfor this mentor, referrals and vouched skills. Demo build: phone numbers included.",
         "operationId": "mentees_mentor_mentees_get",
         "security": [
           {
@@ -16371,6 +16371,27 @@
             "type": "string",
             "title": "Name"
           },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "hi",
+              "mr",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "hi"
+          },
           "studies": {
             "anyOf": [
               {
@@ -16400,6 +16421,67 @@
             "type": "array",
             "title": "Careers",
             "description": "First paths in their plan"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "group",
+              "chat"
+            ],
+            "title": "Via",
+            "description": "In one of the mentor's groups, or only a chat",
+            "default": "group"
+          },
+          "cohorts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cohorts",
+            "description": "The mentor's groups the student is in"
+          },
+          "joined_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined At",
+            "description": "When they joined the mentor's first group"
+          },
+          "has_card": {
+            "type": "boolean",
+            "title": "Has Card",
+            "description": "Know me is done and the Kaabil Card is made",
+            "default": false
+          },
+          "proofs": {
+            "type": "integer",
+            "title": "Proofs",
+            "description": "Village Missions approved (Proofs of Skill)",
+            "default": 0
+          },
+          "to_sign": {
+            "type": "integer",
+            "title": "To Sign",
+            "description": "Mission photos waiting for this mentor",
+            "default": 0
+          },
+          "referrals": {
+            "type": "integer",
+            "title": "Referrals",
+            "description": "Jobs this mentor referred them to",
+            "default": 0
+          },
+          "vouched": {
+            "type": "integer",
+            "title": "Vouched",
+            "description": "Skills this mentor vouched for",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -16409,7 +16491,7 @@
           "name"
         ],
         "title": "MenteeOut",
-        "description": "A student the mentor can refer: a member of one of their groups, or in a one-to-one chat."
+        "description": "A student under the mentor: a member of one of their groups, or in a one-to-one chat.\nDemo build, open by design: the phone number is included so the mentor can call."
       },
       "MentorBrief": {
         "properties": {

@@ -905,6 +905,20 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
                 child: Column(
                   children: [
                     HomeTile(
+                      key: const Key('mentor-students'),
+                      icon: Icons.school_outlined,
+                      tint: K.peach,
+                      ink: K.peachInk,
+                      title: app.l('My students', 'मेरे छात्र', 'माझे विद्यार्थी'),
+                      subtitle: app.l(
+                        'Everyone in your groups and chats',
+                        'आपके ग्रुप और चैट के सभी छात्र',
+                        'तुमच्या गटातील आणि चॅटमधील सर्व विद्यार्थी',
+                      ),
+                      onTap: () => _push(context, const MenteesScreen()),
+                    ),
+                    const SizedBox(height: 10),
+                    HomeTile(
                       key: const Key('mentor-missions'),
                       icon: app.missionsToSign.isEmpty ? Icons.handyman_outlined : Icons.pending_actions,
                       tint: K.amberTint,
@@ -1390,6 +1404,193 @@ class _MentorJobsScreenState extends State<MentorJobsScreen> {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- mentor: my students
+
+/// Mentors: every student under them (group members first, in the order they joined, then one-to-one
+/// chats), with where each one stands. A tap opens the student page (Call, Message, Vouch, Refer).
+class MenteesScreen extends StatefulWidget {
+  const MenteesScreen({super.key});
+
+  @override
+  State<MenteesScreen> createState() => _MenteesScreenState();
+}
+
+class _MenteesScreenState extends State<MenteesScreen> {
+  List<MenteeData>? _mentees;
+  String? _error;
+  String _query = '';
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final app = context.profileState;
+    try {
+      final found = await app.api.mentees(lang: app.lang);
+      if (mounted) setState(() => _mentees = found);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final all = _mentees;
+    final q = _query.trim().toLowerCase();
+    final shown = all
+        ?.where((m) => q.isEmpty || m.name.toLowerCase().contains(q) || (m.studies ?? '').toLowerCase().contains(q))
+        .toList();
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ScreenHeader(
+                en: 'My students',
+                hi: 'मेरे छात्र',
+                mr: 'माझे विद्यार्थी',
+                below: all == null
+                    ? null
+                    : Text(
+                        app.l(
+                          '${all.length} students · ${all.where((m) => m.toSign > 0).length} with a photo to sign',
+                          '${all.length} छात्र · ${all.where((m) => m.toSign > 0).length} का फ़ोटो जाँचना है',
+                          '${all.length} विद्यार्थी · ${all.where((m) => m.toSign > 0).length} जणांचा फोटो तपासायचा आहे',
+                        ),
+                        key: const Key('mentees-count'),
+                        style: K.small,
+                      ),
+              ),
+              if (all != null && all.length > 5)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: TextField(
+                    key: const Key('mentee-search'),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: app.l('Find a student', 'छात्र खोजें', 'विद्यार्थी शोधा'),
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                ),
+              if (_error != null)
+                Padding(padding: const EdgeInsets.all(20), child: Text(_error!, style: K.small))
+              else if (shown == null)
+                const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+              else if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    app.l(
+                      'No students yet. Students who join your groups or message you show here.',
+                      'अभी कोई छात्र नहीं। आपके ग्रुप से जुड़ने वाले या आपको संदेश भेजने वाले छात्र यहाँ दिखेंगे।',
+                      'अजून विद्यार्थी नाहीत. तुमच्या गटात सामील होणारे किंवा तुम्हाला संदेश पाठवणारे विद्यार्थी इथे दिसतील.',
+                    ),
+                    style: K.small,
+                  ),
+                ),
+              for (final m in shown ?? const <MenteeData>[]) _MenteeTile(mentee: m, onBack: _load),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenteeTile extends StatelessWidget {
+  const _MenteeTile({required this.mentee, required this.onBack});
+
+  final MenteeData mentee;
+  final Future<void> Function() onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final m = mentee;
+    final line = [?m.studies, ?m.place].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Material(
+        key: Key('mentee-${m.id}'),
+        color: K.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: K.line)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StudentPageScreen(studentId: m.id)));
+            await onBack();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: K.peach,
+                  child: Text(m.name.isEmpty ? '?' : m.name[0].toUpperCase(), style: const TextStyle(color: K.peachInk)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(m.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      if (line.isNotEmpty) Text(line, style: K.small),
+                      Text(
+                        m.via == 'chat'
+                            ? app.l('One-to-one chat', 'सीधी चैट', 'थेट चॅट')
+                            : m.cohorts.join(', '),
+                        style: K.tiny,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (m.toSign > 0)
+                            Tag(app.l('${m.toSign} photo to sign', '${m.toSign} फ़ोटो जाँचें', '${m.toSign} फोटो तपासा')),
+                          Tag(
+                            m.hasCard
+                                ? app.l('Card made', 'कार्ड बना', 'कार्ड तयार')
+                                : app.l('No card yet', 'अभी कार्ड नहीं', 'अजून कार्ड नाही'),
+                            blue: m.hasCard,
+                          ),
+                          if (m.proofs > 0)
+                            Tag(app.l('${m.proofs} Proof of Skill', '${m.proofs} हुनर का सबूत', '${m.proofs} कौशल्याचा पुरावा'), blue: true),
+                          if (m.vouched > 0) Tag(app.l('${m.vouched} vouched', '${m.vouched} गवाही', '${m.vouched} हमी')),
+                          if (m.referrals > 0)
+                            Tag(app.l('${m.referrals} referred', '${m.referrals} भेजे', '${m.referrals} शिफारसी')),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (m.phone != null)
+                  IconButton(
+                    key: Key('call-${m.id}'),
+                    tooltip: app.l('Call', 'कॉल करें', 'कॉल करा'),
+                    icon: const Icon(Icons.call_outlined, color: K.green),
+                    onPressed: () => callNumber(m.phone!),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

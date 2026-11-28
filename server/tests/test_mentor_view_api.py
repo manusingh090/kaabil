@@ -199,6 +199,23 @@ def test_a_mentor_sees_both_kinds_of_job_and_refers_only_mentees(
     assert referred[EMPLOYER_JOB] == [student_id] and referred["trust_bank_mitra"] == [student_id]
     got = client.get("/referrals", headers=bearer(student)).json()
     assert {r["job"]["title"] for r in got} == {"Shop helper", "Bank Mitra trainee"}
+    [row] = client.get("/mentor/mentees", headers=bearer(mentor)).json()
+    assert (row["id"], row["via"], row["cohorts"], row["phone"]) == (
+        student_id,
+        "group",
+        ["Meena's group"],
+        STUDENT,
+    )
+    assert (row["has_card"], row["proofs"], row["to_sign"], row["referrals"], row["vouched"]) == (
+        False,
+        0,
+        0,
+        2,
+        0,
+    )
+    assert row["joined_at"] is not None
+    other_mentor, _ = make_mentor(client, settings, OTHER_MENTOR, "Ravi")
+    assert client.get("/mentor/mentees", headers=bearer(other_mentor)).json() == [], "only their own students"
     told = notices(client, student, "referral")
     assert {n["text"] for n in told} == {
         "Your mentor referred you for Shop helper.",

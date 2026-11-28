@@ -387,23 +387,72 @@ class JobData {
   bool get fromWhatsApp => source == 'employer_job';
 }
 
-/// A student the mentor can refer (`GET /mentor/mentees`).
+/// A student under the mentor (`GET /mentor/mentees`): in one of their groups ([via] `group`) or only
+/// in a one-to-one chat (`chat`), with where they stand. Demo build: [phone] is included so the mentor can call.
 class MenteeData {
-  const MenteeData({required this.id, required this.name, this.studies, this.place, this.careers = const []});
+  const MenteeData({
+    required this.id,
+    required this.name,
+    this.phone,
+    this.lang = 'hi',
+    this.studies,
+    this.place,
+    this.careers = const [],
+    this.via = 'group',
+    this.cohorts = const [],
+    this.joinedAt,
+    this.hasCard = false,
+    this.proofs = 0,
+    this.toSign = 0,
+    this.referrals = 0,
+    this.vouched = 0,
+  });
 
   factory MenteeData.fromJson(Json j) => MenteeData(
         id: j['id'] as String,
         name: (j['name'] as String?) ?? '',
+        phone: j['phone'] as String?,
+        lang: (j['lang'] as String?) ?? 'hi',
         studies: j['studies'] as String?,
         place: j['place'] as String?,
         careers: _strings(j['careers']),
+        via: (j['via'] as String?) ?? 'group',
+        cohorts: _strings(j['cohorts']),
+        joinedAt: _date(j['joined_at']),
+        hasCard: (j['has_card'] as bool?) ?? false,
+        proofs: (j['proofs'] as int?) ?? 0,
+        toSign: (j['to_sign'] as int?) ?? 0,
+        referrals: (j['referrals'] as int?) ?? 0,
+        vouched: (j['vouched'] as int?) ?? 0,
       );
 
   final String id;
   final String name;
+  final String? phone;
+  final String lang;
   final String? studies;
   final String? place;
   final List<String> careers;
+  final String via;
+
+  /// The mentor's groups the student is in.
+  final List<String> cohorts;
+  final DateTime? joinedAt;
+
+  /// Know me is done and the Kaabil Card is made.
+  final bool hasCard;
+
+  /// Village Missions approved (Proofs of Skill).
+  final int proofs;
+
+  /// Mission photos waiting for this mentor.
+  final int toSign;
+
+  /// Jobs this mentor referred them to.
+  final int referrals;
+
+  /// Skills this mentor vouched for.
+  final int vouched;
 }
 
 class ReferralData {

@@ -55,6 +55,7 @@ from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.conversation_repository import ConversationRepository
 from kaabil.repositories.employer_job_repository import EmployerJobRepository
 from kaabil.repositories.mentor_repository import MentorRepository
+from kaabil.repositories.mission_repository import MissionRepository
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
@@ -103,8 +104,10 @@ class MentorService:
         voice: VoiceService | None = None,
         files: FileService | None = None,
         jobs: EmployerJobRepository | None = None,
+        missions: MissionRepository | None = None,
     ) -> None:
         self._jobs = jobs
+        self._missions = missions
         self._mentors = mentors
         self._chats = chats
         self._users = users
@@ -698,25 +701,50 @@ class MentorService:
         )
 
     async def mentees(self, me: Principal, lang: Lang = "en") -> list[MenteeOut]:
-        """Everyone the mentor can refer: group members first, then one-to-one chats."""
-        ids = await self._mentors.mentees_of(me.id)
-        ids += [i for i in await self._chats.direct_students(me.id) if i not in ids]
+        """The students under the mentor, with where each one stands: group members (in the order they
+        joined), then students only in a one-to-one chat. Counts are worked out in code."""
+        groups: dict[str, list[str]] = {}
+        joined: dict[str, datetime] = {}
+        for cohort in await self._mentors.cohorts({"mentor_id": me.id}):
+            for m in await self._mentors.members(cohort.id, "member"):
+                groups.setdefault(m.student_id, []).append(cohort.name)
+                if m.student_id not in joined or m.created_at < joined[m.student_id]:
+                    joined[m.student_id] = m.created_at
+        ids = sorted(groups, key=lambda i: joined[i])
+        ids += [i for i in await self._chats.direct_students(me.id) if i not in groups]
+        users = {u.id: u for u in await self._users.many(ids)}
+        referred: dict[str, int] = {}
+        for r in await self._mentors.referrals(mentor_id=me.id):
+            referred[r.student_id] = referred.get(r.student_id, 0) + 1
+        tasks = await self._missions.tasks_of_many(ids) if self._missions is not None and ids else []
         out = []
-        for user in await self._users.many(ids):
-            if user.role != "student":
+        for student_id in ids:
+            user = users.get(student_id)
+            if user is None or user.role != "student":
                 continue
             person = await self.person(user, lang)
+            profile = await self._profiles.get(user.id)
+            mine = [t for t in tasks if t.student_id == user.id]
+            vouched = [e for e in await self._mentors.endorsements(user.id) if e.mentor_id == me.id]
             out.append(
                 MenteeOut(
                     id=user.id,
                     name=person.name,
+                    phone=person.phone,
+                    lang=user.lang,
                     studies=person.studies,
                     place=person.place,
                     careers=person.careers[:3],
+                    via="group" if user.id in groups else "chat",
+                    cohorts=groups.get(user.id, []),
+                    joined_at=joined.get(user.id),
+                    has_card=bool(profile and profile.card),
+                    proofs=sum(t.status == "approved" for t in mine),
+                    to_sign=sum(t.status == "submitted" and t.mentor_id == me.id for t in mine),
+                    referrals=referred.get(user.id, 0),
+                    vouched=len(vouched),
                 )
             )
-        order = {i: n for n, i in enumerate(ids)}
-        out.sort(key=lambda m: order.get(m.id, len(order)))
         return out
 
     async def jobs(self, me: Principal) -> list[JobOut]:
@@ -866,4 +894,5 @@ def make_mentor_service(
         voice,
         files,
         EmployerJobRepository(db),
+        MissionRepository(db),
     )
