@@ -113,6 +113,14 @@ class _FakeServer {
                 'looks_ai_made': 'no',
                 'ai_clues': '',
                 'ai_generated': 'no_signs',
+                'place': 'met',
+                'place_from': 'photo',
+                'site_village': 'Limb',
+                'site_distance_m': 12,
+                'site_radius_m': 25,
+                'site_approximate': false,
+                'look': 'fine',
+                'summary': 'Looks fine',
               },
               'flags': <String>[],
             },
@@ -204,6 +212,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('mission-photo')), findsOneWidget);
     expect(find.text('Nothing unusual found'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('proof-summary')), matching: find.text('Looks fine')),
+        findsOneWidget);
+    expect(find.text('Place: at Limb, 12 m away (within 25 m)'), findsOneWidget);
     expect(find.textContaining('18.5200, 73.8583'), findsOneWidget);
     expect(find.byKey(const Key('ai-verdict-no_signs')), findsOneWidget);
     expect(find.textContaining('samsung SM-A155F'), findsOneWidget);

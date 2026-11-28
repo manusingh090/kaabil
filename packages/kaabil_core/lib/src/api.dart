@@ -533,10 +533,18 @@ class KaabilApi {
       (await _send('POST', '/missions/$missionId/accept', body: {}, query: _lang(lang))) as Json);
 
   /// Send the proof photo. The Proof Checker reads it, then the teacher approves or asks for a new one.
-  Future<ProofSentData> sendMissionProof(String missionId, List<int> photo, {String filename = 'proof.jpg'}) async =>
-      ProofSentData.fromJson(
-          (await _multipart('/missions/$missionId/proof', {}, fileBytes: photo, fileField: 'photo', filename: filename))
-              as Json);
+  /// The proof photo, with the phone's location when the student allows it ([lat] and [lng] together).
+  Future<ProofSentData> sendMissionProof(String missionId, List<int> photo,
+          {String filename = 'proof.jpg', double? lat, double? lng, double? accuracyM}) async =>
+      ProofSentData.fromJson((await _multipart(
+          '/missions/$missionId/proof',
+          {
+            if (lat != null && lng != null) ...{'lat': '$lat', 'lng': '$lng'},
+            if (lat != null && lng != null && accuracyM != null) 'accuracy_m': '$accuracyM',
+          },
+          fileBytes: photo,
+          fileField: 'photo',
+          filename: filename)) as Json);
 
   /// The proof photo (JPEG): only for the student who sent it and their teacher.
   Future<List<int>> missionPhoto(String taskId) async {
