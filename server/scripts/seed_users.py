@@ -49,6 +49,7 @@ async def seed(path: Path) -> int:
                         "partner_type": row.partner_type,
                         "phone_hash": hash_phone(row.phone, settings.phone_salt),
                         "phone_last4": row.phone[-4:],
+                        "phone": row.phone,
                     }
                 )
             )

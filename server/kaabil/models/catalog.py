@@ -7,8 +7,8 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from kaabil.models.base import Document, Index, UserDoc
-from kaabil.shared.careers import CareerEntry
+from kaabil.models.base import Document, Embedding, Index, UserDoc
+from kaabil.shared.careers import CareerEntry, EntryLevel
 from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Slug, utcnow
 from kaabil.shared.domain import CareerCard, RuledOut
 
@@ -17,6 +17,8 @@ class Career(Document):
     """One checked career path. `_id` is the slug; `entry` is validated against the catalogue model.
 
     Written only by `scripts/seed_careers.py` (and later the Data Updater, after a person approves).
+    Plan my path finds paths by meaning with the `careers_embedding` vector index (`server/vector/`),
+    filtered on `active` and `levels`.
     """
 
     collection: ClassVar[str] = "careers"
@@ -25,6 +27,17 @@ class Career(Document):
     id: Slug = Field(alias="_id")
     entry: CareerEntry
     catalogue_version: int = Field(ge=1)
+    active: bool = Field(True, description="Only active paths are suggested (vector search filter)")
+    levels: list[EntryLevel] = Field(
+        default_factory=list, description="Entry levels of the path's routes (vector search filter)"
+    )
+    embedding: Embedding | None = Field(
+        None, description="BGE-M3 of title, summary, sector, tags, skills_now and learn"
+    )
+    embedding_model: str | None = Field(None, max_length=100, description="Model that made `embedding`")
+    embedding_hash: str | None = Field(
+        None, pattern=r"^[0-9a-f]{64}$", description="text_hash of the embedded text; redo when it changes"
+    )
     updated_at: datetime = Field(default_factory=utcnow)
 
 

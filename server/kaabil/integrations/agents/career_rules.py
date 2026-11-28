@@ -9,6 +9,7 @@ check(route, situation)    status + plain-English reasons:
     blocked        cannot be met (stream already chosen, age limit passed) -> never shown
   plus watch-outs (city route vs how far they can go, cost vs income, marks below the minimum).
 evaluate(career, situation) the best route for this student, or why every route is blocked.
+reachable_levels(situation) the entry levels not closed to this student (vector search filter).
 
 Ported from the prototype (voice_models&profiler_agent/career/rules.py); there the class and stream
 were parsed from free text, here they come from structured, confirmed facts.
@@ -18,9 +19,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, get_args
 
-from kaabil.shared.careers import CareerEntry, CareerRoute
+from kaabil.shared.careers import CareerEntry, CareerRoute, EntryLevel
 from kaabil.shared.domain import FactValue, Studies
 
 Status = Literal["now", "after_current", "with_step", "blocked"]
@@ -250,6 +251,29 @@ def check(route: CareerRoute, sit: Situation) -> Check:
     if sit.low_income and route.cost.max >= COSTLY:
         watch.append("can be costly: pick a government college and check scholarships")
     return Check(status, reasons, watch, years_wait)
+
+
+def reachable_levels(sit: Situation) -> list[EntryLevel]:
+    """Entry levels a route may have and still be open to this student, judged by `check` itself on a
+    plain route at each level: only a stream already chosen closes a level (a Commerce graduate cannot
+    take a Class 12 Biology route). Plan my path's vector search uses this as a hard filter; `check`
+    and `evaluate` still run on every path it finds (age limits and the rest)."""
+    open_levels: list[EntryLevel] = []
+    for level in get_args(EntryLevel):
+        probe = CareerRoute.model_validate(
+            {
+                "id": "probe",
+                "from": level,
+                "label": "probe",
+                "where": "local",
+                "duration": "-",
+                "cost": {"min": 0, "max": 0},
+                "steps": ["probe"],
+            }
+        )
+        if check(probe, sit).status != "blocked":
+            open_levels.append(level)
+    return open_levels
 
 
 def evaluate(career: CareerEntry, sit: Situation) -> Evaluation:

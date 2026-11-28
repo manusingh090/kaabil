@@ -1,14 +1,18 @@
 """Plan my path inside the graph: ask what is missing, read it back, suggest paths, re-rank on feedback.
 
-Pure: no database. The catalogue is handed in when the graph is built; the saved profile arrives in
-`state.known` (loaded by the service). One structured model call per step; code decides the rest:
+Pure: no database. A `CareerSearch` is handed in when the graph is built (the service backs it with
+MongoDB vector search) and read on every suggestion, so a re-seeded catalogue shows at once; the saved
+profile arrives in `state.known` (loaded by the service). One structured model call per step; code
+decides the rest:
 
 1. no saved profile        -> "build your profile first" (buttons: profile)
 2. facts still missing     -> one short question for only those (class or course if Know me had none;
                               the stream for Class 11-12; age; how far the student can go), quote-checked,
                               re-asked once, then read back; confirmed facts are saved by the service
-3. suggest                 -> rules (career_rules) drop routes the student cannot take, a shortlist is
-                              scored on the student's own words, the LLM picks and explains, and a guard
+3. suggest                 -> vector search finds the paths closest in meaning to the profile (hard
+                              filters: active, entry levels the student can reach), rules (career_rules)
+                              drop routes the student cannot take, the shortlist is the vector score plus
+                              small rule nudges, the LLM picks and explains, and a guard
                               strips money, keeps rule-approved routes, adds paths the student named and
                               at least two non-STEM paths, max eight cards
 4. "X doesn't fit"         -> the LLM finds which shown paths were rejected (quote-checked); suggest again
@@ -32,11 +36,20 @@ from kaabil.integrations.agents.career import (
     ChoiceOut,
     PickOut,
 )
-from kaabil.integrations.agents.career_rules import LEVELS, Evaluation, Situation, check, evaluate, situation
+from kaabil.integrations.agents.career_rules import (
+    LEVELS,
+    Evaluation,
+    Situation,
+    check,
+    evaluate,
+    reachable_levels,
+    situation,
+)
 from kaabil.integrations.agents.profile_runtime import studies_from
 from kaabil.integrations.graph.decider import YES_THRESHOLD
 from kaabil.integrations.graph.state import CareerAsk, CareerFacts, CareerWork, GuideState
 from kaabil.integrations.openrouter import DEFAULT_MAX_TOKENS, AgentApi, OpenRouterError
+from kaabil.shared.career_search import CareerSearch
 from kaabil.shared.careers import CareerEntry
 from kaabil.shared.common import Lang
 from kaabil.shared.domain import (
@@ -55,6 +68,13 @@ AddedBy = Literal["agent", "you_named_it", "balance"]
 
 MAX_CARDS = 8
 SHORTLIST = 14
+SEARCH_LIMIT = 30
+"""Paths asked from vector search; the rules then drop the ones the student cannot take."""
+RULE_POINT = 0.005
+"""What one of the rule points below adds to a vector score (Atlas cosine score, 0 to 1). Live BGE-M3
+scores for the 30 closest paths sit close together (about 0.73 to 0.81, measured 2026-11-28), so a
+point is kept small: meaning leads, and the points (degree +2 = 0.01) only break near-ties."""
+NAMED_POINTS = 4
 MIN_NON_STEM = 2
 PARALLEL_EXPLAIN = 8
 """Card explanations written at the same time. One call writing every card took 40 s (time follows the
@@ -84,6 +104,7 @@ REACH_WORDS = {
 }
 NEED_PROFILE = "Let's build your profile first, so I can suggest paths that fit you. Tap Know me to start."
 NO_CATALOGUE = "The career list is not loaded yet. Please ask your teacher to try again later."
+Scored = tuple[float, CareerEntry, Evaluation]
 
 MONEY = re.compile(
     r"(₹|rs\.?|inr)\s?\d[\d,.]*\s*(lakh|thousand|crore|k)?"
@@ -150,6 +171,15 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[\wऀ-ॿ]+", text.lower()) if len(w) > 2}
 
 
+def _name_words(career: CareerEntry) -> set[str]:
+    """Words of a path's title and tags: a goal sharing one of them names this path."""
+    tags = {t.lower() for t in career.tags}
+    words = tags | _words(career.title.en)
+    for tag in tags:
+        words |= _words(tag)
+    return words
+
+
 def _normal(text: str) -> str:
     return " ".join(text.casefold().split())
 
@@ -180,9 +210,9 @@ def readback(studies: Studies, facts: CareerFacts) -> str:
 
 
 class CareerAgent:
-    def __init__(self, api: AgentApi, catalogue: list[CareerEntry], max_tokens: int = 4500) -> None:
+    def __init__(self, api: AgentApi, search: CareerSearch | None, max_tokens: int = 4500) -> None:
         self._api = api
-        self._catalogue = catalogue
+        self._search = search
         self._max_tokens = max_tokens
 
     # ------------------------------------------------------------ helpers
@@ -278,48 +308,86 @@ class CareerAgent:
 
     # ------------------------------------------------------------ suggestions
 
-    def _shortlist(
-        self, sit: Situation, fields: ProfileFields, excluded: set[str]
-    ) -> list[tuple[float, CareerEntry, Evaluation]]:
-        signals = _words(profile_text(fields))
-        degree_student = sit.completed >= 12 and sit.current in ("graduate", "pg", None)
+    @staticmethod
+    def _points(career: CareerEntry, ev: Evaluation, sit: Situation, goals: set[str]) -> float:
+        """The rule points the shortlist always gave, without the old count of profile words found in
+        the path's tags (vector search replaces it)."""
+        assert ev.route is not None and ev.check is not None
+        points = 0.0
+        if goals & _name_words(career):
+            points += NAMED_POINTS
+        if ev.check.status == "now":
+            points += 1
+        if sit.completed >= 12 and sit.current in ("graduate", "pg", None):
+            # A degree student should mostly see routes that use the degree; routes meant for
+            # Class 10 or below stay possible but rank lower (they ranked first only for being "now").
+            base = "class_12" if ev.route.from_.startswith("class_12") else ev.route.from_
+            if base == "graduate":
+                points += 2
+            elif LEVELS[base] <= 10:
+                points -= 1
+        if sit.local_only and ev.route.where in ("local", "district", "online", "distance"):
+            points += 1
+        points -= 0.5 * len(ev.check.watch)
+        return points
+
+    async def _shortlist(
+        self,
+        search: CareerSearch,
+        student_id: str,
+        sit: Situation,
+        fields: ProfileFields,
+        excluded: set[str],
+        catalogue: list[CareerEntry],
+    ) -> list[Scored]:
+        """Vector search for the paths closest to the profile, among levels the student can reach; the
+        rules drop what the student cannot take; score = vector score + RULE_POINT x rule points. A
+        path the student named is always on the shortlist (before, its 4 points did that)."""
+        levels = reachable_levels(sit)
         goals = _words(" ".join(fields.goals)) - GENERIC
-        scored: list[tuple[float, CareerEntry, Evaluation]] = []
-        for career in self._catalogue:
-            if career.id in excluded:
-                continue
+        found = await search.search(student_id, fields, levels, limit=SEARCH_LIMIT, exclude_ids=excluded)
+        similarity = {f.entry.id: f.score for f in found}
+        candidates = [f.entry for f in found]
+        named = [c for c in catalogue if c.id not in excluded and goals & _name_words(c)]
+        candidates += [c for c in named if c.id not in similarity]
+        scored: list[Scored] = []
+        for career in candidates:
             ev = evaluate(career, sit)
             if not ev.eligible or ev.route is None or ev.check is None:
                 continue
-            tags = {t.lower() for t in career.tags}
-            tag_words = set().union(*(_words(t) for t in tags)) | tags if tags else set()
-            hit = float(len(signals & tag_words))
-            if goals & (tag_words | _words(career.title.en)):
-                hit += 4
-            if ev.check.status == "now":
-                hit += 1
-            if degree_student:
-                # A degree student should mostly see routes that use the degree; routes meant for
-                # Class 10 or below stay possible but rank lower (they ranked first only for being "now").
-                base = "class_12" if ev.route.from_.startswith("class_12") else ev.route.from_
-                if base == "graduate":
-                    hit += 2
-                elif LEVELS[base] <= 10:
-                    hit -= 1
-            if sit.local_only and ev.route.where in ("local", "district", "online", "distance"):
-                hit += 1
-            hit -= 0.5 * len(ev.check.watch)
-            scored.append((hit, career, ev))
+            score = similarity.get(career.id, 0.0) + RULE_POINT * self._points(career, ev, sit, goals)
+            scored.append((score, career, ev))
         scored.sort(key=lambda x: -x[0])
+        named_ids = {c.id for c in named}
         top = scored[:SHORTLIST]
+        top += [item for item in scored[SHORTLIST:] if item[1].id in named_ids]
+        in_top = {c.id for _, c, _ in top}
+        seen = {c.id for _, c, _ in scored} | excluded
         for want_stem, need in ((False, 4), (True, 3)):
             have = sum(1 for _, c, _ in top if c.stem == want_stem)
             for item in scored[SHORTLIST:]:
                 if have >= need:
                     break
-                if item[1].stem == want_stem:
+                if item[1].stem == want_stem and item[1].id not in in_top:
                     top.append(item)
+                    in_top.add(item[1].id)
                     have += 1
+            if have >= need:
+                continue
+            # Still short: the closest paths of that kind beyond the first search.
+            more = await search.search(
+                student_id, fields, levels, limit=SEARCH_LIMIT, exclude_ids=seen, stem=want_stem
+            )
+            for f in more:
+                if have >= need:
+                    break
+                ev = evaluate(f.entry, sit)
+                if not ev.eligible or ev.route is None or ev.check is None:
+                    continue
+                score = f.score + RULE_POINT * self._points(f.entry, ev, sit, goals)
+                top.append((score, f.entry, ev))
+                seen.add(f.entry.id)
+                have += 1
         return top
 
     def _card(
@@ -391,14 +459,15 @@ class CareerAgent:
         )
 
     async def _suggest(self, state: GuideState, work: CareerWork) -> dict[str, Any]:
-        if not self._catalogue:
+        catalogue = await self._search.all_active() if self._search is not None else []
+        if self._search is None or not catalogue:
             work.stage = "idle"
             return self._result(work, NO_CATALOGUE, "choose", buttons=["profile"])
         studies = self._studies(state, work)
         sit = situation(studies, self._facts(state, work))
         fields = state.known.fields if state.known.profile_saved else state.profile.fields
         excluded = set(state.known.excluded) | set(work.excluded)
-        short = self._shortlist(sit, fields, excluded)
+        short = await self._shortlist(self._search, state.student_id, sit, fields, excluded, catalogue)
         lines = []
         for _, c, ev in short:
             assert ev.route is not None and ev.check is not None
@@ -498,7 +567,7 @@ class CareerAgent:
         work.career_ids = [c.career_id for c in cards]
         work.ruled_out = [
             RuledOut(career_id=c.id, title=c.title.en, reason=evaluate(c, sit).why_not[:300])
-            for c in self._catalogue
+            for c in catalogue
             if not evaluate(c, sit).eligible
         ]
         top = ", ".join(c.title for c in cards[:3])

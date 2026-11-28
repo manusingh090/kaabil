@@ -4,13 +4,31 @@
 """
 
 from kaabil.models.base import EMBEDDING_DIM, Document, Embedding, Index, UserDoc
+from kaabil.models.career_money import CareerMoneyAssumptions, CareerMoneyDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
+from kaabil.models.files import StoredFile
+from kaabil.models.forms import FormDetails, FormDoc, StudentDocument
 from kaabil.models.jobs import EmployerJob
 from kaabil.models.learning import Message, Profile, Thread
+from kaabil.models.mentors import (
+    ChatMessage,
+    Cohort,
+    CohortMember,
+    Conversation,
+    ConversationRead,
+    Endorsement,
+    Mentor,
+    Opening,
+    Organisation,
+    Referral,
+)
 from kaabil.models.missions import LedgerEntry, Mission, MissionTask
 from kaabil.models.money import EligibilityCheck, Scheme
+from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
+from kaabil.models.places import District, Institute, MissionSite
 from kaabil.models.teaching import Alert
+from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
 ALL_DOCUMENTS: tuple[type[Document], ...] = (
     User,
@@ -22,11 +40,34 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Career,
     CareerPlan,
     CareerFeedback,
+    CareerMoneyDoc,
+    CareerMoneyAssumptions,
     Scheme,
     EligibilityCheck,
     Mission,
     MissionTask,
     LedgerEntry,
+    StoredFile,
+    FormDetails,
+    StudentDocument,
+    FormDoc,
+    Notification,
+    Job,
+    WhatsAppInbound,
+    WhatsAppStatus,
+    Organisation,
+    Mentor,
+    Cohort,
+    CohortMember,
+    Conversation,
+    ChatMessage,
+    ConversationRead,
+    Opening,
+    Endorsement,
+    Referral,
+    Institute,
+    District,
+    MissionSite,
     EmployerJob,
 )
 
@@ -36,20 +77,43 @@ __all__ = [
     "Alert",
     "Career",
     "CareerFeedback",
+    "CareerMoneyAssumptions",
+    "CareerMoneyDoc",
     "CareerPlan",
+    "ChatMessage",
+    "Cohort",
+    "CohortMember",
+    "Conversation",
+    "ConversationRead",
+    "District",
     "Document",
     "EligibilityCheck",
     "Embedding",
     "EmployerJob",
+    "Endorsement",
+    "FormDetails",
+    "FormDoc",
     "Index",
+    "Institute",
+    "Job",
     "LedgerEntry",
+    "Mentor",
     "Message",
     "Mission",
+    "MissionSite",
     "MissionTask",
+    "Notification",
+    "Opening",
+    "Organisation",
     "Profile",
+    "Referral",
     "Scheme",
     "SchoolClass",
+    "StoredFile",
+    "StudentDocument",
     "Thread",
     "User",
     "UserDoc",
+    "WhatsAppInbound",
+    "WhatsAppStatus",
 ]

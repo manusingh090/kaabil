@@ -1,0 +1,1313 @@
+{
+  "_comment": "Cost, payback and salary data for career routes (docs/PLAN_NEXT.md 4.8). Every figure has a source, the date it was checked and official or estimate. Drafted from public pages on 2026-11-27; a person must check it before a pilot. Paths not listed have no sourced figures yet. Types: kaabil/shared/career_money.py. Seed: python -m scripts.seed_career_money.",
+  "version": 1,
+  "updated": "2026-11-27",
+  "assumptions": {
+    "study_days_per_month": {
+      "value": 15,
+      "source": {
+        "name": "UGC Regulations 2018: at least 180 teaching days a year",
+        "url": "https://thc.nic.in/Central%20Governmental%20Regulations/UGC%20(Minimum%20Qualifications%20for%20Appointment%20of%20Teachers%20and%20other%20Academic%20Staff%20in%20Universities%20and%20Colleges%20and%20other%20measures%20for%20the%20Maintenacne%20of%20Standards%20in%20Higher%20Education)%20Regulations,%202018.pdf",
+        "checked": "2026-11-27",
+        "basis": "official",
+        "note": "180 days a year spread over 12 months: 15 study days a month. ITIs train on more days, so travel for ITI routes is on the low side."
+      }
+    },
+    "bus_fare_per_stage": {
+      "value": 11,
+      "source": {
+        "name": "MSRTC fares from 25 January 2025: ₹11 for the first 6 km stage, ordinary bus (Free Press Journal)",
+        "url": "https://www.freepressjournal.in/mumbai/maharashtra-msrtc-bus-fares-hiked-by-1495-from-january-25-sta-approves-eco-friendly-bs-6-buses-and-e-bus-color-schemes",
+        "checked": "2026-11-28",
+        "basis": "estimate",
+        "note": "Includes the accident relief fund. Student passes can cost less; not counted. MSRTC's own fare page (msrtc.maharashtra.gov.in) gives a per-stage rate without a clear date, so ₹11 is not confirmed there."
+      }
+    },
+    "bus_stage_km": {
+      "value": 6,
+      "source": {
+        "name": "MSRTC: bus fares and fare structure",
+        "url": "https://msrtc.maharashtra.gov.in/index.php/node/index/92",
+        "checked": "2026-11-28",
+        "basis": "official",
+        "note": "One stage is 6 km."
+      }
+    },
+    "district_km_one_way": {
+      "value": 30,
+      "source": {
+        "name": "Kaabil assumption: 30 km each way from village to district town",
+        "url": "https://www.freepressjournal.in/mumbai/maharashtra-msrtc-bus-fares-hiked-by-1495-from-january-25-sta-approves-eco-friendly-bs-6-buses-and-e-bus-color-schemes",
+        "checked": "2026-11-27",
+        "basis": "estimate",
+        "note": "No official figure; our assumption until the student's own distance is used. The link is the fare source."
+      }
+    },
+    "hostel_per_month": {
+      "low": 4250,
+      "high": 5000,
+      "per": "month",
+      "source": {
+        "name": "Maharashtra Swadhar Yojana: yearly grant for students living away from home (SarkariYojana)",
+        "url": "https://sarkariyojana.com/maharashtra-swadhar-yojana-sc-students/",
+        "checked": "2026-11-27",
+        "basis": "estimate",
+        "note": "The state gives ₹51,000 a year (other cities) to ₹60,000 (Mumbai, Pune, Nagpur) for food and a room; used as the cost of living in a city, per month."
+      }
+    }
+  },
+  "schemes": {
+    "pm_usp_csss": {
+      "max_years": 3,
+      "technical_only": false,
+      "source": {
+        "name": "PM-USP Central Sector Scholarship guidelines, clause 7",
+        "url": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf",
+        "checked": "2026-11-27",
+        "basis": "official",
+        "note": "₹12,000 a year for the first three years of graduation (₹20,000 at post-graduation)."
+      }
+    },
+    "aicte_pragati_degree": {
+      "max_years": 3,
+      "technical_only": true,
+      "source": {
+        "name": "AICTE Pragati guidelines, clause 4.1 (NSP scheme list)",
+        "url": "https://scholarships.gov.in/All-Scholarships",
+        "checked": "2026-11-27",
+        "basis": "official",
+        "note": "₹50,000 a year for every year of study, at most 3 years (2 for lateral entry); AICTE-approved technical courses only."
+      }
+    },
+    "aicte_pragati_diploma": {
+      "max_years": 3,
+      "technical_only": true,
+      "source": {
+        "name": "AICTE Pragati guidelines, clause 4.1 (NSP scheme list)",
+        "url": "https://scholarships.gov.in/All-Scholarships",
+        "checked": "2026-11-27",
+        "basis": "official",
+        "note": "₹50,000 a year for every year of study, at most 3 years (2 for lateral entry); AICTE-approved technical courses only."
+      }
+    }
+  },
+  "careers": [
+    {
+      "career_id": "railway_group_d",
+      "salary": {
+        "start": {
+          "low": 18000,
+          "high": 28800,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 19700,
+          "high": 33440,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. Level 1 of the pay matrix."
+      },
+      "routes": [
+        {
+          "route_id": "rrb_level1",
+          "months": 12,
+          "months_source": {
+            "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
+            "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "From the notice to joining, about a year. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
+              "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 100,
+            "high": 500,
+            "per": "total",
+            "source": {
+              "name": "RRB Centralised Employment Notice No. 08/2024 (Level 1)",
+              "url": "https://wcr.indianrailways.gov.in/wcr-view/HQ/Head%20Quarter/1771596254046-CEN_%2008_2024_English.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "₹500 (₹400 refunded after sitting the first CBT); ₹250 for concession categories, refunded after the CBT. Net ₹100 or ₹0."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "ssc_gd",
+      "salary": {
+        "start": {
+          "low": 21700,
+          "high": 34720,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 23800,
+          "high": 40320,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. Constable (GD) is Level 3."
+      },
+      "routes": [
+        {
+          "route_id": "ssc_gd",
+          "months": 12,
+          "months_source": {
+            "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+            "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "From the notice to joining, about a year. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 0,
+            "high": 100,
+            "per": "total",
+            "source": {
+              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹100; women, SC, ST, PwBD and ex-servicemen pay nothing. SSC uses the same fee for CHSL and GD; check each year's notice on ssc.gov.in. The GD notice itself was not found on ssc.gov.in; ₹100 is SSC's fee in its CGL and CHSL notices."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "ssc_chsl",
+      "salary": {
+        "start": {
+          "low": 19900,
+          "high": 46720,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 21700,
+          "high": 54240,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. LDC and JSA are Level 2; Data Entry Operator Grade A is Level 5."
+      },
+      "routes": [
+        {
+          "route_id": "chsl",
+          "months": 12,
+          "months_source": {
+            "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+            "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "From the notice to joining, about a year. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 0,
+            "high": 100,
+            "per": "total",
+            "source": {
+              "name": "SSC notice: Combined Higher Secondary (10+2) Level Examination, 2025",
+              "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2025.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Fee ₹100; women, SC, ST, PwBD and ex-servicemen eligible for reservation pay nothing."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "ssc_cgl",
+      "salary": {
+        "start": {
+          "low": 25500,
+          "high": 76160,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 27900,
+          "high": 88320,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. CGL posts run from Level 4 to Level 8, by post."
+      },
+      "routes": [
+        {
+          "route_id": "degree_cgl",
+          "months": 12,
+          "months_source": {
+            "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+            "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "6 to 18 months of preparation. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SSC CGL 2025 notification: application fee (Careers360 report of the SSC notice of 9 June 2025)",
+              "url": "https://news.careers360.com/ssc-cgl-notification-2025-out-registration-begins-for-group-b-c-posts-ssc-gov-in-eligibility-fee-vacancies-age-limit",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 0,
+            "high": 100,
+            "per": "total",
+            "source": {
+              "name": "SSC notice: Combined Graduate Level Examination",
+              "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2025.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Fee ₹100; women, SC, ST, PwBD and ex-servicemen eligible for reservation pay nothing."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "railway_ntpc",
+      "salary": {
+        "start": {
+          "low": 29200,
+          "high": 56640,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 31900,
+          "high": 65760,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. Graduate NTPC posts are Level 5 and Level 6."
+      },
+      "routes": [
+        {
+          "route_id": "degree_ntpc",
+          "months": 12,
+          "months_source": {
+            "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
+            "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "6 to 12 months of preparation. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "RRB Group D notification (CEN 08/2024): application fee (Careers360 report)",
+              "url": "https://news.careers360.com/rrb-group-d-notification-2025-out-for-32438-vacancies-rrbs-websites-age-limit-eligibility-application-fee-important-dates/amp",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 100,
+            "high": 500,
+            "per": "total",
+            "source": {
+              "name": "RRB CEN 08/2024 fee rule, assumed the same for NTPC",
+              "url": "https://wcr.indianrailways.gov.in/wcr-view/HQ/Head%20Quarter/1771596254046-CEN_%2008_2024_English.pdf",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹500, of which ₹400 is refunded after sitting the computer test (₹250, fully refunded, for SC, ST, EWS, women and others). Low is what is kept after the refund. Taken from the RRB Level 1 notice (CEN 08/2024) fee rule; the NTPC notice itself was not read."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "upsc_civil_services",
+      "salary": {
+        "start": {
+          "low": 56100,
+          "high": 89760,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 61300,
+          "high": 104000,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. Entry is Level 10."
+      },
+      "routes": [
+        {
+          "route_id": "degree_cse",
+          "months": 24,
+          "months_source": {
+            "name": "UPSC Civil Services 2026 notification: fee (Free Press Journal report)",
+            "url": "https://www.freepressjournal.in/amp/education/upsc-cse-ifs-2026-notification-out-at-upscgovin-check-dates-eligibility-and-fees",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "Often 1 to 3 years of preparation; 2 years used. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "UPSC Civil Services 2026 notification: fee (Free Press Journal report)",
+              "url": "https://www.freepressjournal.in/amp/education/upsc-cse-ifs-2026-notification-out-at-upscgovin-check-dates-eligibility-and-fees",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 0,
+            "high": 300,
+            "per": "total",
+            "source": {
+              "name": "UPSC Examination Notice No. 05/2026-CSE (4 February 2026)",
+              "url": "https://www.upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Prelims ₹100, Mains ₹200; women, SC, ST and PwBD pay nothing."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "defence_officer",
+      "salary": {
+        "start": {
+          "low": 56100,
+          "high": 89760,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": {
+          "low": 61300,
+          "high": 104000,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Basic pay cells of the pay matrix; cells cross-checked on gconnect.in (its Level 5 row is a misprint; Level 5 starts at 29,200)"
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "A rise to 63% from 1 July 2026 was reported but not confirmed on an official page, so 60% is used. House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "note": "Low is basic pay alone; high is basic pay plus 60% dearness allowance. Lieutenant is Level 10. Military Service Pay is extra and not counted (not confirmed here)."
+      },
+      "routes": [
+        {
+          "route_id": "cds_ima",
+          "months": 24,
+          "months_source": {
+            "name": "UPSC CDS application fee (Careers360)",
+            "url": "https://competition.careers360.com/articles/cds-application-form",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "6 months of preparation and about 18 months of training at IMA. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "UPSC CDS application fee (Careers360)",
+              "url": "https://competition.careers360.com/articles/cds-application-form",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 0,
+            "high": 200,
+            "per": "total",
+            "source": {
+              "name": "UPSC notice: Combined Defence Services Examination-II, 2026",
+              "url": "https://www.upsc.gov.in/sites/default/files/Notif-CDS-II-2026-Engl-200526.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Fee ₹200; women, SC and ST pay nothing. Not refunded."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted.",
+          "stipend": {
+            "monthly": {
+              "low": 56100,
+              "high": 56100,
+              "per": "month",
+              "source": {
+                "name": "UPSC notice: Combined Defence Services Examination-II, 2026 (pay and allowances)",
+                "url": "https://www.upsc.gov.in/sites/default/files/Notif-CDS-II-2026-Engl-200526.pdf",
+                "checked": "2026-11-28",
+                "basis": "official",
+                "note": "Stipend to officer cadets during training at IMA, INA, AFA and OTA: ₹56,100 a month (starting pay in Level 10)."
+              }
+            },
+            "months": 18
+          }
+        },
+        {
+          "route_id": "afcat_ground",
+          "months": 18,
+          "months_source": {
+            "name": "AFCAT 1 2026 application fee (CollegeDekho)",
+            "url": "https://www.collegedekho.com/news/afcat-1-2026-application-form-releasing-today-check-fee-details-last-date-74167",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "6 months of preparation and about a year of training. Our estimate. Training stipend not confirmed for the Air Force Academy, so not counted."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "AFCAT 1 2026 application fee (CollegeDekho)",
+              "url": "https://www.collegedekho.com/news/afcat-1-2026-application-form-releasing-today-check-fee-details-last-date-74167",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 550,
+            "high": 649,
+            "per": "total",
+            "source": {
+              "name": "AFCAT 1 2026 application fee (CollegeDekho)",
+              "url": "https://www.collegedekho.com/news/afcat-1-2026-application-form-releasing-today-check-fee-details-last-date-74167",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "₹550 plus GST; high includes 18% GST. Not found on afcat.cdac.in or another official page."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "bank_clerk",
+      "salary": {
+        "start": {
+          "low": 24050,
+          "high": 24050,
+          "sources": [
+            {
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Basic scale ₹24,050-1,340/3-28,070-1,650/3-33,020-2,000/4-41,020 and up."
+            }
+          ]
+        },
+        "later": {
+          "low": 28070,
+          "high": 31370,
+          "sources": [
+            {
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Basic scale ₹24,050-1,340/3-28,070-1,650/3-33,020-2,000/4-41,020 and up."
+            }
+          ]
+        },
+        "note": "Basic pay only; bank dearness allowance and other allowances add more."
+      },
+      "routes": [
+        {
+          "route_id": "degree_exam",
+          "months": 12,
+          "months_source": {
+            "name": "IBPS Clerk: starting basic pay (Careers360, from past IBPS notices)",
+            "url": "https://competition.careers360.com/articles/ibps-clerk-2027",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "From the notice to joining, about a year. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "IBPS Clerk: starting basic pay (Careers360, from past IBPS notices)",
+              "url": "https://competition.careers360.com/articles/ibps-clerk-2027",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 175,
+            "high": 850,
+            "per": "total",
+            "source": {
+              "name": "IBPS notification CRP CSA-XVI (2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "₹850 including GST; ₹175 for SC, ST, PwBD and ESM/DESM."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "bank_po",
+      "salary": {
+        "start": {
+          "low": 48480,
+          "high": 48480,
+          "sources": [
+            {
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Basic scale ₹48,480-2,000/7-62,480-2,340/2-67,160 and up."
+            }
+          ]
+        },
+        "later": {
+          "low": 54480,
+          "high": 58480,
+          "sources": [
+            {
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Basic scale ₹48,480-2,000/7-62,480-2,340/2-67,160 and up."
+            }
+          ]
+        },
+        "note": "Basic pay only, after three to five yearly rises of ₹2,000; allowances add more."
+      },
+      "routes": [
+        {
+          "route_id": "degree_po",
+          "months": 12,
+          "months_source": {
+            "name": "IBPS PO/MT 2025 notification: fee and pay (Oliveboard summary of the IBPS notice)",
+            "url": "https://www.oliveboard.in/ibps-po-notification/",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "6 to 12 months of preparation. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "IBPS PO/MT 2025 notification: fee and pay (Oliveboard summary of the IBPS notice)",
+              "url": "https://www.oliveboard.in/ibps-po-notification/",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 175,
+            "high": 850,
+            "per": "total",
+            "source": {
+              "name": "IBPS notification CRP PO/MT-XVI (30 June 2026)",
+              "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "₹850 including GST; ₹175 for SC, ST and PwBD."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "agniveer",
+      "salary": {
+        "start": {
+          "low": 21000,
+          "high": 30000,
+          "sources": [
+            {
+              "name": "Agnipath scheme: Agniveer pay package (PIB, Ministry of Defence)",
+              "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1833747",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Year 1: ₹30,000 a month package, ₹21,000 in hand; year 4: ₹40,000, ₹28,000 in hand. The rest goes to the Seva Nidhi (about ₹11.71 lakh on exit), not counted here."
+            }
+          ]
+        },
+        "later": {
+          "low": 28000,
+          "high": 40000,
+          "sources": [
+            {
+              "name": "Agnipath scheme: Agniveer pay package (PIB, Ministry of Defence)",
+              "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1833747",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Year 1: ₹30,000 a month package, ₹21,000 in hand; year 4: ₹40,000, ₹28,000 in hand. The rest goes to the Seva Nidhi (about ₹11.71 lakh on exit), not counted here."
+            }
+          ]
+        },
+        "note": "Low is in hand, high is the full package; 'later' is year 4, the last year of service."
+      },
+      "routes": [
+        {
+          "route_id": "agniveer_gd",
+          "months": 6,
+          "months_source": {
+            "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
+            "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "About 6 months from applying to joining. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
+              "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 250,
+            "high": 250,
+            "per": "total",
+            "source": {
+              "name": "Indian Army recruitment notification (Zonal Recruiting Office Shillong)",
+              "url": "https://www.joinindianarmy.nic.in/writereaddata/Portal/BRAVO_NotificationPDF/WOMEN_MP_NOTFN.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Online exam fee ₹250 plus bank charges. This notice is from the 2024-25 intake; check the current year's notice."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        },
+        {
+          "route_id": "agniveer_clerk_tech",
+          "months": 6,
+          "months_source": {
+            "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
+            "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "About 6 months from applying to joining. Our estimate."
+          },
+          "where": "home",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "Army Agniveer recruitment: application fee (Physics Wallah)",
+              "url": "https://www.pw.live/defence/exams/indian-army-agniveer-recruitment-2026",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "No course fee: the exam is open to anyone eligible."
+            }
+          },
+          "exams": {
+            "low": 250,
+            "high": 250,
+            "per": "total",
+            "source": {
+              "name": "Indian Army recruitment notification (Zonal Recruiting Office Shillong)",
+              "url": "https://www.joinindianarmy.nic.in/writereaddata/Portal/BRAVO_NotificationPDF/WOMEN_MP_NOTFN.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Online exam fee ₹250 plus bank charges. This notice is from the 2024-25 intake; check the current year's notice."
+            }
+          },
+          "note": "Exam preparation at home with free official material; coaching is not counted. The degree or school years before it are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "graduate_apprentice",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "nats",
+          "months": 12,
+          "months_source": {
+            "name": "Apprenticeship (Amendment) Rules 2025, G.S.R. 610(E), minimum stipend (SGCMS summary)",
+            "url": "https://www.sgcms.com/regulatory-updates/apprenticeship-amendment-rules-2025/",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "NATS training is 6 to 12 months. One year of training is usual under NATS; not read on an official page."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NATS: no fee for apprentices",
+              "url": "https://nats.education.gov.in/",
+              "checked": "2026-11-27",
+              "basis": "official"
+            }
+          },
+          "stipend": {
+            "monthly": {
+              "low": 12300,
+              "high": 12300,
+              "per": "month",
+              "source": {
+                "name": "Apprenticeship (Amendment) Rules 2025, Gazette notification (circular of 29 October 2025)",
+                "url": "https://boatwr.education.gov.in/wp-content/uploads/2023/08/Circular-29-10-2025_Gazette.pdf",
+                "checked": "2026-11-28",
+                "basis": "official",
+                "note": "Minimum stipend for graduate or degree apprentices ₹12,300 a month (was ₹9,000)."
+              }
+            },
+            "months": 12
+          },
+          "note": "Pay after the apprenticeship depends on the employer; no sourced figure yet."
+        }
+      ]
+    },
+    {
+      "career_id": "chartered_accountant",
+      "salary": {
+        "start": {
+          "low": 100000,
+          "high": 108333,
+          "sources": [
+            {
+              "name": "ICAI on newly qualified CAs' salaries (Taxscan)",
+              "url": "https://www.taxscan.in/top-stories/ca-not-low-paying-icai-rebuts-media-report-highlights-1213-lpa-average-salary-1445579",
+              "checked": "2026-11-27",
+              "basis": "estimate",
+              "note": "Average of ₹12 to 13 lakh a year for CAs placed through ICAI campus drives in 2025. Many new CAs, especially outside big cities, start lower."
+            }
+          ]
+        },
+        "note": "₹12 to 13 lakh a year over 12 months; campus placement average, an estimate."
+      },
+      "routes": [
+        {
+          "route_id": "ca_foundation",
+          "months": 54,
+          "months_source": {
+            "name": "ICAI new scheme of education and training (Taxscan)",
+            "url": "https://www.taxscan.in/icai-notifies-new-ca-scheme-amends-chartered-accountants-regulations/291810/",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "Foundation, Intermediate, two years of articleship and Final: about 4.5 years at the quickest; many take longer."
+          },
+          "where": "distance",
+          "fees": {
+            "low": 49000,
+            "high": 49000,
+            "per": "total",
+            "source": {
+              "name": "ICAI registration fees: Foundation, Intermediate, Final",
+              "url": "https://www.icai.org/post/16493",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "₹9,000 + ₹18,000 + ₹22,000. A 75% concession exists for some students; not counted."
+            }
+          },
+          "exams": {
+            "low": 7500,
+            "high": 7500,
+            "per": "total",
+            "source": {
+              "name": "ICAI exam fees for Indian centres (Fee Details, January 2027 forms)",
+              "url": "https://resource.cdn.icai.org/94454exam-aps6448-fc-jan2027.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Foundation ₹1,500 and Intermediate both groups ₹2,700 from this table; Final both groups ₹3,300 from ICAI's May 2026 exam notice (resource.cdn.icai.org/89856exam-aps3493.pdf). One attempt each."
+            }
+          },
+          "stipend": {
+            "monthly": {
+              "low": 2500,
+              "high": 4500,
+              "per": "month",
+              "source": {
+                "name": "ICAI articleship stipend, Regulation 48 as amended in June 2023 (Taxscan)",
+                "url": "https://www.taxscan.in/good-news-to-ca-students-icai-doubles-ca-articleship-stipend/292362",
+                "checked": "2026-11-28",
+                "basis": "estimate",
+                "note": "Minimum a month: towns under 5 lakh people ₹2,000 then ₹3,000; cities of 20 lakh and more ₹4,000 then ₹5,000. Averaged over the two years of articleship. A higher rate was proposed in 2026 (draft). ICAI Regulation 48 (icai.org/post/781) still lists ₹1,000 to ₹3,000; a revised two-year rate was reported but not confirmed on an ICAI notification."
+              }
+            },
+            "months": 24
+          },
+          "note": "Self-study with ICAI's free material; coaching is not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "company_secretary",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "degree_cs",
+          "months": 30,
+          "months_source": {
+            "name": "ICSI revised CS course fees (Careers360)",
+            "url": "https://news.careers360.com/icsi-revises-cseet-cs-course-fee-structure-registration-exam-fees-hiked/amp",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "Executive and Professional with one attempt each: about 2.5 years. Our estimate."
+          },
+          "where": "online",
+          "fees": {
+            "low": 42000,
+            "high": 43900,
+            "per": "total",
+            "source": {
+              "name": "ICSI revised CS course fees (Careers360)",
+              "url": "https://news.careers360.com/icsi-revises-cseet-cs-course-fee-structure-registration-exam-fees-hiked/amp",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Graduates join Executive directly: ₹22,000 (2024-25; ₹23,900 from February 2025 as reported by Taxguru). Professional ₹20,000. Exam fee per group: Executive ₹1,500, Professional ₹1,800; two groups each. ICSI's own fee schedule (w.e.f. 15 April 2026) could not be opened (the link gives 404)."
+            }
+          },
+          "exams": {
+            "low": 6600,
+            "high": 6600,
+            "per": "total",
+            "source": {
+              "name": "ICSI important announcement for June 2026 examination",
+              "url": "https://www.icsi.edu/media/webmodules/STUDENT_SERVICE/Instructions_June_2026.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Executive ₹1,500 a group and Professional ₹1,800 a group: two groups each, ₹6,600 in all."
+            }
+          },
+          "note": "Online classes; coaching and practical training stipend are not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "cost_accountant",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "degree_cma",
+          "months": 30,
+          "months_source": {
+            "name": "ICMAI fee notice 2025 (TOI 2804 2025)",
+            "url": "https://icmai.in/upload/Institute/Updates/TOI_2804_2025.pdf",
+            "checked": "2026-11-27",
+            "basis": "estimate",
+            "note": "Intermediate then Final with one attempt each: about 2.5 years. Our estimate."
+          },
+          "where": "online",
+          "fees": {
+            "low": 48100,
+            "high": 48100,
+            "per": "total",
+            "source": {
+              "name": "ICMAI fee notice 2025 (TOI 2804 2025)",
+              "url": "https://icmai.in/upload/Institute/Updates/TOI_2804_2025.pdf",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Intermediate ₹23,100 and Final ₹25,000 (graduates skip Foundation). Exam fees not found; not counted."
+            }
+          },
+          "note": "Online classes; coaching is not counted."
+        }
+      ]
+    },
+    {
+      "career_id": "iti_electrician",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "iti",
+          "months": 24,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-27",
+            "basis": "official",
+            "note": "Electrician trade: 2 years."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 1000,
+            "high": 1200,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge ₹20,000 to ₹60,000 a year. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI fee. An apprenticeship after the ITI pays a stipend (₹9,600 a month minimum); not counted here. Pay after the ITI: no sourced figure yet."
+        }
+      ]
+    },
+    {
+      "career_id": "mobile_repair",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "iti_electronics",
+          "months": 24,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-27",
+            "basis": "official",
+            "note": "Electronics Mechanic trade: 2 years."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 1000,
+            "high": 1200,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge ₹20,000 to ₹60,000 a year. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI fee. An apprenticeship after the ITI pays a stipend (₹9,600 a month minimum); not counted here. Pay after the ITI: no sourced figure yet."
+        }
+      ]
+    },
+    {
+      "career_id": "data_entry",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "iti_copa",
+          "months": 12,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-27",
+            "basis": "official",
+            "note": "COPA trade (non-engineering): 1 year."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 800,
+            "high": 800,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge ₹20,000 to ₹60,000 a year. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI fee. An apprenticeship after the ITI pays a stipend (₹9,600 a month minimum); not counted here. Pay after the ITI: no sourced figure yet."
+        }
+      ]
+    },
+    {
+      "career_id": "auto_mechanic",
+      "salary": null,
+      "routes": [
+        {
+          "route_id": "iti_mmv",
+          "months": 24,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-27",
+            "basis": "official",
+            "note": "Mechanic Motor Vehicle trade: 2 years."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 1000,
+            "high": 1200,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-27",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge ₹20,000 to ₹60,000 a year. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI fee. An apprenticeship after the ITI pays a stipend (₹9,600 a month minimum); not counted here. Pay after the ITI: no sourced figure yet."
+        }
+      ]
+    }
+  ]
+}

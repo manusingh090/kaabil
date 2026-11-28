@@ -1,103 +1,108 @@
-from datetime import timedelta
-from typing import Any
+"""Background jobs: schedule, claim a due one under a lease, and record how it went.
+
+The lease works like the chat turn lease (`chat_repository.acquire`): a job is claimed in one atomic
+`find_one_and_update` only when it is due and no live lease holds it, so two workers never run it at once.
+Every later write checks the lease token, so a worker whose lease ran out cannot overwrite the new holder.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
 
 from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError
 
-from kaabil.models.jobs import EmployerJob
-from kaabil.repositories.mongo import Db, new_id, to_mongo
-from kaabil.shared.common import utcnow
-from kaabil.shared.jobs import ConfirmedJob, JobDraft
+from kaabil.models import Job
+from kaabil.repositories.mongo import Db, to_mongo
+
+ERROR_CHARS = 500
 
 
 class JobRepository:
     def __init__(self, db: Db) -> None:
-        self.rows = db[EmployerJob.collection]
+        self._jobs = db[Job.collection]
 
-    async def enqueue(self, job: EmployerJob) -> None:
-        try:
-            await self.rows.insert_one(to_mongo(job))
-        except DuplicateKeyError:
-            if not await self.rows.find_one({"message_sid": job.message_sid}, {"_id": 1}):
-                raise
-
-    async def claim_next(self) -> EmployerJob | None:
-        now = utcnow()
-        return await self._claim(
-            {"$or": [{"status": "queued"}, {"status": "processing", "lease_until": {"$lte": now}}]}
-        )
-
-    async def claim_missing_audio(self, owner: str, job_id: str) -> EmployerJob | None:
-        return await self._claim(
-            {"_id": job_id, "owner_id": owner, "status": "draft", "transcript": "", "note": {"$ne": ""}}
-        )
-
-    async def _claim(self, query: dict[str, Any]) -> EmployerJob | None:
-        raw = await self.rows.find_one_and_update(
-            query,
-            {
-                "$set": {
-                    "status": "processing",
-                    "lease_until": utcnow() + timedelta(minutes=5),
-                    "claim": new_id(),
-                }
-            },
-            sort=[("created_at", 1)],
+    async def schedule(self, job: Job) -> Job:
+        """Add the job unless one with its id exists (then that one is returned unchanged).
+        Safe to call at every start for a recurring job with a stable id."""
+        raw = await self._jobs.find_one_and_update(
+            {"_id": job.id},
+            {"$setOnInsert": to_mongo(job)},
+            upsert=True,
             return_document=ReturnDocument.AFTER,
         )
-        return EmployerJob.model_validate(raw) if raw else None
+        return Job.model_validate(raw)
 
-    async def finish(self, job: EmployerJob, details: JobDraft, transcript: str, note: str) -> None:
-        await self.rows.update_one(
-            {"_id": job.id, "claim": job.claim, "status": "processing"},
+    async def get(self, job_id: str) -> Job | None:
+        raw = await self._jobs.find_one({"_id": job_id})
+        return Job.model_validate(raw) if raw else None
+
+    async def claim(self, token: str, *, now: datetime, lease_s: float) -> Job | None:
+        """Take the job that has waited longest among the due ones nobody holds; None when none is due."""
+        raw = await self._jobs.find_one_and_update(
+            {
+                "status": "pending",
+                "run_at": {"$lte": now},
+                "$or": [{"lease_until": None}, {"lease_until": {"$lte": now}}],
+            },
             {
                 "$set": {
-                    "status": "draft",
-                    "details": details.model_dump(),
-                    "note": note,
-                    "transcript": transcript,
-                    "updated_at": utcnow(),
-                    "lease_until": None,
-                    "claim": None,
-                    "media_sid": None,
-                    "media_url": None,
-                }
+                    "lease_token": token,
+                    "lease_until": now + timedelta(seconds=lease_s),
+                    "updated_at": now,
+                },
+                "$inc": {"attempts": 1},
             },
-        )
-
-    async def list_jobs(self, query: dict[str, Any]) -> list[EmployerJob]:
-        return [EmployerJob.model_validate(r) async for r in self.rows.find(query).sort("created_at", -1)]
-
-    async def publish(self, owner: str, job_id: str, details: ConfirmedJob) -> EmployerJob | None:
-        raw = await self.rows.find_one_and_update(
-            {"_id": job_id, "owner_id": owner, "status": "draft"},
-            {
-                "$set": {
-                    "status": "published",
-                    "details": details.model_dump(),
-                    "updated_at": utcnow(),
-                    "transcript": "",
-                    "note": "",
-                }
-            },
+            sort=[("run_at", 1)],
             return_document=ReturnDocument.AFTER,
         )
-        if not raw:  # An identical confirmation can be retried after a lost response.
-            raw = await self.rows.find_one(
-                {"_id": job_id, "owner_id": owner, "status": "published", "details": details.model_dump()}
-            )
-        return EmployerJob.model_validate(raw) if raw else None
+        return Job.model_validate(raw) if raw else None
 
-    async def close(self, owner: str, job_id: str) -> bool:
-        result = await self.rows.update_one(
-            {"_id": job_id, "owner_id": owner, "status": {"$in": ["draft", "published", "closed"]}},
-            {"$set": {"status": "closed", "updated_at": utcnow(), "transcript": "", "note": ""}},
-        )
-        return result.matched_count == 1
+    async def finish(self, job: Job, *, now: datetime, next_run_at: datetime | None) -> bool:
+        """The run worked. A one-off job is done; a recurring one waits for `next_run_at`.
+        False when this worker no longer holds the lease (nothing is changed then)."""
+        update: dict[str, object] = {
+            "lease_token": None,
+            "lease_until": None,
+            "attempts": 0,
+            "last_error": None,
+            "done_at": now,
+            "updated_at": now,
+        }
+        if next_run_at is None:
+            update["status"] = "done"
+        else:
+            update["run_at"] = next_run_at
+        return await self._release(job, update)
 
-    async def interest(self, student: str, job_id: str) -> bool:
-        result = await self.rows.update_one(
-            {"_id": job_id, "status": "published"},
-            {"$addToSet": {"interested": student}},
+    async def retry(self, job: Job, error: str, *, now: datetime, run_at: datetime) -> bool:
+        """The run failed; try again at `run_at`. Attempts keep counting."""
+        update: dict[str, object] = {
+            "lease_token": None,
+            "lease_until": None,
+            "last_error": error[:ERROR_CHARS],
+            "run_at": run_at,
+            "updated_at": now,
+        }
+        return await self._release(job, update)
+
+    async def give_up(self, job: Job, error: str, *, now: datetime, next_run_at: datetime | None) -> bool:
+        """The last attempt failed. A one-off job is marked failed; a recurring one starts its attempts
+        again at its next turn, keeping the error so it can be seen."""
+        update: dict[str, object] = {
+            "lease_token": None,
+            "lease_until": None,
+            "last_error": error[:ERROR_CHARS],
+            "updated_at": now,
+        }
+        if next_run_at is None:
+            update["status"] = "failed"
+        else:
+            update["run_at"] = next_run_at
+            update["attempts"] = 0
+        return await self._release(job, update)
+
+    async def _release(self, job: Job, update: dict[str, object]) -> bool:
+        result = await self._jobs.update_one(
+            {"_id": job.id, "lease_token": job.lease_token}, {"$set": update}
         )
         return result.matched_count == 1

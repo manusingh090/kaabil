@@ -17,7 +17,7 @@ from pymongo import MongoClient
 
 from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
-from kaabil.integrations.whatsapp import (
+from kaabil.integrations.whatsapp_relay import (
     InboxEvent,
     VoiceNoteError,
     WebhookInbox,
@@ -28,7 +28,7 @@ from kaabil.integrations.whatsapp import (
     media_id,
 )
 from kaabil.main import create_app, create_webhook_app
-from kaabil.services import job_service
+from kaabil.services import employer_job_service as job_service
 from kaabil.shared.jobs import JobDraft
 from tests.conftest import MONGO_URL
 from tests.test_chat_api import bearer, login
@@ -105,23 +105,23 @@ def test_hosted_events_are_acked_after_durable_intake() -> None:
     form = fields()
     signature = signed(form)["X-Twilio-Signature"]
     inbox.next_event.return_value = InboxEvent(form, signature, "lease")
-    service = AsyncMock(spec=job_service.JobService)
+    service = AsyncMock(spec=job_service.EmployerJobService)
 
     service.receive.side_effect = RuntimeError("database offline")
     with pytest.raises(RuntimeError):
-        asyncio.run(job_service.JobService.receive_next(service, inbox))
+        asyncio.run(job_service.EmployerJobService.receive_next(service, inbox))
     inbox.ack.assert_not_awaited()
     service.receive.side_effect = None
-    assert asyncio.run(job_service.JobService.receive_next(service, inbox))
+    assert asyncio.run(job_service.EmployerJobService.receive_next(service, inbox))
     service.receive.assert_awaited_with(form, signature)
     inbox.ack.assert_awaited_once_with("lease")
 
     inbox.ack.reset_mock()
     service.receive.side_effect = ApiError(403, "invalid_signature", "Invalid signature")
-    assert asyncio.run(job_service.JobService.receive_next(service, inbox))
+    assert asyncio.run(job_service.EmployerJobService.receive_next(service, inbox))
     inbox.ack.assert_awaited_once_with("lease")
     inbox.next_event.return_value = None
-    assert not asyncio.run(job_service.JobService.receive_next(service, inbox))
+    assert not asyncio.run(job_service.EmployerJobService.receive_next(service, inbox))
 
 
 def test_vonage_media_only_follows_provider_media_urls() -> None:
@@ -153,7 +153,7 @@ def test_vonage_voice_to_confirmed_job(mongo_db_name: str, monkeypatch: pytest.M
         owner_headers = bearer(owner["access_token"])
         student_headers = bearer(login(client)["access_token"])
         db = mongo[mongo_db_name]
-        jobs = app.state.jobs
+        jobs = app.state.employer_jobs
         assert client.portal is not None
         inbox = AsyncMock(spec=WebhookInbox)
         inbox.next_event.return_value = InboxEvent(form, "", "receipt", "vonage")
@@ -228,8 +228,8 @@ def test_voice_to_confirmed_job(mongo_db_name: str, monkeypatch: pytest.MonkeyPa
         voice.transcribe.return_value = "एक हेल्पर चाहिए, पाँच हज़ार।"
         agent = AsyncMock()
         agent.structured.return_value = JobDraft(role="हेल्पर", pay=5000)
-        app.state.jobs.voice = voice
-        app.state.jobs.agent = agent
+        app.state.employer_jobs.voice = voice
+        app.state.employer_jobs.agent = agent
         fetch = AsyncMock(return_value=b"sample")
         monkeypatch.setattr(job_service, "download_note", fetch)
         monkeypatch.setattr(job_service, "decode_note", lambda _: silent_wav(1))

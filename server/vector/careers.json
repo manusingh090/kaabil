@@ -1,0 +1,14 @@
+{
+  "collection": "careers",
+  "name": "careers_embedding",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [
+      { "type": "vector", "path": "embedding", "numDimensions": 1024, "similarity": "cosine" },
+      { "type": "filter", "path": "active" },
+      { "type": "filter", "path": "levels" },
+      { "type": "filter", "path": "entry.sector" },
+      { "type": "filter", "path": "entry.stem" }
+    ]
+  }
+}

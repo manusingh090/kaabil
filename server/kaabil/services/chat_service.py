@@ -22,6 +22,7 @@ from kaabil.core.config import Settings
 from kaabil.core.http import ApiError
 from kaabil.dto.chat import CareerCardOut, ChatTurnForm, ChatTurnOut, ProfileCardOut, Progress, SchemeCardOut
 from kaabil.integrations.agents.proof import VisionApi
+from kaabil.integrations.embeddings import Embedder
 from kaabil.integrations.graph.runtime import ProfileGraph, build_graph
 from kaabil.integrations.graph.state import MAX_QUESTIONS, GuideState, KnownStudent, TurnInput
 from kaabil.integrations.openrouter import AgentApi, OpenRouterClient, OpenRouterError
@@ -38,7 +39,9 @@ from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import Principal
 from kaabil.services.card_text import CardTranslator
+from kaabil.services.career_search import CatalogueSearch
 from kaabil.services.profile_service import card_from, save_facts
+from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import AudioTooLong, VoiceService, build_voice_service
 from kaabil.shared.common import Model, utcnow
 from kaabil.shared.domain import AlertKind, Fact, FactKey, KaabilCard, Studies, merge_study_facts
@@ -90,8 +93,10 @@ class ChatService:
         voice: VoiceService | None = None,
         careers: CareerRepository | None = None,
         schemes: SchemeRepository | None = None,
+        vectors: ProfileVectors | None = None,
     ) -> None:
         self._chats = chats
+        self._vectors = vectors
         self._careers = careers
         self._schemes = schemes
         self._profiles = profiles
@@ -103,13 +108,14 @@ class ChatService:
         self._cards = CardTranslator(voice, profiles)
 
     @property
-    def agent(self) -> AgentApi:
-        return self._api
-
-    @property
     def voice(self) -> VoiceService | None:
         """Sarvam voice, shared with the profile endpoints for translating the Kaabil Card."""
         return self._voice
+
+    @property
+    def api(self) -> AgentApi:
+        """The OpenRouter client, shared with Fill any form for matching a form's boxes."""
+        return self._api
 
     @property
     def vision(self) -> VisionApi | None:
@@ -470,7 +476,10 @@ class ChatService:
                     [Fact(key="age", value=state.profile.age, confirmed=True)]
                     if state.profile.age is not None
                     else [],
+                    profile_text_hash(state.profile.fields),
                 )
+                if self._vectors is not None and profile is not None:
+                    await self._vectors.refresh(profile)  # never fails the save; Plan my path retries
             else:
                 profile = await self._profiles.get(user.id)
             if profile is not None and profile.card is not None:
@@ -583,7 +592,9 @@ class ChatService:
 
 
 @asynccontextmanager
-async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService | None]:
+async def chat_runtime(
+    db: Db, settings: Settings, embedder: Embedder | None = None
+) -> AsyncIterator[ChatService | None]:
     s = settings.openrouter
     if not s.api_key:
         yield None
@@ -606,8 +617,11 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
             settings.mongo_url, settings.mongo_db, settings.graph_checkpointer
         ) as saver:
             careers = CareerRepository(db)
-            catalogue = await careers.catalogue()
-            if not catalogue:
+            profiles = ProfileRepository(db)
+            vectors = ProfileVectors(profiles, embedder)
+            if not await careers.all_active():
+                # Only a hint: Plan my path reads the catalogue on every suggestion, so a seed made
+                # while the API runs shows at once.
                 logger.warning("Career catalogue is empty; run `python -m scripts.seed_careers`")
             schemes = SchemeRepository(db)
             scheme_list = await schemes.catalogue()
@@ -615,14 +629,15 @@ async def chat_runtime(db: Db, settings: Settings) -> AsyncIterator[ChatService 
                 logger.warning("Scheme catalogue is empty; run `python -m scripts.seed_schemes`")
             yield ChatService(
                 ChatRepository(db),
-                ProfileRepository(db),
+                profiles,
                 UserRepository(db),
-                build_graph(api, saver, catalogue, s.career_max_tokens, scheme_list),
+                build_graph(api, saver, CatalogueSearch(careers, vectors), s.career_max_tokens, scheme_list),
                 api,
                 settings,
                 voice,
                 careers,
                 schemes,
+                vectors,
             )
     finally:
         await api.aclose()

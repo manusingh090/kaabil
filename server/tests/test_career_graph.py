@@ -17,11 +17,21 @@ from kaabil.integrations.openrouter import OpenRouterError
 from kaabil.shared.common import Workflow
 from scripts.seed_careers import read_catalogue
 from tests.agent_fakes import FakeApi
+from tests.career_fakes import RankedSearch
 
 THREAD = "665f1c2ab3e4d5f6a7b8c9d0"
 STUDENT = "665f1c2ab3e4d5f6a7b8c9d1"
 CONFIG: RunnableConfig = {"configurable": {"thread_id": THREAD}}
 CATALOGUE = read_catalogue().careers
+FIRST = ["iti_electrician", "mobile_repair", "solar_technician", "software_developer", "nurse"]
+"""What vector search returns first for these tests (they are about the agent's flow; ranking by
+meaning is tested against MongoDB in test_career_search.py). The nurse path is there to check that a
+route the rules block is replaced by an allowed one."""
+
+
+def ranked(**kwargs: Any) -> RankedSearch:
+    return RankedSearch(CATALOGUE, first=kwargs.pop("first", FIRST), **kwargs)
+
 
 FIELDS = {
     "daily_life": "helping father on the farm, repairing phones in the evening",
@@ -113,7 +123,7 @@ def career_route(choice: str = "career") -> dict[str, Any]:
 def test_plan_my_path_needs_a_saved_profile() -> None:
     async def work() -> None:
         api = FakeApi()
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        graph = build_graph(api, InMemorySaver(), ranked())
         state = await turn(graph, "message-0001", action="start", button="career", known={})
         assert (state.stage, state.reply, state.buttons) == ("choose", NEED_PROFILE, ["profile"])
         assert not api.model_calls
@@ -126,7 +136,7 @@ def test_asks_only_what_is_missing_then_reads_it_back_and_suggests() -> None:
         api = FakeApi(
             [facts_out(school_stream="science_pcm", age=17, can_relocate="state", quote=FACTS_ANSWER), PICKS]
         )
-        graph = build_graph(api, InMemorySaver(), CATALOGUE, 4500)
+        graph = build_graph(api, InMemorySaver(), ranked(), 4500)
 
         ask = await turn(graph, "message-0001", action="start", button="career")
         assert ask.stage == "career_questions" and ask.active_agent == "career"
@@ -186,7 +196,7 @@ def test_a_named_goal_is_never_dropped() -> None:
             "summary": "Lab work fits you.",
         }
         api = FakeApi([picks])
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        graph = build_graph(api, InMemorySaver(), ranked())
         state = await turn(graph, "message-0001", action="start", button="career", known=known)
         assert state.stage == "career_results"
         ids = [c.career_id for c in state.career.cards]
@@ -201,7 +211,7 @@ def test_a_named_goal_is_never_dropped() -> None:
 def test_unclear_answer_is_re_asked_once_then_paths_are_suggested() -> None:
     async def work() -> None:
         api = FakeApi([facts_out(quote=None), facts_out(quote=None), PICKS])
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        graph = build_graph(api, InMemorySaver(), ranked())
         await turn(graph, "message-0001", action="start", button="career")
         again = await turn(graph, "message-0002", message="hmm")
         assert again.stage == "career_questions" and again.reply.startswith("Let's try that once more.")
@@ -227,7 +237,7 @@ def test_a_failed_decider_never_confirms_the_readback() -> None:
             ],
             [{"answers": {}}, OpenRouterError("down")],
         )
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        graph = build_graph(api, InMemorySaver(), ranked())
         await turn(graph, "message-0001", action="start", button="career")
         await turn(graph, "message-0002", message="I am 17")
         state = await turn(graph, "message-0003", message="ok fine")
@@ -248,7 +258,7 @@ def test_a_rejected_path_is_left_out_of_the_next_suggestions() -> None:
             "summary": "x",
         }
         api = FakeApi([PICKS, reject, second], [career_route()])
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        graph = build_graph(api, InMemorySaver(), ranked())
         first = await turn(graph, "message-0001", action="start", button="career", known=known)
         assert "software_developer" in first.career.career_ids
         state = await turn(graph, "message-0002", message="Thanks, but coding is not for me", known=known)
@@ -268,7 +278,7 @@ def test_saved_feedback_and_an_empty_catalogue() -> None:
         }
         api = FakeApi([PICKS])
         state = await turn(
-            build_graph(api, InMemorySaver(), CATALOGUE),
+            build_graph(api, InMemorySaver(), ranked()),
             "message-0001",
             button="career",
             action="start",
@@ -277,13 +287,21 @@ def test_saved_feedback_and_an_empty_catalogue() -> None:
         assert "iti_electrician" not in state.career.career_ids
 
         empty = await turn(
-            build_graph(FakeApi(), InMemorySaver(), []),
+            build_graph(FakeApi(), InMemorySaver(), RankedSearch([])),
             "message-0002",
             button="career",
             action="start",
             known=known,
         )
         assert empty.reply == NO_CATALOGUE
+        unset = await turn(
+            build_graph(FakeApi(), InMemorySaver()),
+            "message-0003",
+            button="career",
+            action="start",
+            known=known,
+        )
+        assert unset.reply == NO_CATALOGUE
 
     asyncio.run(work())
 
@@ -332,7 +350,10 @@ def test_cards_are_explained_at_the_same_time_and_one_failure_keeps_the_card() -
         }
         api = SlowExplain([picks], fail="gda")
         api.explanations["nurse"] = {"why": [{"point": "You want to care for people.", "quote": None}]}
-        graph = build_graph(api, InMemorySaver(), CATALOGUE)
+        # Vector search ranks lab technician last, so it is not on the shortlist.
+        graph = build_graph(
+            api, InMemorySaver(), ranked(first=["gda", "iti_electrician"], last=["lab_technician"])
+        )
         start = time.perf_counter()
         state = await turn(graph, "message-0001", action="start", button="career", known=known)
         seconds = time.perf_counter() - start

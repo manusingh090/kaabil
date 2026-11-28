@@ -11,6 +11,17 @@ from kaabil.shared.common import Model, ObjectIdStr
 from kaabil.shared.domain import Fact, FactKey, FactValue, KaabilCard, ProfileFields, ProfileStatus, Studies
 
 
+class EndorsementOut(Model):
+    """A mentor vouches for one of the student's skills (Mentors, PLAN_NEXT 4.4)."""
+
+    id: ObjectIdStr
+    skill: str
+    note: str
+    mentor_name: str
+    organisation: str | None
+    created_at: datetime
+
+
 class ProfileOut(Model):
     student_id: ObjectIdStr
     fields: ProfileFields
@@ -23,6 +34,9 @@ class ProfileOut(Model):
     updated_at: datetime
     proofs: list[SkillProofOut] = Field(
         default_factory=list, description="Teacher-signed Proofs of Skill from Village Missions"
+    )
+    endorsements: list[EndorsementOut] = Field(
+        default_factory=list, description="Skills a mentor vouched for, shown next to the card"
     )
 
 
@@ -50,3 +64,4 @@ class PublicCardOut(Model):
 
     card: KaabilCard
     proofs: list[SkillProofOut] = Field(default_factory=list)
+    endorsements: list[EndorsementOut] = Field(default_factory=list)

@@ -10,9 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from kaabil.core.config import OpenRouterSettings, Settings
+from kaabil.integrations.embeddings import FakeEmbedder
 from kaabil.main import create_app
 from kaabil.repositories.mongo import connect, ensure_indexes
 from kaabil.repositories.scheme_repository import SchemeRepository
+from kaabil.services.catalogue_service import seed_schemes
 from scripts.seed_schemes import read_schemes
 from tests.agent_fakes import FakeApi, story_answers
 from tests.conftest import MONGO_URL
@@ -35,7 +37,7 @@ async def _seed(settings: Settings) -> None:
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        await SchemeRepository(db).replace_catalogue(read_schemes())
+        await seed_schemes(SchemeRepository(db), read_schemes(), FakeEmbedder())
     finally:
         await client.close()
 

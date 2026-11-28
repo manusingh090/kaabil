@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,9 +13,12 @@ from kaabil.core.config import OpenRouterSettings, Settings
 from kaabil.main import create_app
 from kaabil.repositories.career_repository import CareerRepository
 from kaabil.repositories.mongo import connect, ensure_indexes
+from kaabil.services.catalogue_service import seed_careers
 from scripts.seed_careers import read_catalogue
 from tests.agent_fakes import FakeApi, story_answers
+from tests.career_fakes import ConceptEmbedder
 from tests.conftest import MONGO_URL
+from tests.search_wait import ready_search, until
 from tests.test_career_graph import PICKS, facts_out
 from tests.test_chat_api import bearer, install_api, interview, login, send
 
@@ -39,12 +42,17 @@ FACTS = facts_out(
 )
 
 
+EMBEDDER = ConceptEmbedder()
+CATALOGUE = {c.id: c for c in read_catalogue().careers}
+
+
 async def _seed(settings: Settings) -> None:
     client = connect(settings.mongo_url)
     try:
         db = client[settings.mongo_db]
         await ensure_indexes(db)
-        await CareerRepository(db).replace_catalogue(read_catalogue())
+        await seed_careers(CareerRepository(db), read_catalogue(), EMBEDDER)
+        await ready_search(db, "careers")
     finally:
         await client.close()
 
@@ -67,8 +75,9 @@ def career_api(monkeypatch: pytest.MonkeyPatch) -> FakeApi:
 
 
 @pytest.fixture
-def client(settings: Settings, career_api: FakeApi) -> Iterator[TestClient]:
-    asyncio.run(_seed(settings))  # the graph loads the catalogue once, at start
+def client(settings: Settings, career_api: FakeApi, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setattr("kaabil.services.embedding_service.make_embedder", lambda _settings: EMBEDDER)
+    asyncio.run(_seed(settings))
     with TestClient(create_app(settings)) as test_client:
         yield test_client
 
@@ -100,8 +109,17 @@ def test_plan_my_path_from_a_saved_profile(client: TestClient, career_api: FakeA
     token, result = planned(client)
     assert (result["stage"], result["workflow"], result["progress"]) == ("career_results", "career", None)
     cards = [c for c in result["cards"] if c["kind"] == "career"]
-    assert cards and cards[0]["card"]["career_id"] == "iti_electrician"
-    assert cards[0]["card"]["route"]["cost_max"] == 40000
+    # Candidates came from MongoDB vector search: the closest path in meaning to "phone repair,
+    # electronics" leads the shortlist the model chose from.
+    shortlist = [line["id"] for line in career_api.model_calls[-1]["context"]["shortlist"]]
+    assert shortlist[0] == "mobile_repair", shortlist
+    # The model's picks keep their order; a pick the search did not find is dropped.
+    picks = cast(list[dict[str, Any]], PICKS["picks"])
+    found = [p["career_id"] for p in picks if p["career_id"] in shortlist]
+    assert found and [c["card"]["career_id"] for c in cards][: len(found)] == found
+    first = CATALOGUE[found[0]]
+    route = next(r for r in first.routes if r.id == cards[0]["card"]["route"]["id"])
+    assert cards[0]["card"]["route"]["cost_max"] == route.cost.max  # from the catalogue, never the model
     assert sum(1 for c in cards if not c["card"]["stem"]) >= 2
 
     profile = client.get("/profile/me", headers=bearer(token)).json()
@@ -199,3 +217,42 @@ def test_facts_that_leave_studies_alone_keep_the_card_and_check(client: TestClie
     body = {"facts": [{"key": "age", "value": 18}, {"key": "can_relocate", "value": "state"}]}
     after = client.post("/profile/me/facts", json=body, headers=bearer(token)).json()
     assert after["card"] == before["card"] and after["status"] == before["status"]
+
+
+def test_a_reseed_shows_in_plan_my_path_without_a_restart(
+    client: TestClient, career_api: FakeApi, settings: Settings
+) -> None:
+    token, _ = planned(client)
+    shortlist = {line["id"] for line in career_api.model_calls[-1]["context"]["shortlist"]}
+    assert "phone_repair_shop" not in shortlist
+
+    catalogue = read_catalogue()
+    mobile = next(c for c in catalogue.careers if c.id == "mobile_repair")
+    shop = mobile.model_copy(
+        update={"id": "phone_repair_shop", "summary": "Run a smartphone repair counter."}
+    )
+    bigger = catalogue.model_copy(
+        update={"version": catalogue.version + 1, "careers": [*catalogue.careers, shop]}
+    )
+
+    async def reseed() -> None:
+        db_client = connect(settings.mongo_url)
+        try:
+            careers = CareerRepository(db_client[settings.mongo_db])
+            await seed_careers(careers, bigger, EMBEDDER)
+            [vector] = await EMBEDDER.embed(["phone repair"])
+
+            async def found() -> list[str]:
+                return [h.entry.id for h in await careers.search(vector, ["class_8", "class_10"], limit=60)]
+
+            await until(found, lambda ids: "phone_repair_shop" in ids, "the new path in the index")
+        finally:
+            await db_client.close()
+
+    asyncio.run(reseed())  # while the API keeps running
+    career_api.outputs.append(PICKS)
+    again = send(client, token, action="start", button="career").json()
+    assert again["stage"] == "career_results"
+    shortlist = {line["id"] for line in career_api.model_calls[-1]["context"]["shortlist"]}
+    assert "phone_repair_shop" in shortlist
+    assert client.get("/careers/phone_repair_shop", headers=bearer(token)).status_code == 200

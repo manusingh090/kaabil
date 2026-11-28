@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from pydantic import Field
 
-from kaabil.models.base import Document, Index, UserDoc
+from kaabil.models.base import Document, Embedding, Index, UserDoc
 from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Slug, utcnow
 from kaabil.shared.domain import SchemeResult
 from kaabil.shared.schemes import SchemeEntry
@@ -25,6 +25,14 @@ class Scheme(Document):
     id: Slug = Field(alias="_id")
     entry: SchemeEntry
     catalogue_version: int = Field(ge=1)
+    active: bool = Field(True, description="Vector search filter")
+    embedding: Embedding | None = Field(
+        None, description="BGE-M3 of name, summary, benefit and criteria (`schemes_embedding` index)"
+    )
+    embedding_model: str | None = Field(None, max_length=100, description="Model that made `embedding`")
+    embedding_hash: str | None = Field(
+        None, pattern=r"^[0-9a-f]{64}$", description="text_hash of the embedded text; redo when it changes"
+    )
     updated_at: datetime = Field(default_factory=utcnow)
 
 
@@ -34,6 +42,7 @@ class EligibilityCheck(UserDoc):
     collection: ClassVar[str] = "eligibility_checks"
     indexes: ClassVar[tuple[Index, ...]] = (
         Index(name="student_unique", keys=(("student_id", 1),), unique=True),
+        Index(name="scheme", keys=(("results.scheme_id", 1),)),
     )
 
     student_id: ObjectIdStr

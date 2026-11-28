@@ -144,7 +144,12 @@ def test_prod_refuses_development_values() -> None:
         Settings(env="prod", jwt_secret="x" * 40, phone_salt="real-salt").check()
     with pytest.raises(RuntimeError, match="JWT_SECRET"):
         Settings(env="prod", jwt_secret="short", phone_salt="real-salt", dev_otp=None).check()
-    Settings(env="prod", jwt_secret="x" * 40, phone_salt="real-salt", dev_otp=None).check()
+    with pytest.raises(RuntimeError, match="FILE_ENCRYPTION_KEY"):
+        Settings(env="prod", jwt_secret="x" * 40, phone_salt="real-salt", dev_otp=None).check()
+    key = "A" * 43 + "="  # 32 bytes in URL-safe base64
+    Settings(
+        env="prod", jwt_secret="x" * 40, phone_salt="real-salt", dev_otp=None, file_encryption_key=key
+    ).check()
 
 
 def test_browser_app_on_localhost_may_call_the_api(client: TestClient) -> None:

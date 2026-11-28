@@ -6,6 +6,8 @@ Put secrets in `server/.env` (git-ignored) and run with `uv run --env-file .env 
 
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 from dataclasses import dataclass, field
 from typing import Literal
@@ -50,6 +52,55 @@ class OpenRouterSettings:
         return bool(self.api_key)
 
 
+@dataclass(frozen=True)
+class EmbeddingSettings:
+    """An OpenAI-compatible `/embeddings` endpoint serving BGE-M3. No URL or no key: embeddings are off."""
+
+    api_url: str | None = "https://openrouter.ai/api/v1"
+    api_key: str | None = field(default=None, repr=False)
+    """EMBEDDING_API_KEY, or OPENROUTER_API_KEY when that is unset."""
+    model: str = "baai/bge-m3"
+    dim: int = 1024
+    batch_size: int = 32
+    timeout_s: float = 30.0
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_url and self.api_key)
+
+
+def check_file_key(value: str) -> None:
+    """FILE_ENCRYPTION_KEY must be 32 bytes in URL-safe base64."""
+    try:
+        key = base64.urlsafe_b64decode(value.strip().encode())
+    except (binascii.Error, ValueError) as ex:
+        raise ValueError("FILE_ENCRYPTION_KEY is not URL-safe base64") from ex
+    if len(key) != 32:
+        raise ValueError("FILE_ENCRYPTION_KEY must be 32 bytes (44 base64 characters)")
+
+
+@dataclass(frozen=True)
+class WhatsAppSettings:
+    """Meta WhatsApp Business Cloud API. Sending needs the token and phone number id; the webhook
+    needs the app secret (signature check) and the verify token (Meta's handshake). Unset = off."""
+
+    token: str | None = field(default=None, repr=False)
+    phone_number_id: str | None = None
+    app_secret: str | None = field(default=None, repr=False)
+    verify_token: str | None = field(default=None, repr=False)
+    api_version: str = "v23.0"
+    base_url: str = "https://graph.facebook.com"
+    timeout_s: float = 15.0
+
+    @property
+    def can_send(self) -> bool:
+        return bool(self.token and self.phone_number_id)
+
+    @property
+    def can_receive(self) -> bool:
+        return bool(self.app_secret)
+
+
 DEV_JWT_SECRET = "dev-only-jwt-secret-change-me-before-any-real-use"
 DEV_PHONE_SALT = "dev-only-salt"
 
@@ -63,10 +114,12 @@ class Settings:
     whatsapp_inbox_url: str = ""
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
     openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
+    embeddings: EmbeddingSettings = field(default_factory=EmbeddingSettings)
+    whatsapp: WhatsAppSettings = field(default_factory=WhatsAppSettings)
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
     chat_timeout_s: float = 120.0
     env: str = "dev"  # dev | test | prod
-    mongo_url: str = "mongodb://localhost:27017"
+    mongo_url: str = "mongodb://localhost:27017/?directConnection=true"
     mongo_db: str = "kaabil"
     jwt_secret: str = field(default=DEV_JWT_SECRET, repr=False)
     token_hours: int = 72
@@ -74,6 +127,11 @@ class Settings:
     cors_origins: tuple[str, ...] = ()
     """Extra browser origins allowed to call the API (comma-separated CORS_ORIGINS). Outside prod,
     any http://localhost or 127.0.0.1 port is also allowed, for the Flutter web app in Chrome."""
+    file_encryption_key: str | None = field(default=None, repr=False)
+    """32 random bytes, URL-safe base64, that encrypt stored files. Required in prod; without it, storing
+    or reading files fails with a clear error. Make one with
+    `uv run python -c "from kaabil.integrations.storage import generate_key; print(generate_key())"`.
+    Never change it once files exist: they could no longer be read."""
     dev_otp: str | None = field(default="1234", repr=False)
     """Fixed login code for prototyping. Set DEV_OTP to empty to turn it off; refused in prod."""
 
@@ -85,6 +143,14 @@ class Settings:
             raise ValueError("Chat and OpenRouter timeouts must be positive")
         if not 0 <= self.openrouter.max_retries <= 2:
             raise ValueError("OPENROUTER_MAX_RETRIES must be between 0 and 2")
+        if self.embeddings.dim != 1024:
+            raise ValueError("EMBEDDING_DIM must be 1024 (BGE-M3; the vector indexes use 1024)")
+        if not 1 <= self.embeddings.batch_size <= 256:
+            raise ValueError("EMBEDDING_BATCH_SIZE must be between 1 and 256")
+        if self.file_encryption_key is not None:
+            check_file_key(self.file_encryption_key)
+        if self.whatsapp.timeout_s <= 0:
+            raise ValueError("WHATSAPP_TIMEOUT_S must be positive")
         if self.env != "prod":
             return
         problems = []
@@ -96,6 +162,10 @@ class Settings:
             problems.append("DEV_OTP (must be empty)")
         if self.graph_checkpointer != "mongo":
             problems.append("GRAPH_CHECKPOINTER (must be mongo)")
+        if not self.file_encryption_key:
+            problems.append("FILE_ENCRYPTION_KEY")
+        if self.whatsapp.can_send and not self.whatsapp.can_receive:
+            problems.append("WHATSAPP_APP_SECRET (needed with WHATSAPP_TOKEN, to check the webhook)")
         if problems:
             raise RuntimeError("ENV=prod needs real values for: " + ", ".join(problems))
 
@@ -113,6 +183,25 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         tts_model=e.get("SARVAM_TTS_MODEL", d.tts_model),
         tts_speaker=e.get("SARVAM_TTS_SPEAKER", d.tts_speaker),
         timeout_s=float(e.get("SARVAM_TIMEOUT_S", d.timeout_s)),
+    )
+    ed = EmbeddingSettings()
+    embeddings = EmbeddingSettings(
+        api_url=e.get("EMBEDDING_API_URL", ed.api_url) or None,
+        api_key=e.get("EMBEDDING_API_KEY") or e.get("OPENROUTER_API_KEY") or None,
+        model=e.get("EMBEDDING_MODEL", ed.model),
+        dim=int(e.get("EMBEDDING_DIM", ed.dim)),
+        batch_size=int(e.get("EMBEDDING_BATCH_SIZE", ed.batch_size)),
+        timeout_s=float(e.get("EMBEDDING_TIMEOUT_S", ed.timeout_s)),
+    )
+    wd = WhatsAppSettings()
+    whatsapp = WhatsAppSettings(
+        token=e.get("WHATSAPP_TOKEN") or None,
+        phone_number_id=e.get("WHATSAPP_PHONE_NUMBER_ID") or None,
+        app_secret=e.get("WHATSAPP_APP_SECRET") or None,
+        verify_token=e.get("WHATSAPP_VERIFY_TOKEN") or None,
+        api_version=e.get("WHATSAPP_API_VERSION") or wd.api_version,
+        base_url=e.get("WHATSAPP_BASE_URL") or wd.base_url,
+        timeout_s=float(e.get("WHATSAPP_TIMEOUT_S", wd.timeout_s)),
     )
     d2 = Settings()
     od = OpenRouterSettings()
@@ -138,6 +227,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
             timeout_s=float(e.get("OPENROUTER_TIMEOUT_S", od.timeout_s)),
             max_retries=int(e.get("OPENROUTER_MAX_RETRIES", od.max_retries)),
         ),
+        embeddings=embeddings,
+        whatsapp=whatsapp,
         graph_checkpointer="mongo" if checkpointer == "mongo" else "memory",
         chat_timeout_s=float(e.get("CHAT_TIMEOUT_S", d2.chat_timeout_s)),
         env=e.get("ENV", d2.env),
@@ -148,6 +239,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         phone_salt=e.get("PHONE_SALT", d2.phone_salt),
         cors_origins=tuple(o.strip() for o in e.get("CORS_ORIGINS", "").split(",") if o.strip()),
         dev_otp=e.get("DEV_OTP", d2.dev_otp) or None,
+        file_encryption_key=e.get("FILE_ENCRYPTION_KEY") or None,
     )
     settings.check()
     return settings

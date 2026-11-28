@@ -9,14 +9,21 @@ from fastapi import Depends, Request
 
 from kaabil.core.http import ApiError, Bearer
 from kaabil.services.auth_service import AuthService, Principal, make_auth_service, unauthorized
+from kaabil.services.career_cost_service import CareerCostService, make_career_cost_service
 from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
-from kaabil.services.job_service import JobService
+from kaabil.services.employer_job_service import EmployerJobService
+from kaabil.services.file_service import make_file_service
+from kaabil.services.form_service import FormService, make_form_service
+from kaabil.services.map_service import MapService, make_map_service
+from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
+from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
 from kaabil.services.user_service import UserService, make_user_service
+from kaabil.services.whatsapp_service import WhatsAppService
 from kaabil.shared.common import Role
 
 
@@ -39,6 +46,10 @@ def get_career_service(request: Request) -> CareerService:
     return make_career_service(request.app.state.db)
 
 
+def get_career_cost_service(request: Request) -> CareerCostService:
+    return make_career_cost_service(request.app.state.db)
+
+
 def get_eligibility_service(request: Request) -> EligibilityService:
     return make_eligibility_service(request.app.state.db)
 
@@ -52,11 +63,39 @@ def get_mission_service(request: Request) -> MissionService:
 
 
 def get_profile_service(request: Request) -> ProfileService:
-    return make_profile_service(request.app.state.db, getattr(request.app.state, "voice", None))
+    state = request.app.state
+    return make_profile_service(state.db, getattr(state, "voice", None), getattr(state, "embedder", None))
 
 
-def get_jobs(request: Request) -> JobService:
-    service: JobService = request.app.state.jobs
+def get_form_service(request: Request) -> FormService:
+    state = request.app.state
+    return make_form_service(
+        state.db, state.settings, getattr(state, "agent_api", None), getattr(state, "voice", None)
+    )
+
+
+def get_map_service(request: Request) -> MapService:
+    return make_map_service(request.app.state.db)
+
+
+def get_mentor_service(request: Request) -> MentorService:
+    state = request.app.state
+    return make_mentor_service(
+        state.db, getattr(state, "voice", None), make_file_service(state.db, state.settings)
+    )
+
+
+def get_notification_service(request: Request) -> NotificationService:
+    return make_notification_service(request.app.state.db)
+
+
+def get_whatsapp_service(request: Request) -> WhatsAppService:
+    service: WhatsAppService = request.app.state.whatsapp
+    return service
+
+
+def get_jobs(request: Request) -> EmployerJobService:
+    service: EmployerJobService = request.app.state.employer_jobs
     return service
 
 
@@ -84,12 +123,21 @@ Auth = Annotated[AuthService, Depends(get_auth_service)]
 Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
 Partner = Annotated[Principal, Depends(require("partner"))]
-Jobs = Annotated[JobService, Depends(get_jobs)]
+Jobs = Annotated[EmployerJobService, Depends(get_jobs)]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
 Careers = Annotated[CareerService, Depends(get_career_service)]
+CareerCosts = Annotated[CareerCostService, Depends(get_career_cost_service)]
 Money = Annotated[EligibilityService, Depends(get_eligibility_service)]
 Profiles = Annotated[ProfileService, Depends(get_profile_service)]
 Teacher = Annotated[Principal, Depends(require("teacher"))]
 Teaching = Annotated[TeacherService, Depends(get_teacher_service)]
 Missions = Annotated[MissionService, Depends(get_mission_service)]
+WhatsApp = Annotated[WhatsAppService, Depends(get_whatsapp_service)]
 StudentOrTeacher = Annotated[Principal, Depends(require("student", "teacher"))]
+Notifiable = Annotated[Principal, Depends(require("student", "teacher", "mentor"))]
+Notifications = Annotated[NotificationService, Depends(get_notification_service)]
+Forms = Annotated[FormService, Depends(get_form_service)]
+SignedIn = Annotated[Principal, Depends(require("student", "teacher", "mentor", "partner", "admin"))]
+MentorRole = Annotated[Principal, Depends(require("mentor"))]
+Mentors = Annotated[MentorService, Depends(get_mentor_service)]
+Maps = Annotated[MapService, Depends(get_map_service)]

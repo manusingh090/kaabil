@@ -2,6 +2,8 @@
 
 What is built today, what is missing, and the order we build the rest in. Written for the industry-expert review (2026-11-25). Project facts stay in [KAABIL.md](KAABIL.md); this file only tracks the work.
 
+A proposed design for the next features (fill any form, local jobs on WhatsApp, map, mentors, push, parent WhatsApp, cost and payback, vector search) is in [PLAN_NEXT.md](PLAN_NEXT.md), for the team to comment on.
+
 ## Where we stand
 
 | Area | Status | Notes |
@@ -15,6 +17,7 @@ What is built today, what is missing, and the order we build the rest in. Writte
 | Offline queue | Partly | Server ignores replayed message ids; the new app has no outbox yet |
 | Safety guardrails | Partly | Each agent has its own guardrails, and distress alerts the teacher; general Presidio and Granite Guardian checks are not wired in |
 | **Village Missions + Proof Checker** | **Built** (2026-11-25) | 8 missions; photo checks; teacher signs; ledger; Proof of Skill on the card. Payouts simulated, face blurring still to do |
+| In-app alerts | Built (2026-11-28) | Deadlines at 7, 3, 1, 0 days; new missions nearby; mentor messages; bell on Home; no push |
 | Door Openers (Connector) | Partly built | WhatsApp employer vacancies, owner confirmation, student feed and interest in Village Missions. Mentor and apprenticeship matching are pending. |
 | Partner / CSR view | Not built | Old portal in `partner_web/` follows the earlier plan |
 | Data Updater | Not built | Contract only (`ProposedChangeOut`) |

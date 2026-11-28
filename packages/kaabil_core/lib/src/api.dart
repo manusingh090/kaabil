@@ -6,9 +6,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'career.dart';
+import 'career_money.dart';
 import 'employer_jobs.dart';
+import 'forms.dart';
+import 'mentors.dart';
 import 'models.dart';
 import 'money.dart';
+import 'near_me.dart';
+import 'notifications.dart';
 import 'profile.dart';
 import 'student.dart';
 import 'teacher.dart';
@@ -425,6 +430,16 @@ class KaabilApi {
   Future<CareerPathData> getCareerPath(String careerId, {String? lang}) async =>
       CareerPathData.fromJson(await _getObj('/careers/$careerId', _lang(lang)));
 
+  /// Cost, scholarships, stipend, net cost, salary and payback month for each route of a path (or one
+  /// route). A path with no cost data yet comes back with `available` false, not an error.
+  Future<CareerCostData> getCareerCost(String careerId, {String? routeId, String? lang}) async =>
+      CareerCostData.fromJson(
+        await _getObj('/careers/$careerId/cost', {
+          if (routeId != null) 'route_id': routeId,
+          if (lang != null) 'lang': lang,
+        }),
+      );
+
   /// "I'm interested" or "this doesn't fit" (left out of the next plan). Returns the paths left out.
   Future<List<String>> careerFeedback(String careerId, {required bool interested, String? reason}) async {
     final body = await _send(
@@ -547,6 +562,181 @@ class KaabilApi {
         'decision': approve ? 'approve' : 'redo',
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
       }));
+
+  // ---------------------------------------------------------------- new backend: Fill any form
+
+  /// The student's forms, newest first.
+  Future<List<FormSummaryData>> listForms() async =>
+      (await _getList('/forms')).map(FormSummaryData.fromJson).toList();
+
+  /// Upload a blank fillable PDF. Throws 422 form_not_fillable for a scan, photo or flat PDF.
+  Future<FormData> uploadForm(List<int> pdf, {String filename = 'form.pdf'}) async => FormData.fromJson(
+      (await _multipart('/forms', {}, fileBytes: pdf, fileField: 'file', filename: filename)) as Json);
+
+  Future<FormData> getForm(String formId) async => FormData.fromJson(await _getObj('/forms/$formId'));
+
+  /// Answer questions (saved for the next forms too), change single boxes ([fields]; null undoes a
+  /// change), or choose the documents to attach. A wrong answer throws 422 invalid_answer.
+  Future<FormData> editForm(
+    String formId, {
+    Map<String, String>? answers,
+    Map<String, Object?>? fields,
+    List<String>? documentIds,
+  }) async =>
+      FormData.fromJson((await _send('PATCH', '/forms/$formId', body: {
+        if (answers != null) 'answers': answers,
+        if (fields != null) 'fields': fields,
+        if (documentIds != null) 'document_ids': documentIds,
+      })) as Json);
+
+  /// Make the filled PDF (form, documents, checklist).
+  Future<FormData> fillForm(String formId) async =>
+      FormData.fromJson((await _send('POST', '/forms/$formId/fill', body: {})) as Json);
+
+  /// A signed five-minute link to the filled PDF, to open in a browser tab or share.
+  Future<Uri> formLink(String formId) async {
+    final body = (await _send('POST', '/forms/$formId/link', body: {})) as Json;
+    return Uri.parse('${body['url']}');
+  }
+
+  Future<void> deleteForm(String formId) async => _send('DELETE', '/forms/$formId');
+
+  /// A spoken English answer as text, for the student to check before sending it.
+  Future<String> hearFormAnswer(List<int> audio, {String filename = 'answer.m4a'}) async =>
+      '${((await _multipart('/forms/hear', {}, fileBytes: audio, filename: filename)) as Json)['text'] ?? ''}';
+
+  Future<List<StudentDocumentData>> listDocuments() async =>
+      (await _getList('/documents')).map(StudentDocumentData.fromJson).toList();
+
+  /// Upload a document (PDF, JPEG or PNG, at most 5 MB) of [type] (see [documentTypes]).
+  Future<StudentDocumentData> addDocument(List<int> bytes,
+          {required String type, required String title, String filename = 'document.pdf'}) async =>
+      StudentDocumentData.fromJson((await _multipart('/documents', {'type': type, 'title': title},
+          fileBytes: bytes, fileField: 'file', filename: filename)) as Json);
+
+  Future<void> deleteDocument(String documentId) async => _send('DELETE', '/documents/$documentId');
+
+  // ---------------------------------------------------------------- near me (map)
+
+  /// Everything for the Near me map in one light request. Pass [lat]/[lon] once the student allowed
+  /// location; without them the server centres on the student's district.
+  Future<NearMeData> nearMe({double? lat, double? lon, double radiusKm = 40, String? career, String? lang}) async =>
+      NearMeData.fromJson(await _getObj('/map', {
+        if (lat != null) 'lat': lat.toStringAsFixed(5),
+        if (lon != null) 'lon': lon.toStringAsFixed(5),
+        'radius_km': radiusKm.toStringAsFixed(0),
+        if (career != null) 'career': career,
+        if (lang != null) 'lang': lang,
+      }));
+
+  Future<PlaceData> place(String placeId, {String? lang}) async =>
+      PlaceData.fromJson(await _getObj('/places/$placeId', _lang(lang)));
+
+  // ---------------------------------------------------------------- mentors and cohorts
+
+  /// Cohorts ranked for the student, each with why Kaabil suggested it.
+  Future<List<CohortData>> findCohorts({String? career, double? lat, double? lon, String? lang}) async =>
+      (await _getList('/cohorts', {
+        if (career != null) 'career': career,
+        if (lat != null) 'lat': lat.toStringAsFixed(5),
+        if (lon != null) 'lon': lon.toStringAsFixed(5),
+        if (lang != null) 'lang': lang,
+      }))
+          .map(CohortData.fromJson)
+          .toList();
+
+  Future<List<CohortData>> myCohorts({String? lang}) async =>
+      (await _getList('/cohorts/mine', _lang(lang))).map(CohortData.fromJson).toList();
+
+  Future<CohortData> cohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson(await _getObj('/cohorts/$cohortId', _lang(lang)));
+
+  Future<CohortData> joinCohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson((await _send('POST', '/cohorts/$cohortId/join', body: {}, query: _lang(lang))) as Json);
+
+  Future<CohortData> leaveCohort(String cohortId, {String? lang}) async =>
+      CohortData.fromJson((await _send('POST', '/cohorts/$cohortId/leave', body: {}, query: _lang(lang))) as Json);
+
+  /// Mentors: accept, add or remove a student.
+  Future<CohortData> decideMember(String cohortId, String studentId, String action) async =>
+      CohortData.fromJson(await _post('/cohorts/$cohortId/members/$studentId', {'action': action}));
+
+  /// Mentors: announce-only and the pinned note ('' clears it).
+  Future<CohortData> updateCohort(String cohortId, {bool? announceOnly, String? pinned, bool? open}) async =>
+      CohortData.fromJson((await _send('PATCH', '/cohorts/$cohortId', body: {
+        if (announceOnly != null) 'announce_only': announceOnly,
+        if (pinned != null) 'pinned': pinned,
+        if (open != null) 'open': open,
+      })) as Json);
+
+  Future<MentorData> mentor(String mentorId, {String? lang}) async =>
+      MentorData.fromJson(await _getObj('/mentors/$mentorId', _lang(lang)));
+
+  Future<StudentPageData> mentorStudent(String studentId, {String? lang}) async =>
+      StudentPageData.fromJson(await _getObj('/mentor/students/$studentId', _lang(lang)));
+
+  Future<List<ConversationData>> conversations({String? lang}) async =>
+      (await _getList('/conversations', _lang(lang))).map(ConversationData.fromJson).toList();
+
+  /// The one-to-one chat with [userId] (a mentor for a student, a student for a mentor).
+  Future<ConversationData> directChat(String userId) async =>
+      ConversationData.fromJson(await _post('/conversations/direct', {'user_id': userId}));
+
+  /// Messages oldest first in [lang]; poll with [after] = the last [MessagesData.serverTime].
+  Future<MessagesData> messages(String conversationId, {String? after, String? lang}) async =>
+      MessagesData.fromJson(await _getObj('/conversations/$conversationId/messages', {
+        if (after != null) 'after': after,
+        if (lang != null) 'lang': lang,
+      }));
+
+  Future<ChatMessageData> sendMessage(
+    String conversationId, {
+    String? text,
+    String? lang,
+    List<int>? audio,
+    String filename = 'voice.webm',
+  }) async =>
+      ChatMessageData.fromJson((await _multipart(
+        '/conversations/$conversationId/messages',
+        {if (text != null && text.trim().isNotEmpty) 'text': text.trim(), if (lang != null) 'lang': lang},
+        fileBytes: audio,
+        filename: filename,
+      )) as Json);
+
+  /// A plain link the audio player can open (no login header needed).
+  Uri voiceNoteUrl(String conversationId, String messageId) =>
+      _uri('/conversations/$conversationId/audio/$messageId');
+
+  Future<List<OpeningData>> openings({String? career}) async =>
+      (await _getList('/openings', career == null ? null : {'career': career})).map(OpeningData.fromJson).toList();
+
+  Future<EndorsementData> endorse(String studentId, String skill, {String note = ''}) async =>
+      EndorsementData.fromJson(await _post('/endorsements', {'student_id': studentId, 'skill': skill, 'note': note}));
+
+  Future<ReferralData> refer(String studentId, String openingId, {String note = ''}) async =>
+      ReferralData.fromJson(await _post('/referrals', {'student_id': studentId, 'opening_id': openingId, 'note': note}));
+
+  Future<List<ReferralData>> referrals() async =>
+      (await _getList('/referrals')).map(ReferralData.fromJson).toList();
+
+  Future<ReferralData> setReferral(String referralId, String status) async =>
+      ReferralData.fromJson((await _send('PATCH', '/referrals/$referralId', body: {'status': status})) as Json);
+
+  // ---------------------------------------------------------------- in-app alerts
+
+  /// Alerts newest first, written in [lang]. For older ones pass [NoticePage.nextBefore] as [before].
+  Future<NoticePage> alerts({String? before, int limit = 20, String? lang}) async =>
+      NoticePage.fromJson(await _getObj('/notifications', {
+        'limit': '$limit',
+        if (before != null) 'before': before,
+        if (lang != null) 'lang': lang,
+      }));
+
+  /// The number on the bell.
+  Future<int> unreadAlerts() async => ((await _getObj('/notifications/unread-count'))['count'] as int?) ?? 0;
+
+  Future<NoticeData> readAlert(String alertId, {String? lang}) async => NoticeData.fromJson(
+      (await _send('POST', '/notifications/$alertId/read', body: {}, query: _lang(lang))) as Json);
 
   static Map<String, String>? _lang(String? lang) => lang == null ? null : {'lang': lang};
 

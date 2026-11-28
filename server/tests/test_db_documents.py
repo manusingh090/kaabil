@@ -31,7 +31,9 @@ def test_user_reads_mongo_id_and_rejects_unknown_fields() -> None:
     assert user.id == OID
     assert user.model_dump(by_alias=True)["_id"] == OID
     with pytest.raises(ValidationError):
-        User.model_validate({**raw, "phone": "+919800000001"})
+        User.model_validate({**raw, "phone_number": "+919800000001"})
+    # Demo build: the full number is kept so mentors and cohort members can call (server/README.md).
+    assert User.model_validate({**raw, "phone": "+919800000001"}).phone == "+919800000001"
 
 
 def test_profile_embedding_must_be_bge_m3_size() -> None:

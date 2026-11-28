@@ -7,18 +7,36 @@ import 'package:kaabil_core/kaabil_core.dart';
 import '../../app/theme.dart';
 import '../app.dart';
 import '../ui.dart';
+import 'alerts_screen.dart';
 import 'card_screen.dart';
 import 'career_screens.dart';
 import 'money_screens.dart';
+import 'form_screens.dart';
 import 'know_me_screen.dart';
+import 'mentor_screens.dart';
 import 'mission_screens.dart';
+import 'near_me_screens.dart';
 import 'profile_screen.dart';
 
 /// Home: greeting, a big blue card with the main action, and the three student tiles.
 /// Before the profile exists the main action is "Know me"; after, it is the Kaabil Card.
 /// "Plan my path" and "Find money" are shown as coming soon until their agents exist.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Near me opens at once: its one light request starts now, in the background.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.profileState.me?.isStudent == true) context.profileState.prefetchNearMe();
+    });
+  }
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -78,6 +96,8 @@ class HomeScreen extends StatelessWidget {
                     Expanded(
                       child: Text('Kaabil', style: K.display(28, color: K.blue, height: 1)),
                     ),
+                    const AlertBell(),
+                    const SizedBox(width: 8),
                     LanguageButton(app: app),
                     const SizedBox(width: 8),
                     RoundButton(
@@ -192,6 +212,38 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 HomeTile(
+                  key: const Key('near-me'),
+                  icon: Icons.near_me_outlined,
+                  tint: K.greenTint,
+                  ink: K.green,
+                  title: app.l('Near me', 'मेरे पास', 'माझ्या जवळ'),
+                  subtitle:
+                      app.l(
+                        'Colleges, ITIs, mentors and work around you',
+                        'आपके पास कॉलेज, ITI, मेंटर और काम',
+                        'तुमच्या जवळ कॉलेज, ITI, मार्गदर्शक आणि काम',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Near me'),
+                  onTap: () => _open(context, const NearMeScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('mentors'),
+                  icon: Icons.groups_outlined,
+                  tint: K.peach,
+                  ink: K.peachInk,
+                  title: app.l('Mentors', 'मेंटर', 'मार्गदर्शक'),
+                  subtitle:
+                      app.l(
+                        'Join a group, chat and call your mentor',
+                        'ग्रुप से जुड़ें, मेंटर से बात करें',
+                        'गटात सामील व्हा, मार्गदर्शकाशी बोला',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Mentors'),
+                  onTap: () => _open(context, const MentorsScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
                   key: const Key('missions'),
                   icon: Icons.handyman_outlined,
                   tint: K.amberTint,
@@ -205,6 +257,20 @@ class HomeScreen extends StatelessWidget {
                       ) +
                       (app.lang == 'en' ? '' : ' · Village Missions'),
                   onTap: () => _open(context, const MissionsScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
+                  key: const Key('fill-form'),
+                  icon: Icons.edit_document,
+                  tint: K.blueTint,
+                  ink: K.blue,
+                  title: app.l('Fill a form', 'फ़ॉर्म भरो', 'फॉर्म भरा'),
+                  subtitle: app.l(
+                    'Scholarship or college form, filled for you',
+                    'छात्रवृत्ति या कॉलेज फ़ॉर्म, आपके लिए भरा',
+                    'शिष्यवृत्ती किंवा कॉलेज फॉर्म, तुमच्यासाठी भरलेला',
+                  ),
+                  onTap: () => _open(context, const FormsScreen()),
                 ),
                 if (profile != null) ...[
                   const SizedBox(height: 16),
