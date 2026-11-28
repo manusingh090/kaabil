@@ -42,6 +42,7 @@ class EligibilityCheck(UserDoc):
     collection: ClassVar[str] = "eligibility_checks"
     indexes: ClassVar[tuple[Index, ...]] = (
         Index(name="student_unique", keys=(("student_id", 1),), unique=True),
+        Index(name="scheme", keys=(("results.scheme_id", 1),)),
     )
 
     student_id: ObjectIdStr

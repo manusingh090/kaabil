@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 from pymongo import ReturnDocument, UpdateOne
@@ -92,6 +92,12 @@ class SchemeRepository:
             return_document=ReturnDocument.AFTER,
         )
         return EligibilityCheck.model_validate(raw)
+
+    async def checks_with(self, scheme_ids: list[str]) -> AsyncIterator[EligibilityCheck]:
+        """Every student's latest check that has a result for one of these schemes (deadline alerts)."""
+        cursor = self._checks.find({"results.scheme_id": {"$in": scheme_ids}}).sort("_id", 1)
+        async for raw in cursor:
+            yield EligibilityCheck.model_validate(raw)
 
     async def delete_student(self, student_id: str) -> None:
         """Part of deleting a profile: the eligibility results go with it."""
