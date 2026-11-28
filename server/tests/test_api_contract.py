@@ -76,7 +76,7 @@ def test_saved_profile_reply_carries_rahuls_card() -> None:
             "thread_id": OID,
             "workflow": "profile",
             "stage": "saved",
-            "reply_text": "आपकी प्रोफ़ाइल सेव हो गई। टीचर इसे देखेंगे।",
+            "reply_text": "आपकी प्रोफ़ाइल सेव हो गई। आपका काबिल कार्ड तैयार है।",
             "cards": [
                 {
                     "kind": "profile",
@@ -92,7 +92,8 @@ def test_saved_profile_reply_carries_rahuls_card() -> None:
         }
     )
     assert isinstance(turn.cards[0], ProfileCardOut)
-    assert turn.cards[0].card.share_code is not None
+    assert turn.cards[0].card.first_name == "Rahul"
+    assert "verified" not in turn.cards[0].card.model_dump(), "no one checks the card"
 
 
 def test_readback_stage_needs_a_summary() -> None:
