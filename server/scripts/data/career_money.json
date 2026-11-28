@@ -1,7 +1,7 @@
 {
-  "_comment": "Cost, payback and salary data for career routes (docs/PLAN_NEXT.md 4.8). Every figure has a source, the date it was checked and official or estimate. Drafted from public pages on 2026-11-27; a person must check it before a pilot. Paths not listed have no sourced figures yet. Types: kaabil/shared/career_money.py. Seed: python -m scripts.seed_career_money.",
-  "version": 1,
-  "updated": "2026-11-27",
+  "_comment": "Cost, payback and salary data for career routes (docs/PLAN_NEXT.md 4.8). Every figure has a source, the date it was checked and official or estimate. Drafted from public pages on 2026-11-27 (18 paths) and 2026-11-28 (the rest); most new figures are estimates from news or college-listing sites, and a person must check them before a pilot. Paths not listed have no sourced figures yet. Types: kaabil/shared/career_money.py. Seed: python -m scripts.seed_career_money.",
+  "version": 2,
+  "updated": "2026-11-28",
   "assumptions": {
     "study_days_per_month": {
       "value": 15,
@@ -1306,6 +1306,1808 @@
             }
           },
           "note": "Government ITI fee. An apprenticeship after the ITI pays a stipend (₹9,600 a month minimum); not counted here. Pay after the ITI: no sourced figure yet."
+        }
+      ]
+    },
+    {
+      "career_id": "solar_technician",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Solar installers often earn more on contract."
+      },
+      "routes": [
+        {
+          "route_id": "short_course",
+          "months": 3,
+          "months_source": {
+            "name": "MNRE: Suryamitra skill development programme in solar energy",
+            "url": "https://mnre.gov.in/en/skill-development-programme/",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "600 hours (about 3 months), residential and free with food and stay; not open to degree holders."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "MNRE: Suryamitra skill development programme in solar energy",
+              "url": "https://mnre.gov.in/en/skill-development-programme/",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "600 hours (about 3 months), residential and free with food and stay; not open to degree holders."
+            }
+          },
+          "note": "Suryamitra or a PMKVY solar course: free; Suryamitra is residential with food and stay. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "iti_path",
+          "months": 27,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "ITI Electrician (2 years) then a 3-month solar course."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 1000,
+            "high": 1200,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge more. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI fee for 2 years; the solar course after it is free (Suryamitra/PMKVY). Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "data_analyst",
+      "routes": [
+        {
+          "route_id": "degree_plus_skills",
+          "months": 42,
+          "months_source": {
+            "name": "IGNOU fee structure 2025 (Collegedunia)",
+            "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year degree by distance, then about 6 months of skills."
+          },
+          "where": "distance",
+          "course_level": "ug",
+          "fees": {
+            "low": 12600,
+            "high": 17600,
+            "per": "total",
+            "source": {
+              "name": "IGNOU fee structure 2025 (Collegedunia)",
+              "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Whole-programme fees reported: B.Com about ₹12,600 to 17,600, BSW about ₹16,200 to 24,800, BLIS about ₹7,200 to 9,000. Sources disagree; check ignou.ac.in."
+            }
+          },
+          "note": "IGNOU B.Com by distance as the low-cost degree; data skills learnt free online (SWAYAM). No sourced pay figure yet. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "polytechnic_civil",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Government junior engineer posts pay more."
+      },
+      "routes": [
+        {
+          "route_id": "diploma",
+          "months": 36,
+          "months_source": {
+            "name": "Government Polytechnic Washim: fee structure (CollegeDekho)",
+            "url": "https://www.collegedekho.com/colleges/government-polytechnic-washim-fee-structure",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year diploma after Class 10."
+          },
+          "where": "district",
+          "course_level": "diploma",
+          "technical": true,
+          "fees": {
+            "low": 9000,
+            "high": 12000,
+            "per": "year",
+            "source": {
+              "name": "Government Polytechnic Washim: fee structure (CollegeDekho)",
+              "url": "https://www.collegedekho.com/colleges/government-polytechnic-washim-fee-structure",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Aggregators list about ₹9,000 to ₹12,000 a year at government polytechnics (Nashik, Amravati, Kolhapur); private polytechnics charge up to about ₹80,000. No official DTE table was found."
+            }
+          },
+          "note": "Government polytechnic fee; private ones cost much more. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "software_developer",
+      "routes": [
+        {
+          "route_id": "diploma",
+          "months": 36,
+          "months_source": {
+            "name": "Government Polytechnic Washim: fee structure (CollegeDekho)",
+            "url": "https://www.collegedekho.com/colleges/government-polytechnic-washim-fee-structure",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year diploma after Class 10."
+          },
+          "where": "district",
+          "course_level": "diploma",
+          "technical": true,
+          "fees": {
+            "low": 9000,
+            "high": 12000,
+            "per": "year",
+            "source": {
+              "name": "Government Polytechnic Washim: fee structure (CollegeDekho)",
+              "url": "https://www.collegedekho.com/colleges/government-polytechnic-washim-fee-structure",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Aggregators list about ₹9,000 to ₹12,000 a year at government polytechnics (Nashik, Amravati, Kolhapur); private polytechnics charge up to about ₹80,000. No official DTE table was found."
+            }
+          },
+          "note": "Government polytechnic fee (Computer Engineering). No sourced pay figure yet. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "nurse",
+      "salary": {
+        "start": {
+          "low": 44900,
+          "high": 71840,
+          "sources": [
+            {
+              "name": "7th CPC pay matrix (CCS Revised Pay Rules 2016, Schedule), Department of Expenditure",
+              "url": "https://doe.gov.in/files/cenetral-pay_document/7thCPC_revisedpayrules25072016.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Level 7 starts at ₹44,900 basic."
+            },
+            {
+              "name": "Dearness allowance 60% of basic pay from 1 January 2026 (ICMR circular on the DoE office memorandum of 22 April 2026)",
+              "url": "https://www.icmr.gov.in/icmrobject/uploads/Circular/1777540003_da_wef01012026.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "House rent and transport allowances are not counted."
+            }
+          ]
+        },
+        "later": null,
+        "note": "Nursing Officer in AIIMS or a central hospital (Level 7): low is basic pay, high adds 60% DA. Needs B.Sc Nursing (or GNM); private hospitals pay much less. Not for ANM."
+      },
+      "routes": [
+        {
+          "route_id": "bsc_nursing",
+          "months": 48,
+          "months_source": {
+            "name": "B.Sc Nursing fees: government colleges about ₹2,000 to ₹50,000 a year (Physics Wallah)",
+            "url": "https://www.pw.live/exams/nursing/bsc-nursing-fee",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "4-year B.Sc Nursing."
+          },
+          "where": "district",
+          "course_level": "ug",
+          "fees": {
+            "low": 2000,
+            "high": 50000,
+            "per": "year",
+            "source": {
+              "name": "B.Sc Nursing fees: government colleges about ₹2,000 to ₹50,000 a year (Physics Wallah)",
+              "url": "https://www.pw.live/exams/nursing/bsc-nursing-fee",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No official fee table for Maharashtra government nursing colleges was found; private colleges charge about ₹85,000 a year."
+            }
+          },
+          "exams": {
+            "low": 2400,
+            "high": 3000,
+            "per": "total",
+            "source": {
+              "name": "AIIMS NORCET-11: nursing officer, Level 7; fee ₹3,000 general/OBC, ₹2,400 SC/ST/EWS (Careers360)",
+              "url": "https://news.careers360.com/aiims-norcet-11-notification-out-aiimsexams-ac-in-bursing-officer-group-b-application-fees-key-dates-pay-scale/amp",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Needs B.Sc Nursing, or GNM with 2 years' work; ANM alone does not qualify."
+            }
+          },
+          "note": "Government nursing college fee; the exam is NORCET for AIIMS posts. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "anm",
+          "months": 24,
+          "months_source": {
+            "name": "B.Sc Nursing fees: government colleges about ₹2,000 to ₹50,000 a year (Physics Wallah)",
+            "url": "https://www.pw.live/exams/nursing/bsc-nursing-fee",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year ANM."
+          },
+          "where": "district",
+          "course_level": "diploma",
+          "fees": {
+            "low": 2000,
+            "high": 50000,
+            "per": "year",
+            "source": {
+              "name": "B.Sc Nursing fees: government colleges about ₹2,000 to ₹50,000 a year (Physics Wallah)",
+              "url": "https://www.pw.live/exams/nursing/bsc-nursing-fee",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No official fee table for Maharashtra government nursing colleges was found; private colleges charge about ₹85,000 a year."
+            }
+          },
+          "note": "No ANM-specific fee was found; the government nursing range is used. The salary above is for B.Sc Nursing; ANM posts pay less. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "pharmacist",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Government pharmacist posts pay more."
+      },
+      "routes": [
+        {
+          "route_id": "dpharm",
+          "months": 24,
+          "months_source": {
+            "name": "D.Pharm in Maharashtra: two-year MSBTE diploma, CAP admission by DTE (Careers360 college listings)",
+            "url": "https://www.careers360.com/colleges/saraswathi-vidya-bhavans-college-of-pharmacy-dombivli/dpharma-course",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year D.Pharm (MSBTE)."
+          },
+          "where": "district",
+          "course_level": "diploma",
+          "fees": {
+            "low": 10000,
+            "high": 140000,
+            "per": "total",
+            "source": {
+              "name": "D.Pharm in Maharashtra: two-year MSBTE diploma, CAP admission by DTE (Careers360 college listings)",
+              "url": "https://www.careers360.com/colleges/saraswathi-vidya-bhavans-college-of-pharmacy-dombivli/dpharma-course",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Private colleges about ₹1.2 to 1.4 lakh for the course; government seats cost far less. No official government fee was found."
+            }
+          },
+          "note": "Low is a government seat (Kaabil's estimate, not found online); high is a private college. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "gda",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "nsqf",
+          "months": 4,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "General Duty Assistant under PMKVY: free. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "agri_graduate",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Agriculture officer posts through MPSC pay more."
+      },
+      "routes": [
+        {
+          "route_id": "bsc_agri",
+          "months": 48,
+          "months_source": {
+            "name": "MCAER UG prospectus 2025-26 (agriculture degrees through MHT CET) and reported fees",
+            "url": "https://mcaer.org/documents/education/UG%20Prospectus%2025-%2026%20English.pdf",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "4-year B.Sc (Hons.) Agriculture."
+          },
+          "where": "district",
+          "course_level": "ug",
+          "fees": {
+            "low": 11000,
+            "high": 24450,
+            "per": "year",
+            "source": {
+              "name": "MCAER UG prospectus 2025-26 (agriculture degrees through MHT CET) and reported fees",
+              "url": "https://mcaer.org/documents/education/UG%20Prospectus%2025-%2026%20English.pdf",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Government agriculture colleges: first-year fees reported from about ₹11,000 (VNMKV Parbhani) to ₹24,450 (MPKV) on Collegedunia; the prospectus fee table was not read."
+            }
+          },
+          "note": "Government agriculture college fee. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "dairy_livestock",
+      "routes": [
+        {
+          "route_id": "skill_plus_scheme",
+          "months": 1,
+          "months_source": {
+            "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+            "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+              "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+            }
+          },
+          "note": "RSETI or KVK dairy training is free; animals and a shed are a loan, not counted. Income depends on the herd. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "accountant",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "short_course",
+          "months": 4,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Accounts assistant course under PMKVY: free. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "bcom",
+          "months": 36,
+          "months_source": {
+            "name": "IGNOU fee structure 2025 (Collegedunia)",
+            "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year B.Com by distance."
+          },
+          "where": "distance",
+          "course_level": "ug",
+          "fees": {
+            "low": 12600,
+            "high": 17600,
+            "per": "total",
+            "source": {
+              "name": "IGNOU fee structure 2025 (Collegedunia)",
+              "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Whole-programme fees reported: B.Com about ₹12,600 to 17,600, BSW about ₹16,200 to 24,800, BLIS about ₹7,200 to 9,000. Sources disagree; check ignou.ac.in."
+            }
+          },
+          "note": "IGNOU B.Com for the whole programme. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "banking_correspondent",
+      "routes": [
+        {
+          "route_id": "csc",
+          "months": 2,
+          "months_source": {
+            "name": "CSC registration portal (Common Service Centre, Digital Seva)",
+            "url": "https://register.csc.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "Setting up needs a computer, printer, biometric device and internet, plus the IIBF BC/BF certificate exam. Kaabil's estimate of ₹20,000 to 80,000; not on the page."
+          },
+          "where": "local",
+          "materials": {
+            "low": 20000,
+            "high": 80000,
+            "per": "total",
+            "source": {
+              "name": "CSC registration portal (Common Service Centre, Digital Seva)",
+              "url": "https://register.csc.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Setting up needs a computer, printer, biometric device and internet, plus the IIBF BC/BF certificate exam. Kaabil's estimate of ₹20,000 to 80,000; not on the page."
+            }
+          },
+          "note": "Commission-based income; no fixed pay. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "state_police",
+      "salary": {
+        "start": {
+          "low": 21700,
+          "high": 34720,
+          "sources": [
+            {
+              "name": "Maharashtra police constable salary: ₹21,700-69,100 (S-7) (Physics Wallah)",
+              "url": "https://www.pw.live/state-psc/exams/maharashtra-police-constable-salary",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Several pages agree on ₹21,700 basic at the start; the pay level label differs. Check the mahapolice.gov.in notification."
+            },
+            {
+              "name": "Maharashtra raises dearness allowance to 60% from January 2026 (Nagpur Today)",
+              "url": "https://www.nagpurtoday.in/maharashtra-govt-hikes-dearness-allowance-to-60-for-employees-pensioners/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "State employees on the 7th pay scales: DA 58% to 60%, from 1 January 2026. The GR was not found online. House rent and other allowances are not counted."
+            }
+          ]
+        },
+        "note": "Maharashtra police constable: low is basic pay, high adds 60% state DA."
+      },
+      "routes": [
+        {
+          "route_id": "state_exam",
+          "months": 12,
+          "months_source": {
+            "name": "Maharashtra Police Recruitment 2025: 15,631 posts (Free Press Journal)",
+            "url": "https://www.freepressjournal.in/education/maharashtra-police-recruitment-2025-application-window-for-15631-vacancies-closes-tomorrow-know-selection-process",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "About a year of preparation for the written and physical tests."
+          },
+          "where": "home",
+          "exams": {
+            "low": 350,
+            "high": 450,
+            "per": "total",
+            "source": {
+              "name": "Maharashtra Police Recruitment 2025: 15,631 posts (Free Press Journal)",
+              "url": "https://www.freepressjournal.in/education/maharashtra-police-recruitment-2025-application-window-for-15631-vacancies-closes-tomorrow-know-selection-process",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Application fee ₹450 (open), ₹350 (reserved), reported for the 2025 cycle. The selection includes a physical test and a written exam."
+            }
+          },
+          "note": "Preparation at home and daily running; coaching not counted. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "primary_teacher",
+      "salary": {
+        "start": {
+          "low": 16000,
+          "high": 16000,
+          "sources": [
+            {
+              "name": "State Govt doubles honorarium of Shikshan Sevaks (The Hitavada, 8 February 2023)",
+              "url": "https://www.thehitavada.com/Encyc/2023/2/8/State-Govt-doubles-honorarium-of-Shikshan-Sevaks.html",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "From 1 January 2023: ₹16,000 (primary), ₹18,000 (secondary), ₹20,000 (higher secondary) a month for the first 3 years as Shikshan Sevak, then the regular pay scale. The GR was not found online."
+            }
+          ]
+        },
+        "note": "Government or aided school: ₹16,000 a month as Shikshan Sevak for 3 years, then the regular scale. Needs TET/TAIT too. Private schools pay less."
+      },
+      "routes": [
+        {
+          "route_id": "deled",
+          "months": 24,
+          "months_source": {
+            "name": "Maharashtra D.El.Ed: centralised admission by SCERT on Class 12 marks (aglasem; college fee listings on Careers360)",
+            "url": "https://admission.aglasem.com/maharashtra-d-el-ed",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year D.El.Ed after Class 12."
+          },
+          "where": "district",
+          "course_level": "diploma",
+          "fees": {
+            "low": 6400,
+            "high": 20000,
+            "per": "total",
+            "source": {
+              "name": "Maharashtra D.El.Ed: centralised admission by SCERT on Class 12 marks (aglasem; college fee listings on Careers360)",
+              "url": "https://admission.aglasem.com/maharashtra-d-el-ed",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "2 years. Careers360 lists totals of about ₹6,400 to ₹6,600 at some colleges; others up to ₹20,000. Check deledadmission.in."
+            }
+          },
+          "note": "TET fee not counted. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "ba_bed",
+          "months": 24,
+          "months_source": {
+            "name": "B.Ed colleges in Maharashtra: government college fees (Collegedunia)",
+            "url": "https://collegedunia.com/bed/maharashtra-colleges",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year B.Ed after the degree."
+          },
+          "where": "district",
+          "course_level": "pg",
+          "fees": {
+            "low": 10800,
+            "high": 65100,
+            "per": "total",
+            "source": {
+              "name": "B.Ed colleges in Maharashtra: government college fees (Collegedunia)",
+              "url": "https://collegedunia.com/bed/maharashtra-colleges",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Government B.Ed colleges listed at about ₹10,800 to ₹65,100 for the course (e.g. Government College of Education, Akola about ₹13,900). No official table was found."
+            }
+          },
+          "note": "The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "secondary_teacher",
+      "salary": {
+        "start": {
+          "low": 18000,
+          "high": 18000,
+          "sources": [
+            {
+              "name": "State Govt doubles honorarium of Shikshan Sevaks (The Hitavada, 8 February 2023)",
+              "url": "https://www.thehitavada.com/Encyc/2023/2/8/State-Govt-doubles-honorarium-of-Shikshan-Sevaks.html",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "From 1 January 2023: ₹16,000 (primary), ₹18,000 (secondary), ₹20,000 (higher secondary) a month for the first 3 years as Shikshan Sevak, then the regular pay scale. The GR was not found online."
+            }
+          ]
+        },
+        "note": "Government or aided school: ₹18,000 a month as Shikshan Sevak for 3 years, then the regular scale. Private schools vary."
+      },
+      "routes": [
+        {
+          "route_id": "degree_bed",
+          "months": 24,
+          "months_source": {
+            "name": "B.Ed colleges in Maharashtra: government college fees (Collegedunia)",
+            "url": "https://collegedunia.com/bed/maharashtra-colleges",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year B.Ed after the degree."
+          },
+          "where": "district",
+          "course_level": "pg",
+          "fees": {
+            "low": 10800,
+            "high": 65100,
+            "per": "total",
+            "source": {
+              "name": "B.Ed colleges in Maharashtra: government college fees (Collegedunia)",
+              "url": "https://collegedunia.com/bed/maharashtra-colleges",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Government B.Ed colleges listed at about ₹10,800 to ₹65,100 for the course (e.g. Government College of Education, Akola about ₹13,900). No official table was found."
+            }
+          },
+          "note": "The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "social_worker",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "bsw",
+          "months": 36,
+          "months_source": {
+            "name": "IGNOU fee structure 2025 (Collegedunia)",
+            "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year BSW by distance."
+          },
+          "where": "distance",
+          "course_level": "ug",
+          "fees": {
+            "low": 16200,
+            "high": 24800,
+            "per": "total",
+            "source": {
+              "name": "IGNOU fee structure 2025 (Collegedunia)",
+              "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Whole-programme fees reported: B.Com about ₹12,600 to 17,600, BSW about ₹16,200 to 24,800, BLIS about ₹7,200 to 9,000. Sources disagree; check ignou.ac.in."
+            }
+          },
+          "note": "IGNOU BSW for the whole programme. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "fashion_tailoring",
+      "routes": [
+        {
+          "route_id": "nsqf_sewing",
+          "months": 2,
+          "months_source": {
+            "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+            "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+              "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+            }
+          },
+          "note": "RSETI or PMKVY tailoring course: free. Income from orders varies. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "iti_fashion",
+          "months": 12,
+          "months_source": {
+            "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+            "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "1-year ITI trade (Sewing Technology / Dress Making)."
+          },
+          "where": "district",
+          "course_level": "iti",
+          "fees": {
+            "low": 800,
+            "high": 800,
+            "per": "year",
+            "source": {
+              "name": "DVET Maharashtra, Craftsman Training Scheme: annual training fee",
+              "url": "https://www.dvet.gov.in/en/craftsman-training-scheme/",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Government ITI: ₹1,200 a year (machine group), ₹1,000 (non-machine engineering), ₹800 (non-engineering). Private ITIs charge more. The page's table is hard to read; a person should check it."
+            }
+          },
+          "note": "Government ITI, non-engineering trade. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "nift",
+          "months": 48,
+          "months_source": {
+            "name": "NIFT fee structure: B.Des tuition ₹1.5 to 1.74 lakh a semester (Physics Wallah)",
+            "url": "https://www.pw.live/design-architecture/exams/nift-fees-structure",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "4-year B.Des."
+          },
+          "where": "city",
+          "course_level": "ug",
+          "fees": {
+            "low": 1230000,
+            "high": 1410000,
+            "per": "total",
+            "source": {
+              "name": "NIFT fee structure: B.Des tuition ₹1.5 to 1.74 lakh a semester (Physics Wallah)",
+              "url": "https://www.pw.live/design-architecture/exams/nift-fees-structure",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "About ₹12.3 to 14.1 lakh for the four years; hostel extra."
+            }
+          },
+          "note": "NIFT tuition for 4 years plus a city hostel. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "beautician",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "nsqf_beauty",
+          "months": 3,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Beauty therapist course under PMKVY: free; a kit is extra. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "hospitality",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Hotels often add food and stay."
+      },
+      "routes": [
+        {
+          "route_id": "nsqf_food",
+          "months": 3,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Food and beverage course under PMKVY: free. Drafted 2026-11-28; a person must check it."
+        },
+        {
+          "route_id": "ihm",
+          "months": 36,
+          "months_source": {
+            "name": "NCHM JEE: fee structure for B.Sc Hospitality and Hotel Administration, 2025-28 batch",
+            "url": "https://nchm.gov.in/sites/default/files/2025-10/Fee_Structure_1.pdf",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "3-year B.Sc Hospitality and Hotel Administration."
+          },
+          "where": "city",
+          "course_level": "ug",
+          "fees": {
+            "low": 150000,
+            "high": 500000,
+            "per": "total",
+            "source": {
+              "name": "NCHM JEE: fee structure for B.Sc Hospitality and Hotel Administration, 2025-28 batch",
+              "url": "https://nchm.gov.in/sites/default/files/2025-10/Fee_Structure_1.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Tuition differs by IHM; the table was hard to read. Catalogue figure of ₹1.5 to 5 lakh for the course used until a person reads it."
+            }
+          },
+          "note": "Government IHM through NCHM JEE, plus a city hostel. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "lawyer",
+      "routes": [
+        {
+          "route_id": "llb3",
+          "months": 36,
+          "months_source": {
+            "name": "Government Law College Mumbai: fee structure (CollegeDekho, from the 2025-26 prospectus)",
+            "url": "https://www.collegedekho.com/colleges/government-law-college-mumbai-fee-structure",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3-year LL.B after the degree."
+          },
+          "where": "district",
+          "course_level": "pg",
+          "fees": {
+            "low": 18810,
+            "high": 60000,
+            "per": "total",
+            "source": {
+              "name": "Government Law College Mumbai: fee structure (CollegeDekho, from the 2025-26 prospectus)",
+              "url": "https://www.collegedekho.com/colleges/government-law-college-mumbai-fee-structure",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "3-year LL.B about ₹18,810 in total (about ₹6,500 a year); other listings say up to ₹20,000 a year. Private law colleges charge far more."
+            }
+          },
+          "note": "Government law college; early income in practice varies a lot. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "small_business",
+      "routes": [
+        {
+          "route_id": "edp",
+          "months": 1,
+          "months_source": {
+            "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+            "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+              "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+            }
+          },
+          "note": "RSETI entrepreneurship training is free; a MUDRA loan for equipment is not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "mpsc_state_services",
+      "salary": {
+        "start": {
+          "low": 56100,
+          "high": 89760,
+          "sources": [
+            {
+              "name": "Maharashtra 7th pay scales, as listed in an IGR Maharashtra (Pune) office manual",
+              "url": "https://igrmaharashtra.gov.in/pdf/documents/rti2005/DIG_PUNE_MANUAL-10.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Maharashtra Civil Services (Revised Pay) Rules 2019: S-8 ₹25,500-81,100, S-15 ₹41,800-1,32,300, S-20 ₹56,100-1,77,500. An office record, not the GR itself; a person should check the GR."
+            },
+            {
+              "name": "Maharashtra raises dearness allowance to 60% from January 2026 (Nagpur Today)",
+              "url": "https://www.nagpurtoday.in/maharashtra-govt-hikes-dearness-allowance-to-60-for-employees-pensioners/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "State employees on the 7th pay scales: DA 58% to 60%, from 1 January 2026. The GR was not found online. House rent and other allowances are not counted."
+            }
+          ]
+        },
+        "note": "Group A posts such as Deputy Collector (S-20): low is basic pay, high adds 60% state DA. Group B posts start lower (S-15, ₹41,800)."
+      },
+      "routes": [
+        {
+          "route_id": "degree_rajyaseva",
+          "months": 24,
+          "months_source": {
+            "name": "MPSC Rajyaseva 2025: application fee ₹544 open, ₹344 reserved (Adda247)",
+            "url": "https://www.adda247.com/exams/maharashtra/mpsc-rajyaseva",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "About 1 to 3 years of preparation; 2 years used."
+          },
+          "where": "home",
+          "exams": {
+            "low": 344,
+            "high": 1100,
+            "per": "total",
+            "source": {
+              "name": "MPSC Rajyaseva 2025: application fee ₹544 open, ₹344 reserved (Adda247)",
+              "url": "https://www.adda247.com/exams/maharashtra/mpsc-rajyaseva",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Fee for the 2025 prelims; the mains has its own fee. Coaching sites disagree; check mpsc.gov.in."
+            }
+          },
+          "note": "Self-study at home; prelims and mains fees. Coaching not counted. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "talathi",
+      "salary": {
+        "start": {
+          "low": 25500,
+          "high": 40800,
+          "sources": [
+            {
+              "name": "Maharashtra 7th pay scales, as listed in an IGR Maharashtra (Pune) office manual",
+              "url": "https://igrmaharashtra.gov.in/pdf/documents/rti2005/DIG_PUNE_MANUAL-10.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Maharashtra Civil Services (Revised Pay) Rules 2019: S-8 ₹25,500-81,100, S-15 ₹41,800-1,32,300, S-20 ₹56,100-1,77,500. An office record, not the GR itself; a person should check the GR."
+            },
+            {
+              "name": "Maharashtra raises dearness allowance to 60% from January 2026 (Nagpur Today)",
+              "url": "https://www.nagpurtoday.in/maharashtra-govt-hikes-dearness-allowance-to-60-for-employees-pensioners/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "State employees on the 7th pay scales: DA 58% to 60%, from 1 January 2026. The GR was not found online. House rent and other allowances are not counted."
+            }
+          ]
+        },
+        "note": "Talathi (S-8): low is basic pay, high adds 60% state DA."
+      },
+      "routes": [
+        {
+          "route_id": "degree_exam",
+          "months": 12,
+          "months_source": {
+            "name": "MPSC Talathi recruitment 2026: fee ₹394 open, ₹294 reserved (Careerpower)",
+            "url": "https://www.careerpower.in/blog/maharashtra-talathi-bharti-2026",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "About a year of preparation."
+          },
+          "where": "home",
+          "exams": {
+            "low": 294,
+            "high": 394,
+            "per": "total",
+            "source": {
+              "name": "MPSC Talathi recruitment 2026: fee ₹394 open, ₹294 reserved (Careerpower)",
+              "url": "https://www.careerpower.in/blog/maharashtra-talathi-bharti-2026",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "The 2023 recruitment charged ₹1,000 open and ₹900 reserved; the 2026 figure is used. Check the notice."
+            }
+          },
+          "note": "Self-study at home. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "police_sub_inspector",
+      "salary": {
+        "start": {
+          "low": 38600,
+          "high": 61760,
+          "sources": [
+            {
+              "name": "MPSC notice: Police Sub-Inspector, pay S-14 ₹38,600-1,22,800",
+              "url": "https://mpsc.gov.in/downloadFile/english/5105",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "S-14: 38600-122800 plus dearness allowance and other allowances as per rules."
+            },
+            {
+              "name": "Maharashtra raises dearness allowance to 60% from January 2026 (Nagpur Today)",
+              "url": "https://www.nagpurtoday.in/maharashtra-govt-hikes-dearness-allowance-to-60-for-employees-pensioners/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "State employees on the 7th pay scales: DA 58% to 60%, from 1 January 2026. The GR was not found online. House rent and other allowances are not counted."
+            }
+          ]
+        },
+        "note": "PSI (S-14): low is basic pay, high adds 60% state DA."
+      },
+      "routes": [
+        {
+          "route_id": "degree_psi",
+          "months": 12,
+          "months_source": {
+            "name": "MPSC Combined Group B 2026 (ASO, STI, PSI): fee ₹394 open (Physics Wallah)",
+            "url": "https://www.pw.live/state-psc/exams/mpsc-combined-group-b-2026-notification",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "About a year of preparation."
+          },
+          "where": "home",
+          "exams": {
+            "low": 394,
+            "high": 1000,
+            "per": "total",
+            "source": {
+              "name": "MPSC Combined Group B 2026 (ASO, STI, PSI): fee ₹394 open (Physics Wallah)",
+              "url": "https://www.pw.live/state-psc/exams/mpsc-combined-group-b-2026-notification",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Prelims fee for the 2026 notification; the PSI mains and physical test are extra. Check mpsc.gov.in."
+            }
+          },
+          "note": "Prelims fee plus an estimate for the mains; self-study and running. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "assistant_professor",
+      "salary": {
+        "start": {
+          "low": 57700,
+          "high": 92320,
+          "sources": [
+            {
+              "name": "UGC Regulations 2018: academic pay matrix, Assistant Professor at Academic Level 10",
+              "url": "https://thc.nic.in/Central%20Governmental%20Regulations/UGC%20(Minimum%20Qualifications%20for%20Appointment%20of%20Teachers%20and%20other%20Academic%20Staff%20in%20Universities%20and%20Colleges%20and%20other%20measures%20for%20the%20Maintenacne%20of%20Standards%20in%20Higher%20Education)%20Regulations,%202018.pdf",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Academic Level 10 starts at ₹57,700 basic."
+            },
+            {
+              "name": "Maharashtra raises dearness allowance to 60% from January 2026 (Nagpur Today)",
+              "url": "https://www.nagpurtoday.in/maharashtra-govt-hikes-dearness-allowance-to-60-for-employees-pensioners/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "State employees on the 7th pay scales: DA 58% to 60%, from 1 January 2026. The GR was not found online. House rent and other allowances are not counted."
+            }
+          ]
+        },
+        "note": "Aided or government college (Academic Level 10): low is basic pay, high adds 60% DA. Many colleges hire on lower contract pay (CHB) first."
+      },
+      "routes": [
+        {
+          "route_id": "masters_net",
+          "months": 24,
+          "months_source": {
+            "name": "Savitribai Phule Pune University: course fees (Careers360)",
+            "url": "https://www.careers360.com/university/savitribai-phule-pune-university-pune/fees",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year master's, then UGC NET."
+          },
+          "where": "city",
+          "course_level": "pg",
+          "fees": {
+            "low": 4000,
+            "high": 40000,
+            "per": "year",
+            "source": {
+              "name": "Savitribai Phule Pune University: course fees (Careers360)",
+              "url": "https://www.careers360.com/university/savitribai-phule-pune-university-pune/fees",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "University department MBA from about ₹32,700; M.Lib.I.Sc from about ₹4,000. Ranges on aggregator pages disagree; check the department's notice."
+            }
+          },
+          "exams": {
+            "low": 325,
+            "high": 1150,
+            "per": "total",
+            "source": {
+              "name": "UGC NET 2025 registration: fee ₹1,150 general, ₹600 EWS/OBC-NCL, ₹325 SC/ST/PwD (Scroll)",
+              "url": "https://scroll.in/announcements/1087412/ugc-net-2025-registration-window-opens-apply-till-november-7",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "December 2025 cycle; NTA sets the fee in each notification."
+            }
+          },
+          "note": "University department fee; the NET can be taken in the final year. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "mba_manager",
+      "routes": [
+        {
+          "route_id": "degree_mba",
+          "months": 24,
+          "months_source": {
+            "name": "Savitribai Phule Pune University: course fees (Careers360)",
+            "url": "https://www.careers360.com/university/savitribai-phule-pune-university-pune/fees",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2-year MBA."
+          },
+          "where": "city",
+          "course_level": "pg",
+          "fees": {
+            "low": 32700,
+            "high": 100000,
+            "per": "year",
+            "source": {
+              "name": "Savitribai Phule Pune University: course fees (Careers360)",
+              "url": "https://www.careers360.com/university/savitribai-phule-pune-university-pune/fees",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "University department MBA from about ₹32,700; M.Lib.I.Sc from about ₹4,000. Ranges on aggregator pages disagree; check the department's notice."
+            }
+          },
+          "exams": {
+            "low": 1000,
+            "high": 1200,
+            "per": "total",
+            "source": {
+              "name": "MAH MBA CET 2026 registration: fee ₹1,200 general, ₹1,000 reserved (Careers360)",
+              "url": "https://bschool.careers360.com/articles/mba-cet-registration-last-date-2026-application-form-at-cetcell-mahacet-org-fees-exam-date",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Other sites say ₹1,500 / ₹1,300; check cetcell.mahacet.org."
+            }
+          },
+          "note": "University department or government-aided MBA; private institutes cost much more. No sourced pay figure yet. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "librarian",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Government library posts pay more."
+      },
+      "routes": [
+        {
+          "route_id": "degree_blib",
+          "months": 12,
+          "months_source": {
+            "name": "IGNOU fee structure 2025 (Collegedunia)",
+            "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "1-year BLIS by distance."
+          },
+          "where": "distance",
+          "course_level": "pg",
+          "fees": {
+            "low": 7200,
+            "high": 9000,
+            "per": "total",
+            "source": {
+              "name": "IGNOU fee structure 2025 (Collegedunia)",
+              "url": "https://collegedunia.com/articles/g-137287-ignou-fee-structure-2025",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Whole-programme fees reported: B.Com about ₹12,600 to 17,600, BSW about ₹16,200 to 24,800, BLIS about ₹7,200 to 9,000. Sources disagree; check ignou.ac.in."
+            }
+          },
+          "note": "IGNOU BLIS. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "customer_support",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "direct",
+          "months": 1,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "2 to 4 weeks of paid or free company training."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "Company training is free. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "field_sales",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Incentives come on top."
+      },
+      "routes": [
+        {
+          "route_id": "direct",
+          "months": 1,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "On-the-job training."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "A two-wheeler and licence are often needed; not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "microfinance_officer",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "direct",
+          "months": 1,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "On-the-job training."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "A two-wheeler is often needed; not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "digital_marketing",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "course_online",
+          "months": 4,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "online",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Free courses (PMKVY, SWAYAM, Google's free courses); a phone or laptop and data. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "hr_executive",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "degree_course",
+          "months": 4,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "district",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Free short course; paid certificates not counted. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "translator_writer",
+      "routes": [
+        {
+          "route_id": "degree_portfolio",
+          "months": 4,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3 to 6 months building samples."
+          },
+          "where": "online",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "Free practice and courses; income from projects varies. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "fpo_manager",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "degree_fpo",
+          "months": 3,
+          "months_source": {
+            "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+            "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SBI: Rural Self Employment Training Institutes (free training, food and stay)",
+              "url": "https://www.sbi.co.in/portal/web/agriculture-banking/rural-self-employment",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Bank-run RSETIs in each district train rural youth (18 to 45) free, with food and lodging; courses run from about 1 to 6 weeks."
+            }
+          },
+          "note": "Training through support agencies and RSETIs is usually free. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "digital_media",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. "
+      },
+      "routes": [
+        {
+          "route_id": "short_course",
+          "months": 4,
+          "months_source": {
+            "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+            "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+            "checked": "2026-11-28",
+            "basis": "official",
+            "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+          },
+          "where": "online",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "NSDC: Pradhan Mantri Kaushal Vikas Yojana (training, assessment and certificate free)",
+              "url": "https://nsdcindia.org/products/pradhan-mantri-kaushal-vikas-yojana",
+              "checked": "2026-11-28",
+              "basis": "official",
+              "note": "Short-term training under PMKVY 4.0 is free for eligible candidates (15 to 45); register on Skill India Digital. Course length depends on the job role (usually 2 to 6 months)."
+            }
+          },
+          "note": "Free courses and free tools (Canva, Inkscape, DaVinci Resolve) on a basic laptop. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "journalist",
+      "routes": [
+        {
+          "route_id": "self_start",
+          "months": 0,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "Start now with a phone."
+          },
+          "where": "local",
+          "materials": {
+            "low": 0,
+            "high": 10000,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "A phone and data; income from stories varies. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "tuition_centre",
+      "routes": [
+        {
+          "route_id": "start_home",
+          "months": 1,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "Start in about a month."
+          },
+          "where": "local",
+          "materials": {
+            "low": 0,
+            "high": 15000,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "A board, books and a room; income depends on the number of students. Drafted 2026-11-28; a person must check it."
+        }
+      ]
+    },
+    {
+      "career_id": "gst_practitioner",
+      "salary": {
+        "start": {
+          "low": 13564,
+          "high": 14340,
+          "sources": [
+            {
+              "name": "Maharashtra minimum wages, shops and commercial establishments, from 1 January 2026 (WageIndicator)",
+              "url": "https://wageindicator.org/ai/work/minimum-wage/countries/india/18640-maharashtra/19099-shops-commercial-establishments/",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "Zone III (smaller towns): semi-skilled ₹9,664 basic + ₹3,900 VDA = ₹13,564; skilled ₹10,440 + ₹3,900 = ₹14,340 a month. The legal floor, not market pay. Sources disagree on the VDA; check the Labour Department notification."
+            }
+          ]
+        },
+        "note": "The legal minimum for a shop or office job in a smaller town (Zone III); many employers pay more, but no sourced market figure yet. Own practice income varies."
+      },
+      "routes": [
+        {
+          "route_id": "degree_gst",
+          "months": 4,
+          "months_source": {
+            "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+            "url": "https://swayam.gov.in",
+            "checked": "2026-11-28",
+            "basis": "estimate",
+            "note": "3 to 6 months of learning after the degree."
+          },
+          "where": "local",
+          "fees": {
+            "low": 0,
+            "high": 0,
+            "per": "total",
+            "source": {
+              "name": "SWAYAM: free online courses (costs here are Kaabil's estimate)",
+              "url": "https://swayam.gov.in",
+              "checked": "2026-11-28",
+              "basis": "estimate",
+              "note": "No course fee: free online courses (SWAYAM) and practice. Equipment cost is Kaabil's estimate."
+            }
+          },
+          "note": "Free courses; GST practitioner enrolment is on gst.gov.in. The degree or school years before it are not counted. Drafted 2026-11-28; a person must check it."
         }
       ]
     }

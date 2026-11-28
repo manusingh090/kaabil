@@ -138,7 +138,7 @@ def test_scholarships_from_the_students_own_check(client: TestClient, settings: 
 
 def test_no_cost_data_yet_is_not_an_error(client: TestClient) -> None:
     token, _ = student(client)
-    body = client.get("/careers/nurse/cost", headers=bearer(token)).json()
+    body = client.get("/careers/ai_engineer/cost", headers=bearer(token)).json()
     assert body["available"] is False and body["routes"] == [] and body["message"]
 
 
@@ -189,7 +189,7 @@ def test_plan_cards_carry_a_cost_summary(client: TestClient, settings: Settings)
         thread_id=new_id(),
         message_id="msg-00000002",
         lang="en",
-        cards=[card("bank_po", "degree_po"), card("nurse", "anm")],
+        cards=[card("bank_po", "degree_po"), card("ai_engineer", "btech_ai")],
         summary="test",
         catalogue_version=2,
     )
