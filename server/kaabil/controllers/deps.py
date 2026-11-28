@@ -13,6 +13,7 @@ from kaabil.services.career_cost_service import CareerCostService, make_career_c
 from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
+from kaabil.services.employer_job_service import EmployerJobService
 from kaabil.services.file_service import make_file_service
 from kaabil.services.form_service import FormService, make_form_service
 from kaabil.services.map_service import MapService, make_map_service
@@ -93,6 +94,11 @@ def get_whatsapp_service(request: Request) -> WhatsAppService:
     return service
 
 
+def get_jobs(request: Request) -> EmployerJobService:
+    service: EmployerJobService = request.app.state.employer_jobs
+    return service
+
+
 async def current_user(
     credentials: Bearer, auth: Annotated[AuthService, Depends(get_auth_service)]
 ) -> Principal:
@@ -116,6 +122,8 @@ Me = Annotated[Principal, Depends(current_user)]
 Auth = Annotated[AuthService, Depends(get_auth_service)]
 Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
+Partner = Annotated[Principal, Depends(require("partner"))]
+Jobs = Annotated[EmployerJobService, Depends(get_jobs)]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
 Careers = Annotated[CareerService, Depends(get_career_service)]
 CareerCosts = Annotated[CareerCostService, Depends(get_career_cost_service)]

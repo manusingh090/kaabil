@@ -8,6 +8,7 @@ from kaabil.models.career_money import CareerMoneyAssumptions, CareerMoneyDoc
 from kaabil.models.catalog import Career, CareerFeedback, CareerPlan
 from kaabil.models.files import StoredFile
 from kaabil.models.forms import FormDetails, FormDoc, StudentDocument
+from kaabil.models.jobs import EmployerJob
 from kaabil.models.learning import Message, Profile, Thread
 from kaabil.models.mentors import (
     ChatMessage,
@@ -67,6 +68,7 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     Institute,
     District,
     MissionSite,
+    EmployerJob,
 )
 
 __all__ = [
@@ -87,6 +89,7 @@ __all__ = [
     "Document",
     "EligibilityCheck",
     "Embedding",
+    "EmployerJob",
     "Endorsement",
     "FormDetails",
     "FormDoc",

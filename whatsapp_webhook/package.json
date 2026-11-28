@@ -1,0 +1,6 @@
+{
+  "name": "kaabil-whatsapp-inbox",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@vercel/oidc": "5.0.0" }
+}

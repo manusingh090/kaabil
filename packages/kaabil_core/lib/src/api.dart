@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'career.dart';
 import 'career_money.dart';
+import 'employer_jobs.dart';
 import 'forms.dart';
 import 'mentors.dart';
 import 'models.dart';
@@ -500,6 +501,28 @@ class KaabilApi {
       ClassStudentDetail.fromJson(await _getObj('/teacher/students/$studentId'));
 
   // ---------------------------------------------------------------- new backend: Village Missions
+
+  Future<List<VillageJob>> availableJobs() async =>
+      (await _getList('/jobs')).map(VillageJob.fromJson).toList();
+
+  Future<List<VillageJob>> employerJobs() async =>
+      (await _getList('/employer/jobs')).map(VillageJob.fromJson).toList();
+
+  Future<void> attachJobAudio(String id, List<int> bytes, String filename) async {
+    await _multipart('/employer/jobs/$id/audio', {}, fileBytes: bytes, filename: filename);
+  }
+
+  Future<void> publishJob(String id, Json details) async {
+    await _post('/employer/jobs/$id/publish', details);
+  }
+
+  Future<void> closeJob(String id) async {
+    await _send('POST', '/employer/jobs/$id/close');
+  }
+
+  Future<void> expressJobInterest(String id) async {
+    await _send('POST', '/jobs/$id/interest');
+  }
 
   /// Missions: the student's own first, then open ones, with what each pays and the student's earnings.
   Future<VillageMissionsData> villageMissions({String? lang}) async =>

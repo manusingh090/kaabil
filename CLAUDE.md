@@ -24,7 +24,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money, teacher, missions, notifications and WhatsApp webhook work
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
-  kaabil/models/               24 application collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/models/               25 application collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
   kaabil/worker.py             background job worker (second process); jobs in services/job_service.py
   kaabil/integrations/         openrouter.py + sarvam.py + whatsapp.py + embeddings.py + storage.py; running Guide/Profile/Career/Eligibility graph; Proof Checker (agents/proof.py); other contracts draft
@@ -115,6 +115,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: WhatsApp employer vacancies for Village Missions (Diwansu Pilania; merged with main by Jagdeep Singh). The demo uses the Vonage sandbox and the Vercel inbox in `whatsapp_webhook/`. The API collects callbacks and stores one private vacancy per voice note (new collection `employer_jobs`). FFmpeg, Sarvam and OpenRouter prepare the draft. A seeded employer reviews and publishes in the Flutter profile app. Students can view jobs and register interest. Laptop setup and the optional Twilio path are in `server/WHATSAPP_JOBS.md`. The Twilio SDK verifies Twilio request signatures. To sit next to main's Meta WhatsApp client and job worker, the relay client is `integrations/whatsapp_relay.py`, and the vacancy code is `services/employer_job_service.py` (`EmployerJobService`) and `repositories/employer_job_repository.py`. New server dependency: twilio. Needs `ffmpeg` on the machine.
 - 2026-11-28: In-app alerts (Jagdeep Singh), 4.6 of `docs/PLAN_NEXT.md`.
   - Words: `shared/notification_texts.py` holds hand-written en, hi and mr templates per `text_key` (scheme and people's names never translated, mission titles from the catalogue, a plain fallback). `NotificationOut` gains `text` (in `?lang=`, else the account's language) and `target` (`{screen, id}`, worked out in code). New `GET /notifications/unread-count`. Deleting the profile deletes the student's notifications.
   - Worker: two daily jobs in `services/alert_jobs.py`, first run at 00:05 India time (recurring jobs can now start at a set time). `deadline_alerts`: schemes closing within 7 days, for students whose latest Find money check has them as eligible or not sure; one alert per scheme, student, closing date and step (7, 3, 1, 0), a missed day caught up. `mission_alerts`: missions added in the last 14 days (new `missions.added_at`, kept across re-seeds) for students in a class, in a district with a site, who signed up before and have not taken it.

@@ -63,6 +63,8 @@ More detail: [docs/architecture.md](docs/architecture.md) · agents and guardrai
 
 ## Run it locally
 
+For the WhatsApp vacancy demo, use the [Vonage setup and laptop handoff guide](server/WHATSAPP_JOBS.md). It covers connecting the worker to the team's Vercel inbox, registering the shopkeeper and checking the published job from a student account.
+
 You need [uv](https://docs.astral.sh/uv/) (Python 3.12), Docker, Flutter 3.50+, and an OpenRouter API key. A Sarvam API key is optional (voice and Hindi/Marathi replies); without it you can type, and OpenRouter translates.
 
 ```bash

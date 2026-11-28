@@ -80,11 +80,14 @@ class VoiceService:
         """Short labels, one per line (the Kaabil Card): the general model, which keeps the lines."""
         return text if source == target else await self._speech.translate(text, source, target, words=True)
 
-    async def hear(self, audio: bytes, filename: str, lang: Lang) -> Heard:
+    async def transcribe(self, audio: bytes, filename: str, lang: Lang) -> str:
         seconds = wav_seconds(audio)
         if seconds is not None and seconds > MAX_STT_SECONDS:
             raise AudioTooLong(f"clip is {seconds:.0f} s; at most {MAX_STT_SECONDS:.0f} s per answer")
-        text = (await self._speech.speech_to_text(audio, filename, lang)).text
+        return (await self._speech.speech_to_text(audio, filename, lang)).text
+
+    async def hear(self, audio: bytes, filename: str, lang: Lang) -> Heard:
+        text = await self.transcribe(audio, filename, lang)
         if not text or lang == "en":
             return Heard(text=text, text_en=text, lang=lang)
         return Heard(text=text, text_en=await self._speech.translate(text, lang, "en"), lang=lang)

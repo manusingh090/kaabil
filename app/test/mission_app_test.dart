@@ -52,12 +52,21 @@ class _FakeServer {
   final requests = <String>[];
   String? status;
   bool waiting = true;
+  bool interested = false;
   Object? lastBody;
 
   Future<http.Response> handle(http.Request req) async {
     requests.add('${req.method} ${req.url.path}');
     if (req.body.isNotEmpty) lastBody = jsonDecode(req.body);
     switch ((req.method, req.url.path)) {
+      case ('GET', '/jobs'):
+        return _json([{
+          'id': 'shop1', 'details': {'role':'Shop helper','shop':'Gupta Kirana','village':'Rampur',
+          'days':'Mon-Sat','hours':'4-8 pm','openings':1,'pay':6000,'period':'month'}, 'interested':interested,
+        }]);
+      case ('POST', '/jobs/shop1/interest'):
+        interested = true;
+        return http.Response('',204);
       case ('POST', '/auth/verify'):
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user(role), 'is_new': false});
       case ('GET', '/missions'):
@@ -133,6 +142,26 @@ Future<ProfileState> _state(_FakeServer server) async {
 
 void main() {
   setUp(() => useWebFonts = false);
+
+  testWidgets('a student finds a confirmed employer vacancy in Village Missions', (tester) async {
+    tester.view.physicalSize = const Size(480, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final server = _FakeServer('student');
+    final state = await _state(server);
+    await state.login('+919800000001');
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('missions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Available jobs'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹6000 / month'), findsOneWidget);
+    await tester.tap(find.text("I'm interested"));
+    await tester.pumpAndSettle();
+    expect(server.interested, isTrue);
+    expect(find.text('Interest recorded'),findsOneWidget);
+  });
 
   testWidgets('a student opens Village Missions, sees the money split and takes one on', (tester) async {
     tester.view.physicalSize = const Size(480, 1600);

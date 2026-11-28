@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "regions": ["iad1"],
+  "rewrites": [
+    { "source": "/webhooks/twilio/whatsapp", "destination": "/api/whatsapp" },
+    { "source": "/webhooks/vonage/whatsapp", "destination": "/api/vonage" }
+  ]
+}

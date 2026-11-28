@@ -18,6 +18,7 @@ dependencies = [
     "pymongo>=4.10",
     "pypdf>=6,<7",
     "python-multipart>=0.0.18",
+    "twilio>=9.13.0",
     "uvicorn>=0.30",
 ]
 
