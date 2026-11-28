@@ -1,6 +1,8 @@
 # Kaabil server
 
-FastAPI backend, layered as controller, service, repository. Login and accounts, the **Guide, Profile (Know me), Career (Plan my path) and Eligibility (Find money) LangGraph workflows**, the teacher view, and **Village Missions with the Proof Checker** work. Door Openers and the partner view are next (see [docs/ROADMAP.md](../docs/ROADMAP.md)). Agent calls use OpenRouter; text works with one OpenRouter key, and optional Sarvam provides voice. See [LANGGRAPH.md](LANGGRAPH.md) for setup and an end-to-end walkthrough.
+For the WhatsApp sandbox, employer review and student job feed, follow [the voice-note demo setup](WHATSAPP_JOBS.md).
+
+FastAPI backend, layered as controller, service, repository. Login and accounts, the **Guide, Profile (Know me), Career (Plan my path) and Eligibility (Find money) LangGraph workflows**, the teacher view, and **Village Missions with the Proof Checker** work. Employers can publish vacancies from WhatsApp voice notes. Door Openers and the CSR partner view are next (see [docs/ROADMAP.md](../docs/ROADMAP.md)). Agent calls use OpenRouter; text works with one OpenRouter key, and optional Sarvam provides voice. See [LANGGRAPH.md](LANGGRAPH.md) for setup and an end-to-end walkthrough.
 
 ## Layout: controller, service, repository
 
@@ -36,7 +38,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 14 application collections; two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 15 application collections and two library-owned checkpoint collections | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Anything | shared types | `kaabil/shared/common.py`, `kaabil/shared/domain.py` |
 
 ## Database and login

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'ui.dart';
 import 'screens/home_screen.dart';
+import 'screens/jobs_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/teacher_screens.dart';
 import 'state.dart';
@@ -41,6 +42,7 @@ class _Gate extends StatelessWidget {
     final app = context.profileState;
     if (!app.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (!app.signedIn) return const LoginScreen();
+    if (app.me?.isEmployer == true) return const JobsScreen(employer: true);
     return app.isTeacher ? const TeacherHomeScreen() : const HomeScreen();
   }
 }

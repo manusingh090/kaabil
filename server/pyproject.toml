@@ -16,6 +16,7 @@ dependencies = [
     "pyjwt>=2.9",
     "pymongo>=4.10",
     "python-multipart>=0.0.18",
+    "twilio>=9.13.0",
     "uvicorn>=0.30",
 ]
 

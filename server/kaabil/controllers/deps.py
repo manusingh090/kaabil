@@ -12,6 +12,7 @@ from kaabil.services.auth_service import AuthService, Principal, make_auth_servi
 from kaabil.services.career_service import CareerService, make_career_service
 from kaabil.services.chat_service import ChatService
 from kaabil.services.eligibility_service import EligibilityService, make_eligibility_service
+from kaabil.services.job_service import JobService
 from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
@@ -54,6 +55,11 @@ def get_profile_service(request: Request) -> ProfileService:
     return make_profile_service(request.app.state.db, getattr(request.app.state, "voice", None))
 
 
+def get_jobs(request: Request) -> JobService:
+    service: JobService = request.app.state.jobs
+    return service
+
+
 async def current_user(
     credentials: Bearer, auth: Annotated[AuthService, Depends(get_auth_service)]
 ) -> Principal:
@@ -77,6 +83,8 @@ Me = Annotated[Principal, Depends(current_user)]
 Auth = Annotated[AuthService, Depends(get_auth_service)]
 Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
+Partner = Annotated[Principal, Depends(require("partner"))]
+Jobs = Annotated[JobService, Depends(get_jobs)]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
 Careers = Annotated[CareerService, Depends(get_career_service)]
 Money = Annotated[EligibilityService, Depends(get_eligibility_service)]

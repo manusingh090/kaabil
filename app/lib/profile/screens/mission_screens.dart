@@ -10,6 +10,7 @@ import 'package:kaabil_core/kaabil_core.dart';
 import '../../app/theme.dart';
 import '../app.dart';
 import '../ui.dart';
+import 'jobs_screen.dart';
 
 /// Village Missions for students: real village tasks with photo proof, signed by the teacher, which
 /// earn a Proof of Skill on the Kaabil Card and ₹70 (CSR-funded). Teachers sign them in
@@ -145,6 +146,14 @@ class _MissionsScreenState extends State<MissionsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.storefront_outlined),
+                          label: Text(app.l('Available jobs', 'उपलब्ध नौकरियाँ', 'उपलब्ध नोकऱ्या')),
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => const JobsScreen(),
+                          )),
+                        ),
+                        const SizedBox(height: 12),
                         if (data == null && _error == null)
                           const Padding(
                             padding: EdgeInsets.all(32),

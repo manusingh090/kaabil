@@ -142,6 +142,7 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 - **Guardrails:** the teacher signs before the credential or ₹70 is released; a reused photo is flagged (a perceptual hash, dHash, of each photo is stored and new ones are matched against it); photos are shown only to the student and their teacher, never in traces, and removed with the profile; a student not known to be 18 or over has the ₹70 held for a guardian. Planned: blurring faces (today the AI only reports that faces are visible). "Made by AI" is only ever a hint for the teacher: metadata is lost when a photo is forwarded on a chat app, invisible watermarks such as SynthID cannot be read by us, and no detector is always right. Detecting photos copied from the internet is out of scope.
 
 ### Connector (Door Openers)
+- The hackathon employer flow uses the Vonage WhatsApp sandbox and a Vercel inbox. A registered shopkeeper sends a voice note, reviews the extracted details in Kaabil and confirms publication to Village Missions → Available jobs. See [setup and testing](../server/WHATSAPP_JOBS.md).
 - **Does:** matches students to mentors, apprenticeships and jobs.
 - **Guardrails:** verified people only; phone numbers masked; the teacher is copied on chats; the student can report or block.
 

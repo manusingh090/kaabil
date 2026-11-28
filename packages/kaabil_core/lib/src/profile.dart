@@ -28,6 +28,7 @@ class Me {
     required this.lang,
     required this.phoneLast4,
     required this.isMinor,
+    this.partnerType,
     this.consentAt,
     this.className,
     this.institution,
@@ -36,6 +37,7 @@ class Me {
   factory Me.fromJson(Json j) => Me(
         id: j['id'] as String,
         role: j['role'] as String,
+        partnerType: j['partner_type'] as String?,
         name: (j['name'] as String?) ?? '',
         lang: (j['lang'] as String?) ?? 'hi',
         phoneLast4: (j['phone_last4'] as String?) ?? '',
@@ -47,6 +49,7 @@ class Me {
 
   final String id;
   final String role;
+  final String? partnerType;
   final String name;
   final String lang;
   final String phoneLast4;
@@ -59,6 +62,7 @@ class Me {
 
   bool get isStudent => role == 'student';
   bool get isTeacher => role == 'teacher';
+  bool get isEmployer => role == 'partner' && partnerType == 'employer';
   bool get inClass => className != null;
 }
 

@@ -73,7 +73,7 @@ The Profile Agent receives only the current English message and relevant profile
 
 ## Persistence and retries
 
-- `GRAPH_CHECKPOINTER=mongo` is the default. The MongoDB saver owns `graph_checkpoints` and `graph_checkpoint_writes`, alongside the 14 application collections. Checkpoints contain plain values and persist across app restarts.
+- `GRAPH_CHECKPOINTER=mongo` is the default. The MongoDB saver owns `graph_checkpoints` and `graph_checkpoint_writes`, alongside the 15 application collections. Checkpoints contain plain values and persist across app restarts.
 - `GRAPH_CHECKPOINTER=memory` is available for temporary experiments and is refused in production.
 - Conversation ownership is checked before checkpoint access. The caller cannot submit profile work, routing decisions, or a different student ID through the chat form.
 - MongoDB leases allow one in-flight message per thread, including across workers. A concurrent request gets 409 and can retry.

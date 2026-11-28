@@ -95,16 +95,15 @@ class ProfileState extends ChangeNotifier {
     final result = await api.login(phone, lang: lang);
     me = result.user;
     await _prefs.setString(_kToken, result.token);
-    if (!result.user.isStudent && !result.user.isTeacher) {
-      // Students and teachers for now; partners and mentors get their own views later.
+    if (!result.user.isStudent && !result.user.isTeacher && !result.user.isEmployer) {
       await signOut();
       throw ApiException(
         403,
         'role_not_ready',
         l(
-          'This app is for students and teachers.',
-          'यह ऐप छात्रों और टीचरों के लिए है।',
-          'हे ॲप विद्यार्थी आणि शिक्षकांसाठी आहे.',
+          'This account has no app view yet.',
+          'इस खाते के लिए ऐप स्क्रीन अभी उपलब्ध नहीं है।',
+          'या खात्यासाठी ॲप स्क्रीन अद्याप उपलब्ध नाही.',
         ),
       );
     }
@@ -113,6 +112,11 @@ class ProfileState extends ChangeNotifier {
   }
 
   Future<void> _loadForRole() async {
+    if (me?.isEmployer == true) {
+      // WhatsApp transcription uses the account language chosen by the shopkeeper at login.
+      if (me!.lang != lang) me = await api.updateAccount(lang: lang);
+      return;
+    }
     if (isTeacher) {
       await refreshTeacher();
       return;

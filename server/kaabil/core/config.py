@@ -56,6 +56,11 @@ DEV_PHONE_SALT = "dev-only-salt"
 
 @dataclass(frozen=True)
 class Settings:
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = field(default="", repr=False)
+    twilio_webhook_url: str = ""
+    twilio_inbox_token: str = field(default="", repr=False)
+    whatsapp_inbox_url: str = ""
     sarvam: SarvamSettings = field(default_factory=SarvamSettings)
     openrouter: OpenRouterSettings = field(default_factory=OpenRouterSettings)
     graph_checkpointer: Literal["mongo", "memory"] = "mongo"
@@ -115,6 +120,11 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     if checkpointer not in {"mongo", "memory"}:
         raise ValueError("GRAPH_CHECKPOINTER must be mongo or memory")
     settings = Settings(
+        twilio_account_sid=e.get("TWILIO_ACCOUNT_SID", ""),
+        twilio_auth_token=e.get("TWILIO_AUTH_TOKEN", ""),
+        twilio_webhook_url=e.get("TWILIO_WEBHOOK_URL", ""),
+        twilio_inbox_token=e.get("WHATSAPP_INBOX_TOKEN") or e.get("TWILIO_INBOX_TOKEN", ""),
+        whatsapp_inbox_url=e.get("WHATSAPP_INBOX_URL", ""),
         sarvam=sarvam,
         openrouter=OpenRouterSettings(
             api_key=e.get("OPENROUTER_API_KEY") or None,

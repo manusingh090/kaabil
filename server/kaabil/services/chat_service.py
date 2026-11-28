@@ -103,6 +103,10 @@ class ChatService:
         self._cards = CardTranslator(voice, profiles)
 
     @property
+    def agent(self) -> AgentApi:
+        return self._api
+
+    @property
     def voice(self) -> VoiceService | None:
         """Sarvam voice, shared with the profile endpoints for translating the Kaabil Card."""
         return self._voice
