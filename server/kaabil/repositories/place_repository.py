@@ -64,6 +64,16 @@ class PlaceRepository:
             out.append((MissionSite.model_validate(raw), km))
         return out
 
+    async def mission_districts(self, mission_ids: list[str]) -> dict[str, set[str]]:
+        """The districts (case-folded) each mission has an active site in; missions with none are left out."""
+        out: dict[str, set[str]] = {}
+        cursor = self._sites.find(
+            {"mission_id": {"$in": mission_ids}, "active": True}, {"mission_id": 1, "district": 1}
+        )
+        async for raw in cursor:
+            out.setdefault(raw["mission_id"], set()).add(str(raw["district"]).casefold())
+        return out
+
     async def mission_site(self, site_id: str) -> MissionSite | None:
         raw = await self._sites.find_one({"_id": site_id})
         return MissionSite.model_validate(raw) if raw else None

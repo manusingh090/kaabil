@@ -21,6 +21,9 @@ class Mission(Document):
     entry: MissionEntry
     catalogue_version: int = Field(ge=1)
     active: bool = True
+    added_at: datetime | None = Field(
+        None, description="When the seed first added it (new-mission alerts); None for older missions"
+    )
     updated_at: datetime = Field(default_factory=utcnow)
 
 

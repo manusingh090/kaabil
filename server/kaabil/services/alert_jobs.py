@@ -13,12 +13,18 @@ India time.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from kaabil.models import Job
+from kaabil.models import Job, Mission, Profile, User
+from kaabil.repositories.mission_repository import MissionRepository
+from kaabil.repositories.place_repository import PlaceRepository
+from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.scheme_repository import SchemeRepository
+from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.notification_service import NotificationService
+from kaabil.shared.domain import Studies
 from kaabil.shared.schemes import SchemeEntry
 
 if TYPE_CHECKING:  # job_service imports these handlers
@@ -103,3 +109,96 @@ async def make_deadline_alerts(
 
 async def deadline_alerts(job: Job, ctx: JobContext) -> None:
     await make_deadline_alerts(SchemeRepository(ctx.db), ctx.notifications, ctx.now)
+
+
+NEW_MISSION_DAYS = 14
+"""A mission counts as new for this long after the seed adds it; older ones are only in the list."""
+
+STUDENT_BATCH = 200
+
+
+@dataclass(frozen=True)
+class MissionAlertSources:
+    missions: MissionRepository
+    places: PlaceRepository
+    users: UserRepository
+    profiles: ProfileRepository
+
+
+def home_district(user: User, profile: Profile | None) -> str | None:
+    """The student's district: the confirmed one on their profile, else the one on their account."""
+    if profile is not None:
+        district = Studies.from_facts(profile.facts).district
+        if district:
+            return district
+    return user.place.district or None
+
+
+async def make_mission_alerts(
+    sources: MissionAlertSources, notifications: NotificationService, now: datetime
+) -> int:
+    """Store an alert for each new mission a student can take in their district. Returns how many were
+    checked (new or already stored). A mission with no site on the map is open to every district."""
+    fresh = await sources.missions.added_since(now - timedelta(days=NEW_MISSION_DAYS))
+    if not fresh:
+        return 0
+    sites = await sources.places.mission_districts([m.id for m in fresh])
+    newest = max(m.added_at for m in fresh if m.added_at is not None)
+    made = 0
+    batch: list[User] = []
+
+    async def flush() -> int:
+        ids = [u.id for u in batch]
+        profiles = await sources.profiles.many(ids)
+        taken: dict[str, set[str]] = {}
+        for task in await sources.missions.tasks_of_many(ids):
+            taken.setdefault(task.student_id, set()).add(task.mission_id)
+        count = 0
+        for user in batch:
+            district = await _canonical(sources.places, home_district(user, profiles.get(user.id)))
+            for mission in fresh:
+                if _fits(mission, user, district, sites, taken.get(user.id, set())):
+                    await notifications.notify(
+                        key=f"mission:{mission.id}:{user.id}",
+                        kind="mission",
+                        channel="in_app",
+                        text_key="mission.new",
+                        values={"mission_id": mission.id, "pay": mission.entry.pay.student},
+                        user_id=user.id,
+                    )
+                    count += 1
+        batch.clear()
+        return count
+
+    async for user in sources.users.class_students_since(newest):
+        batch.append(user)
+        if len(batch) >= STUDENT_BATCH:
+            made += await flush()
+    if batch:
+        made += await flush()
+    log.info("mission alerts: %d for %d new missions", made, len(fresh))
+    return made
+
+
+async def _canonical(places: PlaceRepository, district: str | None) -> str | None:
+    """The gazetteer's name for a district the student said in their own words (or an alias)."""
+    if not district:
+        return None
+    found = await places.district(district)
+    return (found.name if found else district).casefold()
+
+
+def _fits(
+    mission: Mission, user: User, district: str | None, sites: dict[str, set[str]], taken: set[str]
+) -> bool:
+    if mission.id in taken or mission.added_at is None or user.created_at >= mission.added_at:
+        return False
+    where = sites.get(mission.id)
+    return where is None or (district is not None and district in where)
+
+
+async def mission_alerts(job: Job, ctx: JobContext) -> None:
+    sources = MissionAlertSources(
+        MissionRepository(ctx.db), PlaceRepository(ctx.db), UserRepository(ctx.db), ProfileRepository(ctx.db)
+    )
+    await make_mission_alerts(sources, ctx.notifications, ctx.now)

@@ -22,7 +22,7 @@ from typing import Any
 from kaabil.models import Job
 from kaabil.repositories.job_repository import JobRepository
 from kaabil.repositories.mongo import Db
-from kaabil.services.alert_jobs import deadline_alerts, next_daily_run
+from kaabil.services.alert_jobs import deadline_alerts, mission_alerts, next_daily_run
 from kaabil.services.notification_service import NotificationService
 from kaabil.shared.common import utcnow
 
@@ -50,7 +50,11 @@ async def heartbeat(job: Job, ctx: JobContext) -> None:
     log.info("heartbeat at %s", ctx.now.isoformat())
 
 
-HANDLERS: Mapping[str, Handler] = {"heartbeat": heartbeat, "deadline_alerts": deadline_alerts}
+HANDLERS: Mapping[str, Handler] = {
+    "heartbeat": heartbeat,
+    "deadline_alerts": deadline_alerts,
+    "mission_alerts": mission_alerts,
+}
 
 DAY_S = 86_400
 
@@ -69,6 +73,7 @@ class Recurring:
 RECURRING: tuple[Recurring, ...] = (
     Recurring("heartbeat", "heartbeat", HEARTBEAT_EVERY_S),
     Recurring("deadline_alerts", "deadline_alerts", DAY_S, next_daily_run),
+    Recurring("mission_alerts", "mission_alerts", DAY_S, next_daily_run),
 )
 
 
