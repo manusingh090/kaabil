@@ -3,8 +3,18 @@
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Header, Query, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
 
-from kaabil.controllers.deps import Hires, Jobs, Partner, Student, StudentOrPartner
+from kaabil.controllers.deps import (
+    Hires,
+    Jobs,
+    Partner,
+    ReaderLang,
+    Student,
+    StudentOrPartner,
+    Texts,
+    in_reader_lang,
+)
 from kaabil.core.http import ERRORS, ApiError, roles
 from kaabil.dto.jobs import (
     EmployerJobOut,
@@ -70,10 +80,10 @@ async def close_job(job_id: ObjectIdStr, me: Partner, jobs: Jobs) -> Response:
 
 
 @router.get("/jobs", response_model=list[StudentJobOut], openapi_extra=roles("student"))
-async def available_jobs(me: Student, hires: Hires) -> list[StudentJobOut]:
+async def available_jobs(me: Student, hires: Hires, texts: Texts, lang: ReaderLang = None) -> JSONResponse:
     """Village Missions: open vacancies, and every vacancy the student is already part of, with where
     it stands. The employer's name and number show only after they accept."""
-    return await hires.feed(me.id)
+    return await in_reader_lang(texts, await hires.feed(me.id), me.id, lang)
 
 
 @router.post("/jobs/{job_id}/interest", status_code=204, openapi_extra=roles("student"))
@@ -105,11 +115,15 @@ async def send_job_proof(
 
 @router.get("/employer/hires", response_model=list[HireOut], openapi_extra=roles("partner"))
 async def employer_hires(
-    me: Partner, hires: Hires, job_id: Annotated[ObjectIdStr | None, Query()] = None
-) -> list[HireOut]:
+    me: Partner,
+    hires: Hires,
+    texts: Texts,
+    job_id: Annotated[ObjectIdStr | None, Query()] = None,
+    lang: ReaderLang = None,
+) -> JSONResponse:
     """Students for your vacancies (or one vacancy), newest first: details, your answer, the proof
     photo's check. A student's number shows only after you accept."""
-    return await hires.hires(me.id, job_id)
+    return await in_reader_lang(texts, await hires.hires(me.id, job_id), me.id, lang)
 
 
 @router.post("/employer/hires/{hire_id}/decide", response_model=HireOut, openapi_extra=roles("partner"))

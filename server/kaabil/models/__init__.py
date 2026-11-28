@@ -29,6 +29,7 @@ from kaabil.models.notifications import Job, Notification
 from kaabil.models.people import SchoolClass, User
 from kaabil.models.places import District, Institute, MissionSite
 from kaabil.models.teaching import Alert
+from kaabil.models.translations import TextTranslation
 from kaabil.models.whatsapp import WhatsAppInbound, WhatsAppStatus
 
 ALL_DOCUMENTS: tuple[type[Document], ...] = (
@@ -73,6 +74,7 @@ ALL_DOCUMENTS: tuple[type[Document], ...] = (
     JobHire,
     MentorModule,
     ModulePurchase,
+    TextTranslation,
 )
 
 __all__ = [
@@ -118,6 +120,7 @@ __all__ = [
     "SchoolClass",
     "StoredFile",
     "StudentDocument",
+    "TextTranslation",
     "Thread",
     "User",
     "UserDoc",

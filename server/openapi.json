@@ -1636,6 +1636,36 @@
         "summary": "My Plan",
         "description": "The latest Plan my path result: path cards, what the rules ruled out and why, rejected paths.\n\nPlans are made in the chat: `POST /chat/turn` with `button=career`.",
         "operationId": "my_plan_careers_me_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1721,11 +1751,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -1767,11 +1792,11 @@
                 "en"
               ],
               "type": "string",
-              "description": "Language of the title",
+              "description": "Language to show the path in",
               "default": "en",
               "title": "Lang"
             },
-            "description": "Language of the title"
+            "description": "Language to show the path in"
           }
         ],
         "responses": {
@@ -1920,11 +1945,11 @@
                 "en"
               ],
               "type": "string",
-              "description": "Language of the title",
+              "description": "Language to show the costs in",
               "default": "en",
               "title": "Lang"
             },
-            "description": "Language of the title"
+            "description": "Language to show the costs in"
           }
         ],
         "responses": {
@@ -2138,6 +2163,36 @@
         "summary": "My Check",
         "description": "The latest Find money result: every scheme as eligible / not eligible / not sure, each\ncriterion with the AI's and the rule's verdict and the cited clause, documents, deadline.\n\nChecks are made in the chat: `POST /chat/turn` with `button=eligibility`.",
         "operationId": "my_check_eligibility_me_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2223,11 +2278,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -2241,16 +2291,41 @@
         "summary": "Schemes",
         "description": "Every scheme Kaabil can check, with what it pays, its deadline and the official apply link.",
         "operationId": "schemes_schemes_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/SchemeSummaryOut"
                   },
-                  "type": "array",
                   "title": "Response Schemes Schemes Get"
                 }
               }
@@ -2354,6 +2429,29 @@
               "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
               "title": "Scheme Id"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
           }
         ],
         "responses": {
@@ -3625,16 +3723,46 @@
         "summary": "Missions To Sign",
         "description": "Mission photos from the mentor's mentees that wait for a decision, oldest first, each with the\nProof Checker's advice and the reasons to look closely.",
         "operationId": "missions_to_sign_mentor_missions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/MissionReviewOut"
                   },
-                  "type": "array",
                   "title": "Response Missions To Sign Mentor Missions Get"
                 }
               }
@@ -3714,11 +3842,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "mentor"
         ]
@@ -8380,6 +8503,29 @@
               ],
               "title": "Career"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
           }
         ],
         "responses": {
@@ -8599,16 +8745,46 @@
         "summary": "Mentor Jobs",
         "description": "Every job the mentor can refer mentees to, in one list: organisations' openings and employers'\nvacancies published from WhatsApp. Those on the mentor's paths and in their district first; each\nlists the mentees already referred to it.",
         "operationId": "mentor_jobs_mentor_jobs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/JobOut"
                   },
-                  "type": "array",
                   "title": "Response Mentor Jobs Mentor Jobs Get"
                 }
               }
@@ -8688,11 +8864,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "mentor"
         ]
@@ -10981,16 +11152,46 @@
         "summary": "Available Jobs",
         "description": "Village Missions: open vacancies, and every vacancy the student is already part of, with where\nit stands. The employer's name and number show only after they accept.",
         "operationId": "available_jobs_jobs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/StudentJobOut"
                   },
-                  "type": "array",
                   "title": "Response Available Jobs Jobs Get"
                 }
               }
@@ -11070,11 +11271,6 @@
             }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-roles": [
           "student"
         ]
@@ -11352,6 +11548,29 @@
               ],
               "title": "Job Id"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hi",
+                    "mr",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language to show the text in; the account's if left out",
+              "title": "Lang"
+            },
+            "description": "Language to show the text in; the account's if left out"
           }
         ],
         "responses": {

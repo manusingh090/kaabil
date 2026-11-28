@@ -2,8 +2,9 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
+from fastapi.responses import JSONResponse
 
-from kaabil.controllers.deps import MentorRole, Mentors, Profiles, SignedIn
+from kaabil.controllers.deps import MentorRole, Mentors, Profiles, ReaderLang, SignedIn, Texts, in_reader_lang
 from kaabil.core.http import ERRORS, ApiError, roles
 from kaabil.dto.mentors import (
     CohortDetailOut,
@@ -63,27 +64,30 @@ def audio_type(filename: str | None, declared: str | None) -> str:
 async def find_cohorts(
     me: SignedIn,
     mentors: Mentors,
+    texts: Texts,
     career: Annotated[str | None, Query(max_length=64)] = None,
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
     lang: TextLang = "en",
-) -> list[CohortOut]:
+) -> JSONResponse:
     """Cohorts ranked for you: paths in your plan, your district, your language and (with `lat`/`lon`)
     how near the mentor is. `why` lists the reasons, so you can see how Kaabil decided."""
     near = GeoPoint.at(lat, lon) if lat is not None and lon is not None else None
-    return await mentors.find_cohorts(me, career, near, lang)
+    return await in_reader_lang(texts, await mentors.find_cohorts(me, career, near, lang), me.id, lang)
 
 
 @router.get("/cohorts/mine", response_model=list[CohortOut], openapi_extra=PEOPLE)
-async def my_cohorts(me: SignedIn, mentors: Mentors, lang: TextLang = "en") -> list[CohortOut]:
+async def my_cohorts(me: SignedIn, mentors: Mentors, texts: Texts, lang: TextLang = "en") -> JSONResponse:
     """A mentor's own cohorts, or the cohorts a student is in (or asked to join)."""
-    return await mentors.my_cohorts(me, lang)
+    return await in_reader_lang(texts, await mentors.my_cohorts(me, lang), me.id, lang)
 
 
 @router.get("/cohorts/{cohort_id}", response_model=CohortDetailOut, openapi_extra=PEOPLE)
-async def cohort(cohort_id: Id, me: SignedIn, mentors: Mentors, lang: TextLang = "en") -> CohortDetailOut:
+async def cohort(
+    cohort_id: Id, me: SignedIn, mentors: Mentors, texts: Texts, lang: TextLang = "en"
+) -> JSONResponse:
     """One cohort with its mentor and members, each with their phone number, studies and paths."""
-    return await mentors.cohort(me, cohort_id, lang)
+    return await in_reader_lang(texts, await mentors.cohort(me, cohort_id, lang), me.id, lang)
 
 
 @router.post("/cohorts/{cohort_id}/join", response_model=CohortDetailOut, openapi_extra=roles("student"))
@@ -138,21 +142,28 @@ async def decide_member(
 
 
 @router.get("/mentors/{mentor_id}", response_model=MentorOut, openapi_extra=PEOPLE)
-async def mentor(mentor_id: Id, me: SignedIn, mentors: Mentors, lang: TextLang = "en") -> MentorOut:
+async def mentor(
+    mentor_id: Id, me: SignedIn, mentors: Mentors, texts: Texts, lang: TextLang = "en"
+) -> JSONResponse:
     """A mentor: organisation, paths, languages, what they help with, phone number and cohorts."""
-    return await mentors.mentor(me, mentor_id, lang)
+    return await in_reader_lang(texts, await mentors.mentor(me, mentor_id, lang), me.id, lang)
 
 
 @router.get("/mentor/students/{student_id}", response_model=StudentPageOut, openapi_extra=MENTOR)
 async def student_page(
-    student_id: Id, me: MentorRole, mentors: Mentors, profiles: Profiles, lang: TextLang = "en"
-) -> StudentPageOut:
+    student_id: Id,
+    me: MentorRole,
+    mentors: Mentors,
+    profiles: Profiles,
+    texts: Texts,
+    lang: TextLang = "en",
+) -> JSONResponse:
     """Everything about a student for their mentor: profile, studies, facts, plan, phone, endorsements."""
     try:
         profile = await profiles.get(student_id, lang)
     except ApiError:
         profile = None
-    return await mentors.student_page(me, student_id, profile, lang)
+    return await in_reader_lang(texts, await mentors.student_page(me, student_id, profile, lang), me.id, lang)
 
 
 # ---------------------------------------------------------------- chats
@@ -231,10 +242,14 @@ async def voice_note(conversation_id: Id, message_id: Id, mentors: Mentors) -> R
 
 @router.get("/openings", response_model=list[OpeningOut], openapi_extra=PEOPLE)
 async def openings(
-    me: SignedIn, mentors: Mentors, career: Annotated[str | None, Query(max_length=64)] = None
-) -> list[OpeningOut]:
+    me: SignedIn,
+    mentors: Mentors,
+    texts: Texts,
+    career: Annotated[str | None, Query(max_length=64)] = None,
+    lang: ReaderLang = None,
+) -> JSONResponse:
     """Jobs, internships and tasks from organisations; for a student, those on their plan's paths first."""
-    return await mentors.openings(me, career)
+    return await in_reader_lang(texts, await mentors.openings(me, career), me.id, lang)
 
 
 @router.post("/endorsements", response_model=EndorsementOut, openapi_extra=MENTOR)
@@ -244,19 +259,21 @@ async def endorse(body: EndorsementIn, me: MentorRole, mentors: Mentors) -> Endo
 
 
 @router.get("/mentor/jobs", response_model=list[JobOut], openapi_extra=MENTOR)
-async def mentor_jobs(me: MentorRole, mentors: Mentors) -> list[JobOut]:
+async def mentor_jobs(
+    me: MentorRole, mentors: Mentors, texts: Texts, lang: ReaderLang = None
+) -> JSONResponse:
     """Every job the mentor can refer mentees to, in one list: organisations' openings and employers'
     vacancies published from WhatsApp. Those on the mentor's paths and in their district first; each
     lists the mentees already referred to it."""
-    return await mentors.jobs(me)
+    return await in_reader_lang(texts, await mentors.jobs(me), me.id, lang)
 
 
 @router.get("/mentor/mentees", response_model=list[MenteeOut], openapi_extra=MENTOR)
-async def mentees(me: MentorRole, mentors: Mentors, lang: TextLang = "en") -> list[MenteeOut]:
+async def mentees(me: MentorRole, mentors: Mentors, texts: Texts, lang: TextLang = "en") -> JSONResponse:
     """The students under the mentor: members of their groups (in the order they joined), then students in
     one-to-one chats, each with their groups, whether the card is made, approved missions, photos waiting
     for this mentor, referrals and vouched skills. Demo build: phone numbers included."""
-    return await mentors.mentees(me, lang)
+    return await in_reader_lang(texts, await mentors.mentees(me, lang), me.id, lang)
 
 
 @router.post("/referrals", response_model=ReferralOut, openapi_extra=MENTOR)
@@ -268,9 +285,9 @@ async def refer(body: ReferralIn, me: MentorRole, mentors: Mentors, lang: TextLa
 
 
 @router.get("/referrals", response_model=list[ReferralOut], openapi_extra=roles("student", "mentor"))
-async def referrals(me: SignedIn, mentors: Mentors, lang: TextLang = "en") -> list[ReferralOut]:
+async def referrals(me: SignedIn, mentors: Mentors, texts: Texts, lang: TextLang = "en") -> JSONResponse:
     """A mentor's referrals, or the referrals a student got."""
-    return await mentors.referrals(me, lang)
+    return await in_reader_lang(texts, await mentors.referrals(me, lang), me.id, lang)
 
 
 @router.patch(

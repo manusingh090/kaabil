@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from kaabil.core.http import ApiError, Bearer
 from kaabil.services.auth_service import AuthService, Principal, make_auth_service, unauthorized
@@ -24,9 +26,10 @@ from kaabil.services.module_service import ModuleService, make_module_service
 from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.profile_service import ProfileService, make_profile_service
 from kaabil.services.teacher_service import TeacherService, make_teacher_service
+from kaabil.services.text_translator import TextTranslator, make_text_translator
 from kaabil.services.user_service import UserService, make_user_service
 from kaabil.services.whatsapp_service import WhatsAppService
-from kaabil.shared.common import Role
+from kaabil.shared.common import Lang, Role
 
 
 def get_auth_service(request: Request) -> AuthService:
@@ -58,6 +61,11 @@ def get_eligibility_service(request: Request) -> EligibilityService:
 
 def get_teacher_service(request: Request) -> TeacherService:
     return make_teacher_service(request.app.state.db)
+
+
+def get_text_translator(request: Request) -> TextTranslator:
+    state = request.app.state
+    return make_text_translator(state.db, getattr(state, "voice", None))
 
 
 def get_mission_service(request: Request) -> MissionService:
@@ -154,3 +162,16 @@ MentorRole = Annotated[Principal, Depends(require("mentor"))]
 Mentors = Annotated[MentorService, Depends(get_mentor_service)]
 Modules = Annotated[ModuleService, Depends(get_module_service)]
 Maps = Annotated[MapService, Depends(get_map_service)]
+Texts = Annotated[TextTranslator, Depends(get_text_translator)]
+ReaderLang = Annotated[
+    Lang | None, Query(description="Language to show the text in; the account's if left out")
+]
+
+
+async def in_reader_lang(
+    texts: TextTranslator, out: object, user_id: str | None, lang: Lang | None
+) -> JSONResponse:
+    """The response with its English words in the reader's language (catalogue, agent and Proof Checker
+    text; ids, links, quotes and scheme names stay as they are)."""
+    data = jsonable_encoder(out)
+    return JSONResponse(await texts.tree(data, await texts.reader_lang(user_id, lang)))

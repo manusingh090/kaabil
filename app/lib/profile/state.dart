@@ -111,14 +111,15 @@ class ProfileState extends ChangeNotifier {
     lang = value;
     await _prefs.setString(_kLang, value);
     notifyListeners();
-    // The Kaabil Card's words come in the chosen language.
-    if (signedIn && profile != null) {
-      try {
-        await refreshProfile();
-      } on ApiException {
-        // Keep the card in its current language; it is fetched again next time.
-      }
+    if (!signedIn) return;
+    // The server shows catalogue, plan and scholarship words in the account's language, so keep it in
+    // step, then fetch what the student sees again in the chosen language.
+    try {
+      await _loadForRole();
+    } on ApiException {
+      // Keep what is on screen; it is fetched again next time.
     }
+    notifyListeners();
   }
 
   /// Check a token saved from an earlier session; forget it if the server no longer accepts it.
@@ -157,11 +158,16 @@ class ProfileState extends ChangeNotifier {
   }
 
   Future<void> _loadForRole() async {
-    if (me?.isEmployer == true) {
-      // WhatsApp transcription uses the account language chosen by the shopkeeper at login.
-      if (me!.lang != lang) me = await api.updateAccount(lang: lang);
-      return;
+    // Everyone's account follows the language chosen on this phone: WhatsApp transcription for
+    // employers, and the words the server translates for students and mentors.
+    if (me != null && me!.lang != lang) {
+      try {
+        me = await api.updateAccount(lang: lang);
+      } on ApiException {
+        // The screens still ask in the chosen language where they can; tried again next time.
+      }
     }
+    if (me?.isEmployer == true) return;
     if (isMentor) {
       await refreshMentor(); // the mentor screens load their own cohorts, chats, jobs and modules
       return;
