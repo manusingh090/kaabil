@@ -248,6 +248,9 @@ class _FakeLocator implements Locator {
     calls++;
     return spot;
   }
+
+  @override
+  Future<Fix?> fix() async => null;
 }
 
 Future<ProfileState> _state(_FakeServer server) async {

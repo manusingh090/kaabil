@@ -145,6 +145,16 @@ class ProofCheckData {
     this.looksAiMade = 'not_sure',
     this.aiClues = '',
     this.aiGenerated = 'no_signs',
+    this.reusedFrom,
+    this.place = 'not_sure',
+    this.placeFrom,
+    this.siteVillage,
+    this.siteDistanceM,
+    this.siteRadiusM,
+    this.siteApproximate = false,
+    this.phoneGapM,
+    this.look = 'fine',
+    this.summary = '',
   });
 
   factory ProofCheckData.fromJson(Json j) => ProofCheckData(
@@ -166,6 +176,16 @@ class ProofCheckData {
         looksAiMade: (j['looks_ai_made'] as String?) ?? 'not_sure',
         aiClues: (j['ai_clues'] as String?) ?? '',
         aiGenerated: (j['ai_generated'] as String?) ?? 'no_signs',
+        reusedFrom: j['reused_from'] as String?,
+        place: (j['place'] as String?) ?? 'not_sure',
+        placeFrom: j['place_from'] as String?,
+        siteVillage: j['site_village'] as String?,
+        siteDistanceM: (j['site_distance_m'] as num?)?.toInt(),
+        siteRadiusM: (j['site_radius_m'] as num?)?.toInt(),
+        siteApproximate: (j['site_approximate'] as bool?) ?? false,
+        phoneGapM: (j['phone_gap_m'] as num?)?.toInt(),
+        look: (j['look'] as String?) ?? 'fine',
+        summary: (j['summary'] as String?) ?? '',
       );
 
   /// met, not_met or not_sure.
@@ -204,6 +224,30 @@ class ProofCheckData {
   /// likely (the file names an AI tool), possible (AI signs or an AI-tool size without camera details)
   /// or no_signs (which does not prove a real photo).
   final String aiGenerated;
+
+  /// Whose earlier photo it matches: other_student, own_other_mission or own_redo; null when new.
+  final String? reusedFrom;
+
+  /// Taken at the mission's place? met, not_met or not_sure (no location, or no place set for it).
+  final String place;
+
+  /// Where the location came from: photo (its own GPS) or phone (when the proof was sent).
+  final String? placeFrom;
+  final String? siteVillage;
+  final int? siteDistanceM;
+  final int? siteRadiusM;
+
+  /// The place is only the village centre, so anywhere in the village counts.
+  final bool siteApproximate;
+
+  /// Distance between the photo's and the phone's location, when both are known.
+  final int? phoneGapM;
+
+  /// fine or closely, worked out on the server from the serious findings.
+  final String look;
+
+  /// "Looks fine" or "Look closely: N things to check".
+  final String summary;
 }
 
 /// A photo the teacher has to sign.

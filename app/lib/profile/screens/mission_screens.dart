@@ -9,6 +9,8 @@ import 'package:kaabil_core/kaabil_core.dart';
 
 import '../../app/theme.dart';
 import '../app.dart';
+import '../location.dart';
+import '../state.dart';
 import '../ui.dart';
 import 'jobs_screen.dart';
 
@@ -324,9 +326,12 @@ class _MissionTile extends StatelessWidget {
 
 /// One mission: why it matters, the steps, where the money goes, and the next action.
 class MissionScreen extends StatefulWidget {
-  const MissionScreen({super.key, required this.mission});
+  const MissionScreen({super.key, required this.mission, this.locator});
 
   final VillageMission mission;
+
+  /// Where the phone is when the proof is sent; tests pass a fake.
+  final Locator? locator;
 
   @override
   State<MissionScreen> createState() => _MissionScreenState();
@@ -373,8 +378,19 @@ class _MissionScreenState extends State<MissionScreen> {
     if (file == null) return;
     setState(() => _busy = true);
     try {
+      // Where the phone is now: the Proof Checker uses it when the photo carries no location of its own
+      // (browsers and chat apps often strip it). The student can say no; the photo still goes.
+      final where = (widget.locator ?? Locator()).fix();
       final bytes = await file.readAsBytes();
-      await app.api.sendMissionProof(_m.id, bytes, filename: file.name.isEmpty ? 'proof.jpg' : file.name);
+      final here = await where;
+      await app.api.sendMissionProof(
+        _m.id,
+        bytes,
+        filename: file.name.isEmpty ? 'proof.jpg' : file.name,
+        lat: here?.lat,
+        lng: here?.lon,
+        accuracyM: here?.accuracyM,
+      );
       final fresh = await app.api.villageMissions(lang: app.lang);
       final mine = fresh.missions.where((m) => m.id == _m.id);
       if (mounted) {
@@ -692,6 +708,8 @@ class _MissionSignScreenState extends State<MissionSignScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      _Summary(check: c),
+                      const SizedBox(height: 6),
                       if (item.flags.isEmpty)
                         _Line(
                           Icons.check_circle_outline,
@@ -729,10 +747,12 @@ class _MissionSignScreenState extends State<MissionSignScreen> {
                             Text(
                               '${app.l('Taken after the mission started?', 'काम शुरू होने के बाद ली गई?', 'काम सुरू झाल्यानंतर काढला?')} ${verdict(c.time)}',
                             ),
+                            Text(_placeLine(app, c), key: const Key('proof-place')),
                             Text(
                               c.gps == 'present' && c.lat != null
                                   ? '${app.l('Location', 'जगह', 'ठिकाण')}: ${c.lat!.toStringAsFixed(4)}, ${c.lng!.toStringAsFixed(4)}'
                                   : app.l('No location in the photo', 'फ़ोटो में जगह नहीं', 'फोटोमध्ये ठिकाण नाही'),
+                              style: K.small,
                             ),
                             if (item.attempts > 1)
                               Text(
@@ -859,6 +879,67 @@ class _AiPanel extends StatelessWidget {
               'हा फक्त संकेत आहे, पुरावा नाही: फॉरवर्ड केलेल्या फोटोमध्ये ही माहिती राहत नाही, आणि कोणतीही AI तपासणी नेहमी बरोबर नसते.',
             ),
             style: K.small,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Metres as "12 m" or "2.3 km".
+String _distance(int metres) => metres < 1000 ? '$metres m' : '${(metres / 1000).toStringAsFixed(1)} km';
+
+/// Was it taken at the mission's place? From the photo's own GPS, or the phone's when sending.
+String _placeLine(ProfileState app, ProofCheckData c) {
+  final village = c.siteVillage;
+  final distance = c.siteDistanceM;
+  final byPhone = c.placeFrom == 'phone' ? app.l(' (phone location)', ' (फ़ोन की जगह)', ' (फोनचे ठिकाण)') : '';
+  if (village == null || distance == null) {
+    return c.placeFrom == null
+        ? app.l('Place: no location to check', 'जगह: जाँचने को कोई जगह नहीं', 'ठिकाण: तपासायला ठिकाण नाही')
+        : app.l('Place: not set for this mission yet', 'जगह: इस काम के लिए अभी तय नहीं',
+            'ठिकाण: या कामासाठी अजून ठरलेले नाही');
+  }
+  final far = _distance(distance);
+  final within = _distance(c.siteRadiusM ?? 0);
+  if (c.place == 'met') {
+    return c.siteApproximate
+        ? app.l('Place: in $village$byPhone', 'जगह: $village में$byPhone', 'ठिकाण: $village मध्ये$byPhone')
+        : app.l('Place: at $village, $far away (within $within)$byPhone',
+            'जगह: $village पर, $far दूर ($within के अंदर)$byPhone',
+            'ठिकाण: $village येथे, $far दूर ($within च्या आत)$byPhone');
+  }
+  return app.l('Place: $far from $village (should be within $within)$byPhone',
+      'जगह: $village से $far दूर ($within के अंदर होनी चाहिए)$byPhone',
+      'ठिकाण: $village पासून $far दूर ($within च्या आत हवे)$byPhone');
+}
+
+/// The Proof Checker's one line: "Looks fine" or "Look closely: N things to check". Advice only.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.check});
+
+  final ProofCheckData check;
+
+  @override
+  Widget build(BuildContext context) {
+    final fine = check.look == 'fine';
+    final color = fine ? K.green : K.amber;
+    return Container(
+      key: const Key('proof-summary'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(fine ? Icons.check_circle : Icons.error_outline, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              check.summary.isEmpty ? (fine ? 'Looks fine' : 'Look closely') : check.summary,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

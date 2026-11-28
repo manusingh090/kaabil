@@ -16,7 +16,7 @@ A proposed design for the next features (fill any form, local jobs on WhatsApp, 
 | Voice (Sarvam) and LangSmith tracing | Built | Speech, translation with locked scheme names, text to speech |
 | Offline queue | Partly | Server ignores replayed message ids; the new app has no outbox yet |
 | Safety guardrails | Partly | Each agent has its own guardrails, and distress alerts the teacher; general Presidio and Granite Guardian checks are not wired in |
-| **Village Missions + Proof Checker** | **Built** (2026-11-25) | 8 missions; photo checks; teacher signs; ledger; Proof of Skill on the card. Payouts simulated, face blurring still to do |
+| **Village Missions + Proof Checker** | **Built** (2026-11-25) | 8 missions; photo checks; teacher signs; ledger; Proof of Skill on the card. Payouts simulated; place check against mission sites (2026-11-28); face blurring paused for the demo |
 | In-app alerts | Built (2026-11-28) | Deadlines at 7, 3, 1, 0 days; new missions nearby; mentor messages; bell on Home; no push |
 | Door Openers (Connector) | Partly built | WhatsApp employer vacancies, owner confirmation, student feed and interest in Village Missions. Mentor and apprenticeship matching are pending. |
 | Partner / CSR view | Not built | Old portal in `partner_web/` follows the earlier plan |
@@ -30,7 +30,7 @@ A proposed design for the next features (fill any form, local jobs on WhatsApp, 
 | Voice first, in the student's language | Know me by voice in 3 languages | More languages are a config change (see P2) |
 | Eligibility the student can trust | Clause quotes plus a rules veto (the Rahul case) | More schemes; the Data Updater keeping rules current |
 | Teacher in the loop | Verify profiles, alerts | Teacher signs missions; paid per mission |
-| **Proof of skill, paid** | Village Missions: teacher-signed Proof of Skill on the card, ₹70 recorded | Real payout rail; face blurring |
+| **Proof of skill, paid** | Village Missions: teacher-signed Proof of Skill on the card, ₹70 recorded | Real payout rail; face blurring (paused for the demo) |
 | Every rupee traced for CSR funders | Ledger: one entry per share of every approved mission | **Impact view** to show it (P0) |
 | Works on patchy internet | Server side only | **App outbox** (P0) |
 
@@ -42,7 +42,7 @@ Sizes: S is about a day, M a few days, L about a week, for one person.
 
 These turn the pitch into something on screen. Without Village Missions, our main USP is only a slide.
 
-1. **Village Missions + Proof Checker (L). Done 2026-11-25**, except face blurring and real payouts. The Proof Checker also reads the photo's metadata and flags signs of AI-made photos (advice for the teacher). Next step there: a dedicated AI-image detector model or service, and checking C2PA Content Credentials with the official verifier.
+1. **Village Missions + Proof Checker (L). Done 2026-11-25**, except face blurring (paused for the demo) and real payouts. Place check, indexed reuse with whose photo it was, and a one-line summary added 2026-11-28. The Proof Checker also reads the photo's metadata and flags signs of AI-made photos (advice for the teacher). Next step there: a dedicated AI-image detector model or service, and checking C2PA Content Credentials with the official verifier.
    - A mission catalogue (seed about 8 real village tasks, for example a soil test log, a ration-card help desk or a crop price survey).
    - The student picks a mission and sends a photo with GPS and time.
    - The Proof Checker checks the photo with Qwen2.5-VL against the task, flags reused photos by perceptual hash (`imagehash`) and blurs faces.

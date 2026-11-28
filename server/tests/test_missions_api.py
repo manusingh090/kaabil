@@ -64,6 +64,9 @@ def photo(
     fmt: str = "JPEG",
     xmp: bytes | None = None,
     text: dict[str, str] | None = None,
+    at: tuple[float, float] | None = None,
+    gps_accuracy: float | None = None,
+    offset: str | None = None,
 ) -> bytes:
     """A noisy test photo (so each seed hashes differently), with camera, GPS and time in its record,
     like a phone's photo."""
@@ -76,9 +79,19 @@ def photo(
     if software:
         exif[305] = software
     if gps:
-        exif[0x8825] = {1: "N", 2: (18.0, 31.0, 12.0), 3: "E", 4: (73.0, 51.0, 30.0)}
-    stamp = (taken_at or datetime.now(IST)).astimezone(IST)
-    exif[0x8769] = {36867: stamp.strftime("%Y:%m:%d %H:%M:%S")}
+        lat, lng = at or (18.52, 73.858333)
+        exif[0x8825] = {
+            1: "N" if lat >= 0 else "S",
+            2: (float(int(abs(lat))), float(int(abs(lat) * 60 % 60)), round(abs(lat) * 3600 % 60, 3)),
+            3: "E" if lng >= 0 else "W",
+            4: (float(int(abs(lng))), float(int(abs(lng) * 60 % 60)), round(abs(lng) * 3600 % 60, 3)),
+            **({31: gps_accuracy} if gps_accuracy is not None else {}),
+        }
+    stamp = taken_at or datetime.now(IST)
+    if offset is None:
+        exif[0x8769] = {36867: stamp.astimezone(IST).strftime("%Y:%m:%d %H:%M:%S")}
+    else:
+        exif[0x8769] = {36867: stamp.strftime("%Y:%m:%d %H:%M:%S"), 0x9011: offset}
     out = io.BytesIO()
     if fmt == "PNG":
         info = PngImagePlugin.PngInfo()
@@ -343,11 +356,14 @@ def test_ai_advice_and_reused_photo_are_flagged_for_the_teacher(
         "The AI thinks the photo does not show the task",
         "The photo looks older than the mission",
         "People's faces are visible; the photo is shown only to you and the student",
-        "No location in the photo",
+        "No location in the photo or from the phone",
     ]
+    assert first["check"]["look"] == "closely"
+    assert first["check"]["summary"] == "Look closely: 2 things to check"
     assert reviews["streetlight_audit"]["check"]["reused"] is True
-    assert reviews["streetlight_audit"]["flags"][0].startswith(
-        "This photo (or one very like it) was sent before"
+    assert reviews["streetlight_audit"]["check"]["reused_from"] == "other_student"
+    assert reviews["streetlight_audit"]["flags"][0] == (
+        "Another student sent this photo (or one very like it) before"
     )
 
 

@@ -41,6 +41,7 @@ class MissionTask(UserDoc):
         Index(
             name="photo_hash", keys=(("photo_hash", 1),), partial_filter={"photo_hash": {"$type": "string"}}
         ),
+        Index(name="photo_bands", keys=(("photo_hash_bands", 1),)),
     )
 
     student_id: ObjectIdStr
@@ -53,6 +54,9 @@ class MissionTask(UserDoc):
     submitted_at: datetime | None = None
     photo_jpeg: bytes | None = Field(None, description="Resized JPEG without its photo record")
     photo_hash: str | None = Field(None, pattern=r"^[0-9a-f]{16}$", description="Perceptual hash (dHash)")
+    photo_hash_bands: list[str] = Field(
+        default_factory=list, max_length=8, description="The hash's 8 bytes, to find near-identical photos"
+    )
     check: ProofCheck | None = None
     attempts: int = Field(0, ge=0)
     teacher_note: str | None = Field(None, max_length=300)

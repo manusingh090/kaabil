@@ -4,13 +4,15 @@ the teacher signs, and the CSR money is recorded in the ledger (â‚¹70 student, â
 Guardrails (docs/KAABIL.md, Proof Checker):
 - the teacher always decides; the AI and the code checks only advise
 - photos are shown only to the student and their teacher, and never sent to traces
-- a reused photo is flagged (perceptual hash)
+- a reused photo is flagged (perceptual hash), saying whose it was
+- the place is checked against the mission's sites (the photo's GPS, else the phone's location)
 - a student not known to be 18 or over has their share held for a guardian
 - amounts come from the catalogue in MongoDB, never from an LLM
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from kaabil.core.http import ApiError
@@ -25,27 +27,90 @@ from kaabil.dto.missions import (
     SkillProofOut,
 )
 from kaabil.integrations.agents.proof import (
-    REUSE_DISTANCE,
+    Photo,
     PhotoError,
     VisionApi,
     check_photo,
     hash_distance,
     read_photo,
 )
-from kaabil.models import Alert, LedgerEntry, Mission, MissionTask, Profile, SchoolClass, User
+from kaabil.models import Alert, LedgerEntry, Mission, MissionSite, MissionTask, Profile, SchoolClass, User
 from kaabil.repositories.alert_repository import AlertRepository
 from kaabil.repositories.class_repository import ClassRepository
-from kaabil.repositories.mission_repository import MissionRepository
+from kaabil.repositories.mission_repository import MissionRepository, SeenPhoto
 from kaabil.repositories.mongo import Db, new_id
+from kaabil.repositories.place_repository import PlaceRepository
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.teacher_service import student_name
 from kaabil.shared.common import Lang, Verdict, utcnow
-from kaabil.shared.missions import ProofCheck
+from kaabil.shared.geo import GeoPoint, km_between
+from kaabil.shared.missions import REUSE_DISTANCE, PlaceFrom, ProofCheck, ReusedFrom
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 TIME_GRACE = timedelta(hours=1)
 """A photo taken up to an hour before the student tapped "I'll do it" still counts."""
+VILLAGE_RADIUS_M = 1000
+"""A site whose point is only the village centre (approximate) counts a photo anywhere in the village."""
+MAX_PHOTO_ACCURACY_M = 100
+"""At most this much of the photo's own GPS accuracy is added to a site's radius."""
+MAX_PHONE_ACCURACY_M = 2000
+"""A phone location less sure than this is not used for the place."""
+
+
+@dataclass(frozen=True)
+class PhoneSpot:
+    """The phone's location when the proof was sent (the app asks; the student can say no)."""
+
+    lat: float
+    lng: float
+    accuracy_m: float | None = None
+
+
+@dataclass(frozen=True)
+class Place:
+    verdict: Verdict = "not_sure"
+    source: PlaceFrom | None = None
+    village: str | None = None
+    distance_m: int | None = None
+    radius_m: int | None = None
+    approximate: bool = False
+
+
+def site_radius(site: MissionSite) -> int:
+    """How far from the site's point still counts as there."""
+    return max(site.radius_m, VILLAGE_RADIUS_M) if site.approximate else site.radius_m
+
+
+def place_verdict(distance_m: float, radius_m: int, accuracy_m: float | None, source: PlaceFrom) -> Verdict:
+    """met within the radius, widened by the location's own accuracy (capped); not_met beyond it."""
+    cap = MAX_PHOTO_ACCURACY_M if source == "photo" else MAX_PHONE_ACCURACY_M
+    slack = min(accuracy_m or 0.0, cap)
+    return "met" if distance_m <= radius_m + slack else "not_met"
+
+
+def usable_phone(phone: PhoneSpot | None) -> PhoneSpot | None:
+    if phone is None or (phone.accuracy_m is not None and phone.accuracy_m > MAX_PHONE_ACCURACY_M):
+        return None
+    return phone
+
+
+def reused_from(
+    photo_hash: str, task: MissionTask, student_id: str, seen: list[SeenPhoto]
+) -> ReusedFrom | None:
+    """Whose earlier photo this one matches, most serious first; None when it is new."""
+    near = [p for p in seen if hash_distance(photo_hash, p.photo_hash) <= REUSE_DISTANCE]
+    if any(p.student_id != student_id for p in near):
+        return "other_student"
+    if (
+        task.status == "redo"
+        and task.photo_hash
+        and hash_distance(photo_hash, task.photo_hash) <= REUSE_DISTANCE
+    ):
+        return "own_redo"
+    if near:
+        return "own_other_mission"
+    return None
 
 
 def is_adult(user: User | None, profile: Profile | None, now: datetime) -> bool:
@@ -75,6 +140,7 @@ class MissionService:
         classes: ClassRepository,
         profiles: ProfileRepository,
         alerts: AlertRepository,
+        places: PlaceRepository,
         vision: VisionApi | None = None,
     ) -> None:
         self._missions = missions
@@ -82,6 +148,7 @@ class MissionService:
         self._classes = classes
         self._profiles = profiles
         self._alerts = alerts
+        self._places = places
         self._vision = vision
 
     @staticmethod
@@ -152,7 +219,32 @@ class MissionService:
         task = await self._missions.accept(student_id, mission.id, school_class.teacher_id)
         return self._out(mission, task, lang)
 
-    async def submit(self, student_id: str, mission_id: str, data: bytes) -> ProofSent:
+    async def _place(self, mission_id: str, photo: Photo, phone: PhoneSpot | None) -> Place:
+        """Where it was taken against this mission's nearest site: the photo's GPS, else the phone's."""
+        source: PlaceFrom
+        if photo.lat is not None and photo.lng is not None:
+            point, accuracy, source = GeoPoint.at(photo.lat, photo.lng), photo.gps_accuracy_m, "photo"
+        elif phone is not None:
+            point, accuracy, source = GeoPoint.at(phone.lat, phone.lng), phone.accuracy_m, "phone"
+        else:
+            return Place()
+        found = await self._places.nearest_mission_site(mission_id, point)
+        if found is None:  # no place is set for this mission yet
+            return Place(source=source)
+        site, metres = found
+        radius = site_radius(site)
+        return Place(
+            verdict=place_verdict(metres, radius, accuracy, source),
+            source=source,
+            village=site.village,
+            distance_m=round(metres),
+            radius_m=radius,
+            approximate=site.approximate,
+        )
+
+    async def submit(
+        self, student_id: str, mission_id: str, data: bytes, phone: PhoneSpot | None = None
+    ) -> ProofSent:
         """The photo proof. Checked, then sent to the teacher, who approves or asks for a new one."""
         if len(data) > MAX_PHOTO_BYTES:
             raise ApiError(413, "photo_too_large", "Photos must be at most 8 MB")
@@ -175,17 +267,37 @@ class MissionService:
             raise ApiError(409, "mission_done", "This mission is already done and signed")
 
         now = utcnow()
-        others = await self._missions.photo_hashes(except_task=task.id)
+        seen = await self._missions.similar_photos(photo.dhash, except_task=task.id)
+        reuse = reused_from(photo.dhash, task, student_id, seen)
+        phone = usable_phone(phone)
+        place = await self._place(mission.id, photo, phone)
+        gap = None
+        if phone is not None and photo.lat is not None and photo.lng is not None:
+            gap = round(
+                km_between(GeoPoint.at(photo.lat, photo.lng), GeoPoint.at(phone.lat, phone.lng)) * 1000
+            )
         ai = await check_photo(self._vision, mission.entry.title.en, mission.entry.photo_shows, photo.jpeg)
         check = ProofCheck(
             shows_task=ai.shows_task if ai else "not_sure",
             what_it_shows=ai.what_it_shows if ai else "",
             faces_present=ai.faces_present if ai else False,
             ai_checked=ai is not None,
-            reused=any(hash_distance(photo.dhash, h) <= REUSE_DISTANCE for h in others),
+            reused=reuse is not None,
+            reused_from=reuse,
             gps="present" if photo.lat is not None else "missing",
             lat=photo.lat,
             lng=photo.lng,
+            gps_accuracy_m=photo.gps_accuracy_m,
+            phone_lat=phone.lat if phone else None,
+            phone_lng=phone.lng if phone else None,
+            phone_accuracy_m=phone.accuracy_m if phone else None,
+            phone_gap_m=gap,
+            place=place.verdict,
+            place_from=place.source,
+            site_village=place.village,
+            site_distance_m=place.distance_m,
+            site_radius_m=place.radius_m,
+            site_approximate=place.approximate,
             taken_at=photo.taken_at,
             time=time_verdict(photo.taken_at, task.accepted_at, now),
             camera=photo.meta.camera,
@@ -342,5 +454,11 @@ def make_mission_service(db: Db, vision: VisionApi | None = None) -> MissionServ
         ClassRepository(db),
         ProfileRepository(db),
         AlertRepository(db),
+        PlaceRepository(db),
         vision,
     )
+
+
+async def backfill_photo_bands(db: Db) -> int:
+    """Photos stored before the reuse band index get their bands (run at startup; does nothing after)."""
+    return await MissionRepository(db).backfill_hash_bands()

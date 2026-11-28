@@ -23,7 +23,7 @@ plan adds to them and does not replace them.
 | 2 | Local jobs on WhatsApp | Villagers post paid work to a WhatsApp bot; students take it; they deal directly. Alongside the built CSR missions |
 | 3 | Map | Institutes that fit, missions and local jobs, mentors, job counts near the student |
 | 4 | Mentors (CSR side) | Organisations give mentors; students chat with them in the app; mentors endorse and refer |
-| 5 | Proof Checker, what is left | Face blurring; reuse it for local jobs, where the employer confirms instead of the teacher |
+| 5 | Proof Checker, what is left | Place check done; face blurring paused for the demo; reuse it for local jobs, where the employer confirms instead of the teacher |
 | 6 | In-app alerts | Deadlines at 7, 3, 1, 0 days; missions, mentor replies, check-ins; shown when the student opens the app (no push) |
 | 7 | Parent WhatsApp | Parents opt in, get updates and a menu, in their language, as text or voice |
 | 8 | Cost, payback, salary | Net cost after scholarships and stipend, salary range, payback month, with charts |
@@ -217,11 +217,21 @@ Groundwork (2026-11-28): `mission_sites` gives each mission a village, a GPS poi
 
 - **Built (PR #33):** EXIF GPS and time, reused photo by perceptual hash (dHash), a vision model on the task, faces
   visible, signs of AI-made photos; advice only, the teacher decides.
-- **Left:**
-  1. Face blurring in stored copies (ROADMAP lists it as still to do; needs a face detector, e.g.
-     `opencv-python-headless`).
-  2. Local jobs (4.2): the same checks, then the employer confirms on WhatsApp instead of the teacher.
-- **Done when:** faces are blurred in stored copies; a local job's Proof of Skill needs the employer's yes.
+- **Built (2026-11-28):**
+  - Place: the photo's EXIF GPS (with its own accuracy, at most 100 m added), else the phone's location sent with
+    the proof (optional `lat`, `lng`, `accuracy_m`), against the mission's nearest active site (`$geoNear`); its
+    `radius_m`, or 1 km while the site is only the village centre (`approximate`). A phone-only location far from
+    the site is a note, not a red flag: the student may have sent it later from home.
+  - Reuse through an index: the 64-bit dHash is stored as 8 one-byte bands (`photo_hash_bands`); photos within 6
+    bits always share a band, so only those are compared. It says whose photo it was (another student's, the
+    student's own for another mission, or the one sent back for a redo). Older photos get bands at startup.
+  - Time in the zone the photo records (`OffsetTimeOriginal`), India time when there is none.
+  - `look` (fine or closely) and `summary` ("Looks fine" or "Look closely: N things to check") worked out in code
+    from the serious findings.
+- **Paused for the demo:** face blurring (photos stay private to the student and the person who confirms).
+- **Left:** local jobs (4.2): the same checks, then the employer confirms on WhatsApp instead of the teacher, with
+  the summary in the message.
+- **Done when:** a local job's Proof of Skill needs the employer's yes.
 
 ### 4.6 In-app alerts
 **Built (2026-11-28, Jagdeep Singh):** daily deadline alerts (7, 3, 1, 0 days) from each student's latest
@@ -282,7 +292,7 @@ and an alerts screen where a tap opens the right screen. Not yet: local jobs, "f
 | 1 | Shared pieces: notification service and worker; WhatsApp integration and webhook; file storage; embeddings and indexes | 3: (notifications + worker), (WhatsApp), (storage + embeddings + indexes) |
 | 2 | 4.0 vector search; 4.8 cost, payback, charts | 2 |
 | 3 | 4.6 in-app alerts; 4.7 parent WhatsApp | 2 |
-| 4 | 4.1 fill any form; 4.2 local jobs bot; 4.5 face blurring | 3 (4.5's employer step after 4.2) |
+| 4 | 4.1 fill any form; 4.2 local jobs bot; 4.5 Proof Checker | 3 (4.5's employer step after 4.2) |
 | 5 | 4.4 mentors; 4.3 map; 4.9 job counts | 3 |
 
 Each piece: its own branch and PR, tests, docs and the CLAUDE.md change log in the same PR, OpenAPI regenerated.
@@ -297,7 +307,7 @@ the browser.
 | `flutter_map` (+ OpenStreetMap tiles) | 4.3 | Follow the tile usage policy; a tile provider for heavy use |
 | `fl_chart` | 4.8 | |
 | PDF library (server), e.g. `pypdf` | 4.1 | Read and fill form fields; Devanagari rendering to test |
-| `opencv-python-headless` | 4.5 | Face blur (Pillow is already in; the reused-photo hash is built) |
+| `opencv-python-headless` | 4.5 | Face blur, paused for the demo (Pillow is already in; the reused-photo hash is built) |
 | BGE-M3 embeddings (hosted API through `httpx`) | 4.0 | Check OpenRouter's embeddings first (we have a key) |
 | `mongodb/mongodb-atlas-local` image (~1 GB) | 4.0, 4.3 | Local and CI; Atlas for the hosted demo |
 | A file bucket when hosted | 4.1, 4.5 | GridFS locally |
@@ -309,7 +319,7 @@ the browser.
 | Shared pieces (phase 1) | |
 | 4.0 vector search (touches the Career Agent) | Jagdeep Singh (built) |
 | 4.1 fill any form | |
-| 4.2 local jobs bot, 4.5 face blurring | Manjeet to review (built missions) |
+| 4.2 local jobs bot, 4.5 Proof Checker | Manjeet to review (built missions) |
 | 4.3 map, 4.9 job counts | Nikunj |
 | 4.4 mentors | Nikunj |
 | 4.6 in-app alerts, 4.7 parent WhatsApp | |

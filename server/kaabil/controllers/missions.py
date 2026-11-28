@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, File, Path, Query, Response, UploadFile
+from fastapi import APIRouter, File, Form, Path, Query, Response, UploadFile
 
 from kaabil.controllers.deps import Missions, Student, StudentOrTeacher, Teacher
 from kaabil.core.http import ERRORS, ApiError, roles
@@ -12,7 +12,7 @@ from kaabil.dto.missions import (
     MissionsOut,
     ProofSent,
 )
-from kaabil.services.mission_service import MAX_PHOTO_BYTES
+from kaabil.services.mission_service import MAX_PHOTO_BYTES, PhoneSpot
 from kaabil.shared.common import Lang
 
 router = APIRouter(tags=["village missions"], responses=ERRORS)
@@ -43,14 +43,24 @@ async def send_proof(
     me: Student,
     missions: Missions,
     photo: Annotated[UploadFile, File(description="The proof photo (JPEG or PNG, at most 8 MB)")],
+    lat: Annotated[float | None, Form(ge=-90, le=90, description="The phone's latitude when sending")] = None,
+    lng: Annotated[float | None, Form(ge=-180, le=180, description="The phone's longitude")] = None,
+    accuracy_m: Annotated[
+        float | None, Form(ge=0, le=100_000, description="How sure the phone is of it, in metres")
+    ] = None,
 ) -> ProofSent:
-    """Send the photo. The Proof Checker reads its location and time, flags a reused photo, and the AI
-    says whether it shows the task; then the teacher approves or asks for a new photo. Sending the same
-    photo again while it waits is a safe retry."""
+    """Send the photo, with the phone's location if the student allows it. The Proof Checker reads the
+    photo's location and time, checks the place against the mission's sites (the photo's GPS, else the
+    phone's), flags a reused photo and says whose it was, and the AI says whether it shows the task;
+    then the teacher approves or asks for a new photo. Sending the same photo again while it waits is a
+    safe retry."""
+    if (lat is None) != (lng is None):
+        raise ApiError(422, "location_incomplete", "Send both lat and lng, or neither")
     data = await photo.read(MAX_PHOTO_BYTES + 1)
     if len(data) > MAX_PHOTO_BYTES:
         raise ApiError(413, "photo_too_large", "Photos must be at most 8 MB")
-    return await missions.submit(me.id, mission_id, data)
+    phone = PhoneSpot(lat, lng, accuracy_m) if lat is not None and lng is not None else None
+    return await missions.submit(me.id, mission_id, data, phone)
 
 
 @router.get(

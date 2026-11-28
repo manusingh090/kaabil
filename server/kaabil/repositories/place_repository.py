@@ -64,6 +64,26 @@ class PlaceRepository:
             out.append((MissionSite.model_validate(raw), km))
         return out
 
+    async def nearest_mission_site(
+        self, mission_id: str, point: GeoPoint
+    ) -> tuple[MissionSite, float] | None:
+        """This mission's active site nearest to the point, with the distance in metres."""
+        pipeline: list[dict[str, Any]] = [
+            {
+                "$geoNear": {
+                    "near": point.model_dump(),
+                    "distanceField": "_m",
+                    "query": {"mission_id": mission_id, "active": True},
+                    "spherical": True,
+                }
+            },
+            {"$limit": 1},
+        ]
+        async for raw in await self._sites.aggregate(pipeline):
+            metres = float(raw.pop("_m"))
+            return MissionSite.model_validate(raw), metres
+        return None
+
     async def mission_districts(self, mission_ids: list[str]) -> dict[str, set[str]]:
         """The districts (case-folded) each mission has an active site in; missions with none are left out."""
         out: dict[str, set[str]] = {}

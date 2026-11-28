@@ -26,6 +26,7 @@ Map<String, dynamic> _mission({String? status, String? note}) => {
 void main() {
   test('student: list, accept and send a photo', () async {
     final seen = <String>[];
+    final proofBodies = <String>[];
     final api = KaabilApi(
       baseUrl: 'http://srv',
       client: MockClient((req) async {
@@ -42,6 +43,7 @@ void main() {
           case '/missions/water_tank_check/proof':
             expect(req.headers['content-type'], startsWith('multipart/form-data'));
             expect(utf8.decode(req.bodyBytes, allowMalformed: true), contains('name="photo"'));
+            proofBodies.add(utf8.decode(req.bodyBytes, allowMalformed: true));
             return _json({'task_id': '665f1c2ab3e4d5f6a7b8c9d1', 'status': 'submitted', 'note': 'Sent'});
         }
         return _json({}, 404);
@@ -60,9 +62,13 @@ void main() {
     expect(accepted.status, 'accepted');
     final sent = await api.sendMissionProof('water_tank_check', [0xff, 0xd8, 0xff]);
     expect(sent.status, 'submitted');
+    await api.sendMissionProof('water_tank_check', [0xff, 0xd8, 0xff], lat: 18.52, lng: 73.86, accuracyM: 12.0);
+    expect(proofBodies.first, isNot(contains('name="lat"')));
+    expect(proofBodies.last, allOf(contains('name="lat"'), contains('18.52'), contains('name="accuracy_m"')));
     expect(seen, [
       'GET /missions?lang=hi',
       'POST /missions/water_tank_check/accept?lang=hi',
+      'POST /missions/water_tank_check/proof',
       'POST /missions/water_tank_check/proof',
     ]);
   });
@@ -117,6 +123,15 @@ void main() {
                   'looks_ai_made': 'no',
                   'ai_clues': '',
                   'ai_generated': 'no_signs',
+                  'place': 'met',
+                  'place_from': 'photo',
+                  'site_village': 'Limb',
+                  'site_distance_m': 12,
+                  'site_radius_m': 25,
+                  'site_approximate': false,
+                  'reused_from': null,
+                  'look': 'fine',
+                  'summary': 'Looks fine',
                 },
                 'flags': <String>[],
               }
@@ -136,6 +151,9 @@ void main() {
     expect(review.check.lat, 18.52);
     expect(review.check.camera, 'samsung SM-A155F');
     expect(review.check.aiGenerated, 'no_signs');
+    expect((review.check.place, review.check.placeFrom, review.check.siteVillage), ('met', 'photo', 'Limb'));
+    expect((review.check.siteDistanceM, review.check.siteRadiusM), (12, 25));
+    expect((review.check.look, review.check.summary), ('fine', 'Looks fine'));
     expect(review.flags, isEmpty);
     expect(await api.missionPhoto('t1'), [0xff, 0xd8]);
     final decided = await api.decideMission('t1', approve: true);

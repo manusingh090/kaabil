@@ -3616,7 +3616,7 @@
           "village missions"
         ],
         "summary": "Send Proof",
-        "description": "Send the photo. The Proof Checker reads its location and time, flags a reused photo, and the AI\nsays whether it shows the task; then the teacher approves or asks for a new photo. Sending the same\nphoto again while it waits is a safe retry.",
+        "description": "Send the photo, with the phone's location if the student allows it. The Proof Checker reads the\nphoto's location and time, checks the place against the mission's sites (the photo's GPS, else the\nphone's), flags a reused photo and says whose it was, and the AI says whether it shows the task;\nthen the teacher approves or asks for a new photo. Sending the same photo again while it waits is a\nsafe retry.",
         "operationId": "send_proof_missions__mission_id__proof_post",
         "security": [
           {
@@ -10837,6 +10837,48 @@
             "contentMediaType": "application/octet-stream",
             "title": "Photo",
             "description": "The proof photo (JPEG or PNG, at most 8 MB)"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat",
+            "description": "The phone's latitude when sending"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng",
+            "description": "The phone's longitude"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M",
+            "description": "How sure the phone is of it, in metres"
           }
         },
         "type": "object",
@@ -16286,6 +16328,23 @@
             "description": "The same or a near-identical photo was sent before",
             "default": false
           },
+          "reused_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "other_student",
+                  "own_other_mission",
+                  "own_redo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reused From",
+            "description": "Whose earlier photo it matches"
+          },
           "gps": {
             "type": "string",
             "enum": [
@@ -16293,6 +16352,7 @@
               "missing"
             ],
             "title": "Gps",
+            "description": "Location in the photo's own record",
             "default": "missing"
           },
           "lat": {
@@ -16320,6 +16380,142 @@
               }
             ],
             "title": "Lng"
+          },
+          "gps_accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gps Accuracy M",
+            "description": "The photo's own location accuracy"
+          },
+          "phone_lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Lat",
+            "description": "The phone's location when sending"
+          },
+          "phone_lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Lng"
+          },
+          "phone_accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Accuracy M"
+          },
+          "phone_gap_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Gap M",
+            "description": "Distance between the photo's and the phone's location, when both are known"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not_met",
+              "not_sure"
+            ],
+            "title": "Place",
+            "description": "Taken at the mission's place?",
+            "default": "not_sure"
+          },
+          "place_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "photo",
+                  "phone"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place From"
+          },
+          "site_village": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Village",
+            "description": "The nearest place for this mission"
+          },
+          "site_distance_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Distance M",
+            "description": "How far from that place it was taken"
+          },
+          "site_radius_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Radius M",
+            "description": "The distance that still counts as there"
+          },
+          "site_approximate": {
+            "type": "boolean",
+            "title": "Site Approximate",
+            "description": "The place is a village centre, not the exact spot",
+            "default": false
           },
           "taken_at": {
             "anyOf": [
@@ -16436,16 +16632,34 @@
             "title": "Ai Generated",
             "description": "Made by AI? Strong only when the file itself says so; everything else is a hint.",
             "readOnly": true
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "fine",
+              "closely"
+            ],
+            "title": "Look",
+            "description": "fine when nothing serious was found; closely otherwise. Advice only: a person decides.",
+            "readOnly": true
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "One line for the person who confirms the work, worked out in code from the findings.",
+            "readOnly": true
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "shows_task",
-          "ai_generated"
+          "ai_generated",
+          "look",
+          "summary"
         ],
         "title": "ProofCheck",
-        "description": "What the Proof Checker found. GPS, time, reuse and metadata are checked in code; the picture by\nthe AI. Advice for the teacher only: it never approves or rejects on its own."
+        "description": "What the Proof Checker found. GPS, place, time, reuse and metadata are checked in code; the picture\nby the AI. Advice for whoever confirms the work: it never approves or rejects on its own."
       },
       "ProofSent": {
         "properties": {
