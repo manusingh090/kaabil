@@ -98,3 +98,22 @@ def test_english_when_translation_fails_and_nothing_is_kept() -> None:
     data = {"summary": "Looks fine"}
     assert asyncio.run(translator(voice, rows).tree(data, "mr")) == data
     assert rows.saved == {}
+
+
+def test_no_credits_pauses_sarvam_so_screens_stay_fast(monkeypatch: Any) -> None:
+    from kaabil.services import text_translator
+
+    monkeypatch.setattr(text_translator, "_paused_until", 0.0)
+
+    class NoCredits(FakeVoice):
+        async def translate_text(self, text: str, source: Lang, target: Lang) -> str:
+            self.calls.append(text)
+            raise RuntimeError("Sarvam /translate answered 402")
+
+    voice, rows = NoCredits(), FakeRows()
+    data = {"a": "Shop helper", "b": "Learn Tally"}
+    assert asyncio.run(translator(voice, rows).tree(data, "hi")) == data
+    first = len(voice.calls)
+    assert first <= 2, "no retries on 402"
+    assert asyncio.run(translator(voice, rows).tree({"c": "Field sales"}, "hi")) == {"c": "Field sales"}
+    assert len(voice.calls) == first, "Sarvam is not asked again while paused"

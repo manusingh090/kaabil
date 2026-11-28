@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import logging
 import re
+import time
 from typing import Any
 
 from kaabil.models.translations import TextTranslation
@@ -35,6 +36,12 @@ CONCURRENCY = 3
 RETRIES = 3
 NO_RETRY = ("answered 400", "answered 401", "answered 402", "answered 403")
 """Bad request, bad key, no credits or not allowed: trying again cannot help."""
+PAUSE_SECONDS = 600.0
+"""After such an answer, Sarvam is not asked again for this long (every screen would wait otherwise)."""
+BUDGET_SECONDS = 6.0
+"""The most a response waits for new translations; what is not done by then shows in English."""
+
+_paused_until = 0.0
 MAX_CHARS = 900
 
 SKIP_KEYS = frozenset(
@@ -123,6 +130,14 @@ def replace(node: Any, words: dict[str, str], key: str | None = None) -> Any:
     return node
 
 
+def pause(exc: Exception) -> None:
+    """Stop asking Sarvam for a while after an answer that retrying cannot fix (such as 402, no credits)."""
+    global _paused_until
+    if time.monotonic() >= _paused_until:
+        logger.warning("translation paused for %d s: %s", PAUSE_SECONDS, exc)
+    _paused_until = time.monotonic() + PAUSE_SECONDS
+
+
 def fingerprint(text: str, lang: Lang) -> str:
     digest = hashlib.sha256(f"{VERSION}\n{text}".encode()).hexdigest()[:40]
     return f"{lang}:{digest}"
@@ -170,7 +185,7 @@ class TextTranslator:
         kept = await self._rows.get_many(ids.values())
         out = {t: kept[i] for t, i in ids.items() if i in kept}
         missing = [t for t in texts if t not in out]
-        if missing and self._voice is not None:
+        if missing and self._voice is not None and time.monotonic() >= _paused_until:
             names = await self._locked_names()
             gate = asyncio.Semaphore(CONCURRENCY)
             voice = self._voice
@@ -186,7 +201,10 @@ class TextTranslator:
                             translated = await voice.translate_text(locked_text, "en", lang)
                             break
                         except Exception as exc:  # busy or down: wait and try again
-                            if any(code in str(exc) for code in NO_RETRY) or attempt == RETRIES - 1:
+                            if any(code in str(exc) for code in NO_RETRY):
+                                pause(exc)
+                                break
+                            if attempt == RETRIES - 1:
                                 logger.warning("translation failed: %s", exc)
                                 break
                             await asyncio.sleep(1.0 + attempt * 2)
@@ -195,7 +213,11 @@ class TextTranslator:
                 restored, lost = unlock(translated, terms)
                 return text, None if lost or not restored.strip() else restored
 
-            done = await asyncio.gather(*(one(t) for t in missing))
+            tasks = [asyncio.ensure_future(one(t)) for t in missing]
+            finished, late = await asyncio.wait(tasks, timeout=BUDGET_SECONDS)
+            for task in late:  # still going: this response shows English for these
+                task.cancel()
+            done = [task.result() for task in finished if task.exception() is None]
             fresh = [(t, x) for t, x in done if x is not None]
             await self._rows.save_many(
                 [
