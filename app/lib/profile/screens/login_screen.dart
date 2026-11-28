@@ -174,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// The demo accounts made by server/scripts/seed_demo.py (one per role).
+/// The demo accounts made by server/scripts/seed_demo.py: student, teacher and mentor.
 typedef _Demo = ({String phone, IconData icon, String en, String hi, String mr, String who});
 
 const List<_Demo> _demos = [
@@ -195,15 +195,6 @@ const List<_Demo> _demos = [
     mr: 'मार्गदर्शक',
     who: "Meena Jadhav · Priya's study group",
   ),
-  (
-    phone: '9000200001',
-    icon: Icons.handshake,
-    en: 'Partner',
-    hi: 'पार्टनर',
-    mr: 'भागीदार',
-    who: 'Gram Panchayat Velhe',
-  ),
-  (phone: '9000090001', icon: Icons.admin_panel_settings, en: 'Admin', hi: 'एडमिन', mr: 'प्रशासक', who: 'Admin'),
 ];
 
 /// One demo account: role, who it is, and the number; tapping logs in.
