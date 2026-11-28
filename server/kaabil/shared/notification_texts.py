@@ -20,6 +20,38 @@ from pydantic import Field
 from kaabil.shared.common import Lang, Model
 
 TEXTS: Mapping[str, Mapping[Lang, str]] = {
+    "job.interest": {
+        "en": "{name} ({studies}, {place}) wants your job: {role}. Skills: {skills}. Open Kaabil to accept.",
+        "hi": "{name} ({studies}, {place}) आपका काम करना चाहते हैं: {role}। हुनर: {skills}। "
+        "स्वीकार करने के लिए Kaabil खोलिए।",
+        "mr": "{name} ({studies}, {place}) यांना तुमचे काम करायचे आहे: {role}. कौशल्ये: {skills}. "
+        "स्वीकारण्यासाठी Kaabil उघडा.",
+    },
+    "job.accepted": {
+        "en": "{employer} accepted you for {role}. Call them: {phone}.",
+        "hi": "{employer} ने आपको {role} के लिए चुना है। उन्हें फ़ोन कीजिए: {phone}।",
+        "mr": "{employer} यांनी तुम्हाला {role} साठी निवडले आहे. त्यांना फोन करा: {phone}.",
+    },
+    "job.declined": {
+        "en": "{employer} is not taking you for {role} this time. Look at other jobs in Village Missions.",
+        "hi": "{employer} इस बार {role} के लिए आपको नहीं ले रहे। Village Missions में दूसरे काम देखिए।",
+        "mr": "{employer} या वेळी {role} साठी तुम्हाला घेत नाहीत. Village Missions मध्ये इतर कामे पाहा.",
+    },
+    "job.proof": {
+        "en": "{name} sent a photo of the work for {role}. Proof Checker: {summary}. Open Kaabil to confirm.",
+        "hi": "{name} ने {role} के काम की फ़ोटो भेजी है। प्रूफ़ चेकर: {summary}। पुष्टि के लिए Kaabil खोलिए।",
+        "mr": "{name} यांनी {role} च्या कामाचा फोटो पाठवला आहे. प्रूफ चेकर: {summary}. पुष्टीसाठी Kaabil उघडा.",
+    },
+    "job.confirmed": {
+        "en": "{employer} confirmed your work: {role}. It is now a Proof of Skill on your Kaabil Card.",
+        "hi": "{employer} ने आपके काम की पुष्टि की: {role}। अब यह आपके Kaabil Card पर हुनर का सबूत है।",
+        "mr": "{employer} यांनी तुमच्या कामाची पुष्टी केली: {role}. आता हा तुमच्या Kaabil Card वर कौशल्याचा पुरावा आहे.",
+    },
+    "job.redo": {
+        "en": "{employer} asked for a new photo for {role}: {note}",
+        "hi": "{employer} ने {role} के लिए नई फ़ोटो माँगी है: {note}",
+        "mr": "{employer} यांनी {role} साठी नवीन फोटो मागितला आहे: {note}",
+    },
     "tip.know_me": {
         "en": "Welcome to Kaabil. Start with Know me: tell us about your day and get your Kaabil Card.",
         "hi": "Kaabil में आपका स्वागत है। Know me से शुरू कीजिए: अपने दिन के बारे में बताइए और अपना Kaabil Card पाइए।",
@@ -111,7 +143,7 @@ def render(text_key: str, values: Mapping[str, str | int], lang: Lang) -> str:
     return template.format_map({k: str(v) for k, v in values.items()})
 
 
-Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors", "know_me", "money"]
+Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors", "know_me", "money", "job"]
 
 
 class NotificationTarget(Model):
@@ -128,6 +160,8 @@ def target_for(kind: str, values: Mapping[str, str | int]) -> NotificationTarget
         found = values.get(name)
         return str(found) if found is not None else None
 
+    if kind == "job" and value("job_id"):
+        return NotificationTarget(screen="job", id=value("job_id"))
     if kind == "tip" and value("screen") in {"know_me", "money"}:
         return NotificationTarget(screen="know_me" if value("screen") == "know_me" else "money")
     if kind == "deadline" and value("scheme_id"):

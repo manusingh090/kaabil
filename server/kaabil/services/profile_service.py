@@ -17,6 +17,7 @@ from kaabil.repositories.scheme_repository import SchemeRepository
 from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.card_text import CardTranslator
 from kaabil.services.file_service import FileService
+from kaabil.services.job_hire_service import JobHireService, make_job_hire_service
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
 from kaabil.services.notification_service import NotificationService, make_notification_service
@@ -106,9 +107,11 @@ class ProfileService:
         files: FileService | None = None,
         mentors: MentorService | None = None,
         notifications: NotificationService | None = None,
+        hires: JobHireService | None = None,
     ) -> None:
         self._mentors = mentors
         self._notifications = notifications
+        self._hires = hires
         self._profiles = profiles
         self._forms = forms
         self._files = files
@@ -124,6 +127,8 @@ class ProfileService:
         out = to_out(profile, await self._cards.card(profile, lang))
         if self._missions is not None:
             out.proofs = await self._missions.proofs(profile.student_id, lang)
+        if self._hires is not None:
+            out.proofs = [*out.proofs, *await self._hires.proofs(profile.student_id)]
         if self._mentors is not None:
             out.endorsements = await self._mentors.endorsements(profile.student_id)
         return out
@@ -179,6 +184,8 @@ class ProfileService:
             await self._schemes.delete_student(student_id)
         if self._missions is not None:
             await self._missions.forget(student_id)
+        if self._hires is not None:
+            await self._hires.forget(student_id)
         if self._forms is not None:
             await self._forms.forget(student_id)
         if self._files is not None:
@@ -214,6 +221,8 @@ class ProfileService:
         card = await self._cards.card(profile, lang)
         assert card is not None
         proofs = await self._missions.proofs(profile.student_id, lang) if self._missions else []
+        if self._hires is not None:
+            proofs = [*proofs, *await self._hires.proofs(profile.student_id)]
         endorsements = await self._mentors.endorsements(profile.student_id) if self._mentors else []
         return PublicCardOut(card=card, proofs=proofs, endorsements=endorsements)
 
@@ -245,4 +254,5 @@ def make_profile_service(
         FileService(FileRepository(db), GridFsStore(db), None),  # deleting needs no key
         make_mentor_service(db),
         make_notification_service(db),
+        make_job_hire_service(db),
     )

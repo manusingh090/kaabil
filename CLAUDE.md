@@ -24,7 +24,7 @@ server/                        backend (FastAPI + MongoDB), controller / service
   kaabil/controllers/          HTTP only; login/account, chat, profile, careers, money, teacher, missions, notifications and WhatsApp webhook work
   kaabil/services/             business logic (filled as each feature is built)
   kaabil/repositories/         MongoDB access, the only layer that touches the database
-  kaabil/models/               25 application collections + indexes    kaabil/dto/   request/response bodies
+  kaabil/models/               26 application collections + indexes    kaabil/dto/   request/response bodies
   kaabil/shared/               types every layer uses (languages, rupees, facts, profile fields, Kaabil Card...)
   kaabil/worker.py             background job worker (second process); jobs in services/job_service.py
   kaabil/integrations/         openrouter.py + sarvam.py + whatsapp.py + embeddings.py + storage.py; running Guide/Profile/Career/Eligibility graph; Proof Checker (agents/proof.py); other contracts draft
@@ -115,6 +115,11 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Village Missions are employer jobs: hire, proof, confirm (Jagdeep Singh), 4.2 and 4.5 of `docs/PLAN_NEXT.md`.
+  - New collection `job_hires` (`models/jobs.py`, `repositories/job_hire_repository.py`, `services/job_hire_service.py`): one per student and vacancy; statuses interested, accepted, declined, proof_sent, redo, confirmed.
+  - Student: `GET /jobs` now lists open vacancies plus closed ones the student was accepted for, with `hire_id`, `hire_status`, and the employer's name and number only after accept; `POST /jobs/{id}/interest` also makes the hire and tells the employer the student's first name, class or course, place and card skills (notification `job.interest` on the `whatsapp` channel, queued until a WhatsApp sender is set up; the employer sees it in the app); `POST /jobs/{id}/proof` (photo, optional `lat`, `lng`, `accuracy_m`) runs the Proof Checker (reuse across missions and jobs, time from accept, AI checks, summary; place `not_sure` because a vacancy has no point yet).
+  - Employer: `GET /employer/hires` (optional `job_id`), `POST /employer/hires/{id}/decide` (accept or decline; numbers shared only after accept), `POST /employer/hires/{id}/confirm` (confirm, or redo with a note); `GET /hires/{id}/photo` for the student and the employer only. Confirmed jobs are Proofs of Skill on the card (`mission_id` "job_" + id, new `confirmed_by`). Student alerts `job.accepted`, `job.declined`, `job.redo`, `job.confirmed` (tap opens the job). Nothing goes in the ledger.
+  - Every student always has two alerts (`tip.know_me`, `tip.find_money`), made once. Fill a form moved from Home into Find money (My scholarships and each scheme's details). No new dependencies.
 - 2026-11-28: Proof Checker: place, whose photo, time zone, summary (Jagdeep Singh), 4.5 of `docs/PLAN_NEXT.md`.
   - Place: the photo's EXIF GPS (and its accuracy), else the phone's location, which `POST /missions/{id}/proof` now takes as optional form fields `lat`, `lng`, `accuracy_m`, against the mission's nearest active `mission_sites` entry (`$geoNear`); its `radius_m`, or 1 km for an `approximate` village-centre site. A phone-only location is a note, not a red flag.
   - Reuse through an index: `mission_tasks.photo_hash_bands` (8 one-byte bands of the dHash, new index `photo_bands`) finds every photo within 6 bits without reading all hashes; older photos get bands at API startup. It says whose photo it was: `reused_from` other_student, own_other_mission or own_redo (the photo already sent back).

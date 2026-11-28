@@ -82,9 +82,11 @@ class MissionDecisionOut(Model):
 
 
 class SkillProofOut(Model):
-    """A teacher-signed Proof of Skill on the Kaabil Card."""
+    """A Proof of Skill on the Kaabil Card: a teacher-signed mission, or a job its employer confirmed
+    (`mission_id` is then "job_" and the vacancy id, and `confirmed_by` names the employer)."""
 
     mission_id: Slug
     title: str
     skill: str
     verified_on: date
+    confirmed_by: str | None = Field(None, max_length=160, description="The employer, for a confirmed job")

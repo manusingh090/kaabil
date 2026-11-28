@@ -281,8 +281,10 @@ def test_voice_to_confirmed_job(mongo_db_name: str, monkeypatch: pytest.MonkeyPa
         assert client.post(publish, json=details, headers=other_headers).status_code == 409
         for _ in range(2):
             assert client.post(publish, json=details, headers=owner_headers).status_code == 200
-        listing = {"id": draft["id"], "details": details, "interested": False}
-        assert client.get("/jobs", headers=student).json() == [listing]
+        listing = {"id": draft["id"], "details": details, "interested": False, "hire_status": None}
+        [shown] = client.get("/jobs", headers=student).json()
+        assert {k: shown[k] for k in listing} == listing
+        assert shown["employer_phone"] is None
         interest = f"/jobs/{draft['id']}/interest"
         for _ in range(2):
             assert client.post(interest, headers=student).status_code == 204

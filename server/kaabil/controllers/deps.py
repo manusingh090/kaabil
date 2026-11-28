@@ -16,6 +16,7 @@ from kaabil.services.eligibility_service import EligibilityService, make_eligibi
 from kaabil.services.employer_job_service import EmployerJobService
 from kaabil.services.file_service import make_file_service
 from kaabil.services.form_service import FormService, make_form_service
+from kaabil.services.job_hire_service import JobHireService, make_job_hire_service
 from kaabil.services.map_service import MapService, make_map_service
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
@@ -60,6 +61,10 @@ def get_teacher_service(request: Request) -> TeacherService:
 
 def get_mission_service(request: Request) -> MissionService:
     return make_mission_service(request.app.state.db, getattr(request.app.state, "vision", None))
+
+
+def get_job_hire_service(request: Request) -> JobHireService:
+    return make_job_hire_service(request.app.state.db, getattr(request.app.state, "vision", None))
 
 
 def get_profile_service(request: Request) -> ProfileService:
@@ -124,6 +129,8 @@ Users = Annotated[UserService, Depends(get_user_service)]
 Student = Annotated[Principal, Depends(require("student"))]
 Partner = Annotated[Principal, Depends(require("partner"))]
 Jobs = Annotated[EmployerJobService, Depends(get_jobs)]
+Hires = Annotated[JobHireService, Depends(get_job_hire_service)]
+StudentOrPartner = Annotated[Principal, Depends(require("student", "partner"))]
 Chat = Annotated[ChatService, Depends(get_chat_service)]
 Careers = Annotated[CareerService, Depends(get_career_service)]
 CareerCosts = Annotated[CareerCostService, Depends(get_career_cost_service)]
