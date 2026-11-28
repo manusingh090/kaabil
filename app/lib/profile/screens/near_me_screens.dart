@@ -19,12 +19,7 @@ import 'mission_screens.dart';
 enum NearFilter { institutes, mentors, work, missions }
 
 const _kindColour = {'institute': K.blue, 'mentor': K.green, 'opening': K.saffron, 'mission': K.peachInk};
-const _kindIcon = {
-  'institute': Icons.school,
-  'mentor': Icons.person,
-  'opening': Icons.work,
-  'mission': Icons.handyman,
-};
+const _kindIcon = {'institute': Icons.school, 'mentor': Icons.person, 'opening': Icons.work, 'mission': Icons.handyman};
 
 /// Near me: institutes that fit the student's paths, mentors and work around them, on a map with a
 /// plain list below it.
@@ -50,6 +45,7 @@ class NearMeScreen extends StatefulWidget {
 
 class _NearMeScreenState extends State<NearMeScreen> {
   final _map = MapController();
+  final _list = ScrollController();
   late final Locator _locator = widget.locator ?? Locator();
   final _speaker = Speaker();
   final Set<NearFilter> _filters = {...NearFilter.values};
@@ -77,6 +73,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
   @override
   void dispose() {
     _speaker.stop();
+    _list.dispose();
     super.dispose();
   }
 
@@ -89,8 +86,11 @@ class _NearMeScreenState extends State<NearMeScreen> {
     try {
       final data = await app.loadNearMe(at: at ?? app.lastSpot, career: widget.career);
       if (!mounted) return;
-      setState(() => _data = data);
-      _moveTo(data.centre.lat, data.centre.lon, at != null || app.lastSpot != null ? 12 : 10);
+      setState(() {
+        _data = data;
+        if (_selected != null && !data.items.any((i) => i.id == _selected!.id)) _selected = null;
+      });
+      _fitAll();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -130,10 +130,24 @@ class _NearMeScreenState extends State<NearMeScreen> {
     if (_mapReady) _map.move(LatLng(lat, lon), zoom);
   }
 
+  /// Show every visible pin (and the student's spot) at once; pins near the edges stay clear of the buttons.
+  void _fitAll() {
+    final data = _data;
+    if (!_mapReady || data == null) return;
+    final points = [LatLng(data.centre.lat, data.centre.lon), for (final i in _visible) LatLng(i.lat, i.lon)];
+    if (points.length < 2) {
+      _map.move(points.first, 12);
+      return;
+    }
+    _map.fitCamera(
+      CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.fromLTRB(36, 36, 64, 36), maxZoom: 14),
+    );
+  }
+
   void _zoom(double by) {
     if (!_mapReady) return;
     final camera = _map.camera;
-    _map.move(camera.center, (camera.zoom + by).clamp(5, 17));
+    _map.move(camera.center, (camera.zoom + by).clamp(5, 19));
   }
 
   List<MapItemData> get _visible {
@@ -149,9 +163,16 @@ class _NearMeScreenState extends State<NearMeScreen> {
     }).toList();
   }
 
+  /// Select a place: its card shows above the list, and the map zooms in so pins that sat on top of
+  /// each other come apart.
   void _select(MapItemData item) {
     setState(() => _selected = item);
-    _moveTo(item.lat, item.lon, _mapReady ? _map.camera.zoom.clamp(11, 15) : 12);
+    // A mission's proof area is only 20-30 m, so go close enough that its ring shows around the pin where the ring can be seen.
+    final least = item.radiusM != null ? 18.0 : 14.0;
+    _moveTo(item.lat, item.lon, _mapReady && _map.camera.zoom > least ? _map.camera.zoom : least);
+    if (_list.hasClients) {
+      _list.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
   }
 
   @override
@@ -160,6 +181,9 @@ class _NearMeScreenState extends State<NearMeScreen> {
     final data = _data;
     final visible = _visible;
     final counts = data?.counts;
+    final located = data?.centre.source == 'location';
+    // The map keeps a steady size: about 40% of the screen, never covered by cards.
+    final mapHeight = (MediaQuery.sizeOf(context).height * 0.4).clamp(220.0, 420.0);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -173,9 +197,12 @@ class _NearMeScreenState extends State<NearMeScreen> {
                   : null,
               below: Text(
                 data == null
-                    ? app.l('Finding places near you…', 'आपके पास की जगहें ढूँढ रहे हैं…', 'तुमच्या जवळची ठिकाणे शोधत आहोत…')
-                    : '${data.centre.source == 'location' ? app.l('Near you', 'आपके पास', 'तुमच्या जवळ') : data.centre.label}'
-                        ' · ${app.l('within', 'के अंदर', 'च्या आत')} ${data.radiusKm.toStringAsFixed(0)} km',
+                    ? app.l(
+                        'Finding places near you…',
+                        'आपके पास की जगहें ढूँढ रहे हैं…',
+                        'तुमच्या जवळची ठिकाणे शोधत आहोत…',
+                      )
+                    : '${_centreLabel(app, data.centre)} · ${_within(app, data.radiusKm)}',
                 key: const Key('near-centre'),
                 style: K.small,
               ),
@@ -193,7 +220,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     label: app.l('Colleges & ITIs', 'कॉलेज और ITI', 'कॉलेज व ITI'),
                     count: counts?.institutes,
                     on: _filters.contains(NearFilter.institutes),
-                    onTap: () => setState(() => _toggle(NearFilter.institutes)),
+                    onTap: () => _toggle(NearFilter.institutes),
                   ),
                   _FilterButton(
                     key: const Key('filter-mentors'),
@@ -202,7 +229,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     label: app.l('Mentors', 'मेंटर', 'मार्गदर्शक'),
                     count: counts?.mentors,
                     on: _filters.contains(NearFilter.mentors),
-                    onTap: () => setState(() => _toggle(NearFilter.mentors)),
+                    onTap: () => _toggle(NearFilter.mentors),
                   ),
                   _FilterButton(
                     key: const Key('filter-work'),
@@ -211,7 +238,7 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     label: app.l('Work', 'काम', 'काम'),
                     count: counts?.work,
                     on: _filters.contains(NearFilter.work),
-                    onTap: () => setState(() => _toggle(NearFilter.work)),
+                    onTap: () => _toggle(NearFilter.work),
                   ),
                   _FilterButton(
                     key: const Key('filter-missions'),
@@ -220,58 +247,41 @@ class _NearMeScreenState extends State<NearMeScreen> {
                     label: app.l('Gaon Missions', 'गाँव के काम', 'गावातील कामे'),
                     count: counts?.missions,
                     on: _filters.contains(NearFilter.missions),
-                    onTap: () => setState(() => _toggle(NearFilter.missions)),
+                    onTap: () => _toggle(NearFilter.missions),
                   ),
                   FilterChip(
                     key: const Key('fits-only'),
+                    avatar: const Icon(Icons.route, size: 18),
                     label: Text(app.l('Fits my path', 'मेरे रास्ते के लिए', 'माझ्या मार्गासाठी')),
                     selected: _fitsOnly,
-                    onSelected: (v) => setState(() => _fitsOnly = v),
+                    onSelected: _setFitsOnly,
+                  ),
+                  ActionChip(
+                    key: const Key('use-location'),
+                    avatar: Icon(located ? Icons.my_location : Icons.location_searching, size: 18, color: K.blue),
+                    label: Text(
+                      located
+                          ? app.l('Using my location', 'मेरी जगह से', 'माझ्या जागेवरून')
+                          : app.l('Use my location', 'मेरी जगह दिखाओ', 'माझी जागा वापरा'),
+                    ),
+                    onPressed: _locating ? null : _useLocation,
                   ),
                 ],
               ),
             ),
-            if (!app.locationAllowed && !_locating)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Material(
-                  color: K.blueTint,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.my_location, color: K.blue),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            app.l(
-                              'Show places near where you are now?',
-                              'अभी जहाँ हैं, उसके पास की जगहें दिखाएँ?',
-                              'आत्ता जिथे आहात, त्याजवळची ठिकाणे दाखवू?',
-                            ),
-                            style: K.body,
-                          ),
-                        ),
-                        TextButton(
-                          key: const Key('use-location'),
-                          onPressed: _useLocation,
-                          child: Text(app.l('Yes', 'हाँ', 'हो')),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(_error!, key: const Key('near-error'), style: const TextStyle(color: K.red)),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  _error!,
+                  key: const Key('near-error'),
+                  style: const TextStyle(color: K.red),
+                ),
               ),
-            Expanded(
-              flex: 6,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: SizedBox(
+                height: mapHeight,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: Stack(
@@ -280,11 +290,14 @@ class _NearMeScreenState extends State<NearMeScreen> {
                         mapController: _map,
                         options: MapOptions(
                           initialCenter: LatLng(data?.centre.lat ?? 18.52, data?.centre.lon ?? 73.86),
-                          initialZoom: data?.centre.source == 'location' ? 12 : 10,
+                          initialZoom: located ? 12 : 10,
                           minZoom: 5,
-                          maxZoom: 17,
+                          maxZoom: 19,
                           backgroundColor: K.track,
-                          onMapReady: () => _mapReady = true,
+                          onMapReady: () {
+                            _mapReady = true;
+                            _fitAll();
+                          },
                           onTap: (_, _) => setState(() => _selected = null),
                         ),
                         children: [
@@ -295,7 +308,12 @@ class _NearMeScreenState extends State<NearMeScreen> {
                               keepBuffer: 4,
                               panBuffer: 1,
                             ),
-                          if (data?.centre.source == 'location')
+                          if (_selected?.radiusM != null)
+                            _ProofArea(
+                              point: LatLng(_selected!.lat, _selected!.lon),
+                              metres: _selected!.radiusM!.toDouble(),
+                            ),
+                          if (located)
                             MarkerLayer(
                               markers: [
                                 Marker(
@@ -313,89 +331,107 @@ class _NearMeScreenState extends State<NearMeScreen> {
                                 ),
                               ],
                             ),
-                          if (_selected?.radiusM != null)
-                            CircleLayer(
-                              circles: [
-                                CircleMarker(
-                                  key: const Key('proof-area'),
-                                  point: LatLng(_selected!.lat, _selected!.lon),
-                                  radius: _selected!.radiusM!.toDouble(),
-                                  useRadiusInMeter: true,
-                                  color: const Color(0x337A4106),
-                                  borderColor: K.peachInk,
-                                  borderStrokeWidth: 2,
-                                ),
-                              ],
-                            ),
                           MarkerLayer(
                             markers: [
-                              for (final item in visible)
+                              // The selected pin is drawn last, so it sits on top of any pins beside it.
+                              for (final item in [
+                                ...visible.where((i) => i.id != _selected?.id),
+                                ?_selectedIn(visible),
+                              ])
                                 Marker(
                                   point: LatLng(item.lat, item.lon),
                                   width: 44,
                                   height: 44,
-                                  child: _Pin(item: item, selected: _selected?.id == item.id, onTap: () => _select(item)),
+                                  child: _Pin(
+                                    item: item,
+                                    selected: _selected?.id == item.id,
+                                    onTap: () => _select(item),
+                                  ),
                                 ),
                             ],
                           ),
                           if (widget.showTiles)
                             const RichAttributionWidget(
+                              alignment: AttributionAlignment.bottomLeft,
+                              showFlutterMapAttribution: false,
                               attributions: [TextSourceAttribution('OpenStreetMap contributors')],
                             ),
                         ],
                       ),
                       Positioned(
-                        right: 10,
-                        top: 10,
+                        right: 8,
+                        top: 8,
                         child: Column(
                           children: [
-                            RoundButton(key: const Key('zoom-in'), icon: Icons.add, tooltip: '+', onPressed: () => _zoom(1)),
-                            const SizedBox(height: 8),
-                            RoundButton(key: const Key('zoom-out'), icon: Icons.remove, tooltip: '−', onPressed: () => _zoom(-1)),
-                            const SizedBox(height: 8),
-                            RoundButton(
+                            _MapButton(
+                              key: const Key('zoom-in'),
+                              icon: Icons.add,
+                              tooltip: app.l('Zoom in', 'पास से', 'जवळून'),
+                              onPressed: () => _zoom(1),
+                            ),
+                            const SizedBox(height: 6),
+                            _MapButton(
+                              key: const Key('zoom-out'),
+                              icon: Icons.remove,
+                              tooltip: app.l('Zoom out', 'दूर से', 'दुरून'),
+                              onPressed: () => _zoom(-1),
+                            ),
+                            const SizedBox(height: 6),
+                            _MapButton(
                               key: const Key('back-to-area'),
-                              icon: Icons.center_focus_strong,
-                              tooltip: app.l('Back to my area', 'मेरे इलाके पर', 'माझ्या भागावर'),
-                              onPressed: data == null ? null : () => _moveTo(data.centre.lat, data.centre.lon, 11),
+                              icon: Icons.fit_screen,
+                              tooltip: app.l('Show everything', 'सब दिखाओ', 'सर्व दाखवा'),
+                              onPressed: data == null ? null : _fitAll,
                             ),
                           ],
                         ),
                       ),
-                      if (_selected != null)
-                        Positioned(
-                          left: 10,
-                          right: 10,
-                          bottom: 10,
-                          child: _PinCard(item: _selected!, speaker: _speaker),
-                        ),
                     ],
                   ),
                 ),
               ),
             ),
             Expanded(
-              flex: 5,
               child: visible.isEmpty && !_loading
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
-                          app.l(
-                            'Nothing here yet. Try another filter.',
-                            'यहाँ अभी कुछ नहीं। दूसरा फ़िल्टर चुनिए।',
-                            'इथे अजून काही नाही. दुसरा फिल्टर निवडा.',
-                          ),
+                          _filters.isEmpty
+                              ? app.l(
+                                  'Turn on a button above to see places.',
+                                  'जगहें देखने के लिए ऊपर कोई बटन चालू करें।',
+                                  'ठिकाणे पाहण्यासाठी वरचे एखादे बटण चालू करा.',
+                                )
+                              : app.l(
+                                  'Nothing here yet. Try another button above.',
+                                  'यहाँ अभी कुछ नहीं। ऊपर दूसरा बटन चुनिए।',
+                                  'इथे अजून काही नाही. वरचे दुसरे बटण निवडा.',
+                                ),
+                          key: const Key('near-empty'),
+                          textAlign: TextAlign.center,
                           style: K.small,
                         ),
                       ),
                     )
-                  : ListView.separated(
+                  : ListView(
                       key: const Key('near-list'),
+                      controller: _list,
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) => _Row(item: visible[i], onTap: () => _select(visible[i])),
+                      children: [
+                        if (_selected != null) ...[
+                          _PinCard(
+                            item: _selected!,
+                            speaker: _speaker,
+                            onClose: () => setState(() => _selected = null),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        for (final item in visible) ...[
+                          _Row(item: item, selected: _selected?.id == item.id, onTap: () => _select(item)),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
                     ),
             ),
           ],
@@ -404,7 +440,59 @@ class _NearMeScreenState extends State<NearMeScreen> {
     );
   }
 
-  void _toggle(NearFilter f) => _filters.contains(f) ? _filters.remove(f) : _filters.add(f);
+  MapItemData? _selectedIn(List<MapItemData> visible) => visible.where((i) => i.id == _selected?.id).firstOrNull;
+
+  void _toggle(NearFilter f) => setState(() {
+    _filters.contains(f) ? _filters.remove(f) : _filters.add(f);
+    if (_selected != null && !_visible.contains(_selected)) _selected = null;
+  });
+
+  void _setFitsOnly(bool on) {
+    final app = context.profileState;
+    if (on && (_data?.careers.isEmpty ?? true)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const Key('no-plan'),
+          content: Text(
+            app.l(
+              'Make your plan in "Plan my path" first; then this shows what fits it.',
+              'पहले "मेरा रास्ता" में योजना बनाइए; फिर यह दिखाएगा कि क्या सही बैठता है।',
+              'आधी "माझा मार्ग" मध्ये योजना बनवा; मग हे काय जुळते ते दाखवेल.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _fitsOnly = on;
+      if (_selected != null && !_visible.contains(_selected)) _selected = null;
+    });
+  }
+}
+
+/// A small round button on the map (zoom, show everything).
+class _MapButton extends StatelessWidget {
+  const _MapButton({super.key, required this.icon, required this.tooltip, required this.onPressed});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: K.surface,
+      shape: const CircleBorder(side: BorderSide(color: K.line)),
+      elevation: 2,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox.square(dimension: 38, child: Icon(icon, size: 20, color: K.ink)),
+      ),
+    ),
+  );
 }
 
 class _FilterButton extends StatelessWidget {
@@ -450,6 +538,41 @@ class _FilterButton extends StatelessWidget {
   );
 }
 
+/// The area a mission's proof photo must be taken in, drawn as a plain ring sized for the current zoom.
+/// (flutter_map's CircleLayer loops forever on web at street zoom, which blanked the ring and froze taps.)
+class _ProofArea extends StatelessWidget {
+  const _ProofArea({required this.point, required this.metres});
+
+  final LatLng point;
+  final double metres;
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    final edge = const Distance().offset(point, metres, 180);
+    final px = (camera.getOffsetFromOrigin(point) - camera.getOffsetFromOrigin(edge)).distance.clamp(6.0, 4000.0);
+    return IgnorePointer(
+      child: MarkerLayer(
+        markers: [
+          Marker(
+            point: point,
+            width: px * 2,
+            height: px * 2,
+            child: Container(
+              key: const Key('proof-area'),
+              decoration: BoxDecoration(
+                color: const Color(0x337A4106),
+                shape: BoxShape.circle,
+                border: Border.all(color: K.peachInk, width: 2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Pin extends StatelessWidget {
   const _Pin({required this.item, required this.selected, required this.onTap});
 
@@ -473,13 +596,32 @@ class _Pin extends StatelessWidget {
   );
 }
 
-String _about(ProfileState app, double km) =>
-    km < 1 ? app.l('under 1 km', '1 km से कम', '1 km पेक्षा कमी') : '${app.l('about', 'लगभग', 'सुमारे')} ${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
+/// Where the map is centred, in the student's language.
+String _centreLabel(ProfileState app, MapCentreData c) => switch (c.source) {
+  'location' => app.l('Near you', 'आपके पास', 'तुमच्या जवळ'),
+  'district' when c.district != null => app.l('${c.district} district', '${c.district} ज़िला', '${c.district} जिल्हा'),
+  _ => app.l(
+    'Pune (add your district in your profile)',
+    'पुणे (प्रोफ़ाइल में अपना ज़िला जोड़ें)',
+    'पुणे (प्रोफाइलमध्ये तुमचा जिल्हा जोडा)',
+  ),
+};
+
+/// "within 40 km" in each language's own word order.
+String _within(ProfileState app, double km) {
+  final d = '${km.toStringAsFixed(0)} km';
+  return app.l('within $d', '$d के अंदर', '$d च्या आत');
+}
+
+String _about(ProfileState app, double km) => km < 1
+    ? app.l('under 1 km', '1 km से कम', '1 km पेक्षा कमी')
+    : '${app.l('about', 'लगभग', 'सुमारे')} ${km.toStringAsFixed(km < 10 ? 1 : 0)} km';
 
 class _Row extends StatelessWidget {
-  const _Row({required this.item, required this.onTap});
+  const _Row({required this.item, required this.selected, required this.onTap});
 
   final MapItemData item;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -488,8 +630,11 @@ class _Row extends StatelessWidget {
     final colour = _kindColour[item.kind] ?? K.grey;
     return Material(
       key: Key('row-${item.id}'),
-      color: K.surface,
-      borderRadius: BorderRadius.circular(16),
+      color: selected ? K.blueTint : K.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? K.blue : K.line, width: selected ? 2 : 1),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -506,8 +651,14 @@ class _Row extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    if (item.subtitle.isNotEmpty) Text(item.subtitle, style: K.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      item.title,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (item.subtitle.isNotEmpty)
+                      Text(item.subtitle, style: K.small, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -516,7 +667,10 @@ class _Row extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(_about(app, item.distanceKm), style: K.small),
-                  if (item.fits) Tag(app.l('Fits your path', 'आपके रास्ते का', 'तुमच्या मार्गाचे'), blue: true),
+                  if (item.kind == 'mission')
+                    Tag(app.l('Open to you', 'आपके लिए खुला', 'तुमच्यासाठी खुले'))
+                  else if (item.fits)
+                    Tag(app.l('Fits your path', 'आपके रास्ते का', 'तुमच्या मार्गाचे'), blue: true),
                 ],
               ),
             ],
@@ -529,24 +683,39 @@ class _Row extends StatelessWidget {
 
 /// The card shown when a pin is tapped: plain words and up to three big actions.
 class _PinCard extends StatelessWidget {
-  const _PinCard({required this.item, required this.speaker});
+  const _PinCard({required this.item, required this.speaker, required this.onClose});
 
   final MapItemData item;
   final Speaker speaker;
+  final VoidCallback onClose;
 
   Future<void> _directions() async {
     final url = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lon}');
     await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
-  void _details(BuildContext context) {
+  Future<void> _details(BuildContext context) async {
+    final navigator = Navigator.of(context);
     final screen = switch (item.kind) {
       'institute' => PlaceScreen(placeId: item.id),
       'mentor' => MentorScreen(mentorId: item.id),
-      'mission' => const MissionsScreen(),
+      'mission' => await _missionScreen(context),
       _ => null,
     };
-    if (screen != null) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (screen != null) await navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  /// The one mission this pin is for (its task page); the missions list only if it cannot be found.
+  Future<Widget> _missionScreen(BuildContext context) async {
+    final app = context.profileState;
+    try {
+      final data = await app.api.villageMissions(lang: app.lang);
+      final mission = data.missions.where((m) => m.id == item.subKind).firstOrNull;
+      if (mission != null) return MissionScreen(mission: mission);
+    } on ApiException {
+      // fall back to the list, which shows its own error
+    }
+    return const MissionsScreen();
   }
 
   @override
@@ -559,11 +728,23 @@ class _PinCard extends StatelessWidget {
       _ => app.l('Work', 'काम', 'काम'),
     };
     final spoken = '${item.title}. ${item.subtitle}. ${_about(app, item.distanceKm)}.';
+    // Where the pin is, in plain words: a mentor's pin is the centre of the area they cover, and an
+    // opening is placed at its district centre, so directions there would mislead.
+    final where = switch (item.kind) {
+      'mentor' => app.l('the area they cover', 'वे इस इलाके में मदद करते हैं', 'ते या भागात मदत करतात'),
+      'opening' => app.l('district centre', 'ज़िले का केंद्र', 'जिल्ह्याचे केंद्र'),
+      _ => null,
+    };
+    final showDirections = item.kind == 'institute' || item.kind == 'mission';
+    final showDetails = item.kind != 'opening';
     return Material(
       key: const Key('pin-card'),
       color: K.surface,
-      elevation: 6,
-      borderRadius: BorderRadius.circular(20),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: _kindColour[item.kind] ?? K.line, width: 2),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -579,9 +760,15 @@ class _PinCard extends StatelessWidget {
                   icon: const Icon(Icons.volume_up),
                   onPressed: () => speaker.say(spoken, lang: app.lang),
                 ),
+                IconButton(
+                  key: const Key('close-pin'),
+                  tooltip: app.l('Close', 'बंद करें', 'बंद करा'),
+                  icon: const Icon(Icons.close),
+                  onPressed: onClose,
+                ),
               ],
             ),
-            Text('$what · ${_about(app, item.distanceKm)}${item.approximate ? ' · ${app.l('area', 'इलाका', 'भाग')}' : ''}', style: K.small),
+            Text('$what · ${_about(app, item.distanceKm)}${where == null ? '' : ' · $where'}', style: K.small),
             if (item.subtitle.isNotEmpty) Text(item.subtitle, style: K.body),
             if (item.radiusM != null)
               Text(
@@ -594,29 +781,37 @@ class _PinCard extends StatelessWidget {
                 style: K.small,
               ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const Key('directions'),
-                    icon: const Icon(Icons.directions),
-                    label: Text(app.l('Directions', 'रास्ता', 'रस्ता')),
-                    onPressed: _directions,
-                  ),
-                ),
-                if (item.kind != 'opening') ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('details'),
-                      icon: const Icon(Icons.info_outline),
-                      label: Text(app.l('Details', 'जानकारी', 'माहिती')),
-                      onPressed: () => _details(context),
+            if (showDirections || showDetails)
+              Row(
+                children: [
+                  if (showDirections)
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const Key('directions'),
+                        icon: const Icon(Icons.directions),
+                        label: Text(app.l('Directions', 'रास्ता', 'रस्ता')),
+                        onPressed: _directions,
+                      ),
                     ),
-                  ),
+                  if (showDirections && showDetails) const SizedBox(width: 10),
+                  if (showDetails)
+                    Expanded(
+                      child: item.kind == 'mentor'
+                          ? FilledButton.icon(
+                              key: const Key('details'),
+                              icon: const Icon(Icons.person),
+                              label: Text(app.l('See mentor', 'मेंटर देखें', 'मार्गदर्शक पहा')),
+                              onPressed: () => _details(context),
+                            )
+                          : OutlinedButton.icon(
+                              key: const Key('details'),
+                              icon: const Icon(Icons.info_outline),
+                              label: Text(app.l('Details', 'जानकारी', 'माहिती')),
+                              onPressed: () => _details(context),
+                            ),
+                    ),
                 ],
-              ],
-            ),
+              ),
           ],
         ),
       ),
@@ -651,7 +846,12 @@ class _PlaceScreenState extends State<PlaceScreen> {
             return ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                ScreenHeader(en: p.name, hi: p.name, mr: p.name, below: Text('${p.kind.toUpperCase()} · ${p.taluka ?? p.district}, ${p.district}', style: K.small)),
+                ScreenHeader(
+                  en: p.name,
+                  hi: p.name,
+                  mr: p.name,
+                  below: Text('${p.kind.toUpperCase()} · ${p.taluka ?? p.district}, ${p.district}', style: K.small),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
@@ -678,10 +878,16 @@ class _PlaceScreenState extends State<PlaceScreen> {
                             subtitle: Text(
                               c.hasCost
                                   ? '${app.l('Net cost', 'कुल खर्च', 'निव्वळ खर्च')} ₹${c.netLow}–₹${c.netHigh}'
-                                      '${c.paybackMonth != null ? ' · ${app.l('paid back in month', 'पैसा वापस: महीना', 'पैसे परत: महिना')} ${c.paybackMonth}' : ''}'
-                                  : app.l('Cost data not added yet', 'खर्च की जानकारी अभी नहीं', 'खर्चाची माहिती अजून नाही'),
+                                        '${c.paybackMonth != null ? ' · ${app.l('paid back in month', 'पैसा वापस: महीना', 'पैसे परत: महिना')} ${c.paybackMonth}' : ''}'
+                                  : app.l(
+                                      'Cost data not added yet',
+                                      'खर्च की जानकारी अभी नहीं',
+                                      'खर्चाची माहिती अजून नाही',
+                                    ),
                             ),
-                            trailing: c.inMyPlan ? Tag(app.l('In your plan', 'आपकी योजना में', 'तुमच्या योजनेत'), blue: true) : null,
+                            trailing: c.inMyPlan
+                                ? Tag(app.l('In your plan', 'आपकी योजना में', 'तुमच्या योजनेत'), blue: true)
+                                : null,
                           ),
                         ),
                       const SizedBox(height: 12),

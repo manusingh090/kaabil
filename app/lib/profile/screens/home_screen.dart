@@ -214,11 +214,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   tint: K.greenTint,
                   ink: K.green,
                   title: app.l('Near me', 'मेरे पास', 'माझ्या जवळ'),
-                  subtitle: app.l(
-                    'Colleges, ITIs, mentors and work around you',
-                    'आपके पास कॉलेज, ITI, मेंटर और काम',
-                    'तुमच्या जवळ कॉलेज, ITI, मार्गदर्शक आणि काम',
-                  ),
+                  subtitle:
+                      app.l(
+                        'Colleges, ITIs, mentors and work around you',
+                        'आपके पास कॉलेज, ITI, मेंटर और काम',
+                        'तुमच्या जवळ कॉलेज, ITI, मार्गदर्शक आणि काम',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Near me'),
                   onTap: () => _open(context, const NearMeScreen()),
                 ),
                 const SizedBox(height: 10),
@@ -228,11 +230,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   tint: K.peach,
                   ink: K.peachInk,
                   title: app.l('Mentors', 'मेंटर', 'मार्गदर्शक'),
-                  subtitle: app.l(
-                    'Join a group, chat and call your mentor',
-                    'ग्रुप से जुड़ें, मेंटर से बात करें',
-                    'गटात सामील व्हा, मार्गदर्शकाशी बोला',
-                  ),
+                  subtitle:
+                      app.l(
+                        'Join a group, chat and call your mentor',
+                        'ग्रुप से जुड़ें, मेंटर से बात करें',
+                        'गटात सामील व्हा, मार्गदर्शकाशी बोला',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Mentors'),
                   onTap: () => _open(context, const MentorsScreen()),
                 ),
                 const SizedBox(height: 10),

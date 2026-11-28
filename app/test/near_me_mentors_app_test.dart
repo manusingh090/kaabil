@@ -3,6 +3,7 @@ import 'dart:convert';
 // Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,6 +11,7 @@ import 'package:kaabil_app/app/theme.dart';
 import 'package:kaabil_app/profile/app.dart';
 import 'package:kaabil_app/profile/location.dart';
 import 'package:kaabil_app/profile/screens/mentor_screens.dart';
+import 'package:kaabil_app/profile/screens/mission_screens.dart';
 import 'package:kaabil_app/profile/screens/near_me_screens.dart';
 import 'package:kaabil_app/profile/state.dart';
 import 'package:kaabil_core/kaabil_core.dart';
@@ -64,10 +66,18 @@ Map<String, dynamic> _map(String source) => {
       'sub_kind': 'water_tank_check',
       'title': 'Check the village water tank',
       'subtitle': 'Limb · ₹70 · Field survey',
-      'radius_m': 800,
+      'radius_m': 20,
     },
   ],
-  'counts': {'institutes': 2, 'institutes_fit': 1, 'mentors': 1, 'jobs': 0, 'internships': 1, 'tasks': 0, 'missions': 1},
+  'counts': {
+    'institutes': 2,
+    'institutes_fit': 1,
+    'mentors': 1,
+    'jobs': 0,
+    'internships': 1,
+    'tasks': 0,
+    'missions': 1,
+  },
   'careers': ['Electrician (ITI)'],
 };
 
@@ -132,6 +142,24 @@ class _FakeServer {
         return _json(_user(role));
       case ('GET', '/map'):
         return _json(_map(req.url.queryParameters.containsKey('lat') ? 'location' : 'district'));
+      case ('GET', '/missions'):
+        return _json({
+          'in_class': true,
+          'earnings': {'approved': 0, 'owed': 0, 'held_for_guardian': 0},
+          'missions': [
+            for (final id in ['tree_guard', 'water_tank_check'])
+              {
+                'id': id,
+                'title': id == 'tree_guard' ? 'Plant a tree' : 'Check the village water tank',
+                'why': 'Helps the panchayat plan repairs.',
+                'steps': ['Go with an adult', 'Take one clear photo'],
+                'skill': 'Field survey',
+                'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+                'funded_by': 'CSR partner (demo)',
+                'minutes': 45,
+              },
+          ],
+        });
       case ('GET', '/conversations'):
         return _json([
           if (myStatus == 'member')
@@ -242,7 +270,9 @@ Future<void> _open(WidgetTester tester, Widget screen) async {
 void main() {
   setUp(() => useWebFonts = false);
 
-  testWidgets('Near me opens on the district at once, then moves to the device and filters on the phone', (tester) async {
+  testWidgets('Near me opens on the district at once, then moves to the device and filters on the phone', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(480, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -286,7 +316,15 @@ void main() {
     await tester.tap(find.byKey(const Key('row-limb_water_tank')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('proof-radius')), findsOneWidget);
-    expect(find.textContaining('within 800 m'), findsOneWidget);
+    expect(find.textContaining('within 20 m'), findsOneWidget);
+    expect(find.byKey(const Key('proof-area')), findsOneWidget, reason: 'the proof ring is drawn');
+    await tester.tap(find.byKey(const Key('details')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MissionScreen), findsOneWidget, reason: 'Details opens this one mission, not the list');
+    expect(find.byType(MissionsScreen), findsNothing);
+    expect(find.text('Check the village water tank'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('filter-missions')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('row-limb_water_tank')), findsNothing, reason: 'the Gaon Missions filter hides them');
@@ -296,6 +334,21 @@ void main() {
     expect(find.byKey(const Key('pin-card')), findsOneWidget);
     expect(find.byKey(const Key('directions')), findsOneWidget);
     expect(find.byKey(const Key('details')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(FlutterMap), matching: find.byKey(const Key('pin-card'))),
+      findsNothing,
+      reason: 'the card sits below the map, never on top of it',
+    );
+    expect(find.byKey(const Key('zoom-in')), findsOneWidget, reason: 'the map controls stay usable');
+    await tester.tap(find.byKey(const Key('close-pin')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-card')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('row-$_mentor')));
+    await tester.tap(find.byKey(const Key('row-$_mentor')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('directions')), findsNothing, reason: 'a mentor pin is an area, not an address');
+    expect(find.text('See mentor'), findsOneWidget);
   });
 
   testWidgets('location refused keeps the district map', (tester) async {
