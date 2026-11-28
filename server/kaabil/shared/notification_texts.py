@@ -20,6 +20,17 @@ from pydantic import Field
 from kaabil.shared.common import Lang, Model
 
 TEXTS: Mapping[str, Mapping[Lang, str]] = {
+    "tip.know_me": {
+        "en": "Welcome to Kaabil. Start with Know me: tell us about your day and get your Kaabil Card.",
+        "hi": "Kaabil में आपका स्वागत है। Know me से शुरू कीजिए: अपने दिन के बारे में बताइए और अपना Kaabil Card पाइए।",
+        "mr": "Kaabil मध्ये तुमचे स्वागत आहे. Know me पासून सुरुवात करा: "
+        "तुमच्या दिवसाबद्दल सांगा आणि तुमचे Kaabil Card मिळवा.",
+    },
+    "tip.find_money": {
+        "en": "Scholarship season is open. Open Find money to see which scholarships you can get.",
+        "hi": "छात्रवृत्ति का समय चल रहा है। Find money खोलिए और देखिए कि आपको कौन-सी छात्रवृत्तियाँ मिल सकती हैं।",
+        "mr": "शिष्यवृत्तीचा काळ सुरू आहे. तुम्हाला कोणत्या शिष्यवृत्ती मिळू शकतात ते पाहण्यासाठी Find money उघडा.",
+    },
     "deadline.days_left": {
         "en": "{scheme} closes in {days} days, on {closes_on}. Apply before then.",
         "hi": "{scheme} के लिए आवेदन {days} दिन में, {closes_on} को बंद होगा। उससे पहले आवेदन कीजिए।",
@@ -100,7 +111,7 @@ def render(text_key: str, values: Mapping[str, str | int], lang: Lang) -> str:
     return template.format_map({k: str(v) for k, v in values.items()})
 
 
-Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors"]
+Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors", "know_me", "money"]
 
 
 class NotificationTarget(Model):
@@ -117,6 +128,8 @@ def target_for(kind: str, values: Mapping[str, str | int]) -> NotificationTarget
         found = values.get(name)
         return str(found) if found is not None else None
 
+    if kind == "tip" and value("screen") in {"know_me", "money"}:
+        return NotificationTarget(screen="know_me" if value("screen") == "know_me" else "money")
     if kind == "deadline" and value("scheme_id"):
         return NotificationTarget(screen="scheme", id=value("scheme_id"))
     if kind == "mission" and value("mission_id"):

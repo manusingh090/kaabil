@@ -60,18 +60,23 @@ def test_each_person_lists_and_reads_only_their_own_notifications(
     notify_in_app(settings, rahul, [f"mission:new:{rahul}:{i}" for i in range(5)])
     notify_in_app(settings, priya, [f"mission:new:{priya}:0"])
 
-    first = client.get("/notifications?limit=2", headers=rahul_auth).json()
-    assert [n["status"] for n in first["items"]] == ["sent", "sent"]
-    second = client.get(f"/notifications?limit=2&before={first['next_before']}", headers=rahul_auth).json()
-    third = client.get(f"/notifications?limit=2&before={second['next_before']}", headers=rahul_auth).json()
+    # 5 mission alerts plus the 2 tips every student always has: pages of 3, 3 and 1.
+    first = client.get("/notifications?limit=3", headers=rahul_auth).json()
+    assert [n["status"] for n in first["items"]] == ["sent", "sent", "sent"]
+    second = client.get(f"/notifications?limit=3&before={first['next_before']}", headers=rahul_auth).json()
+    third = client.get(f"/notifications?limit=3&before={second['next_before']}", headers=rahul_auth).json()
     assert third["next_before"] is None
-    ids = [n["id"] for page in (first, second, third) for n in page["items"]]
-    assert len(ids) == len(set(ids)) == 5
-    assert ids == sorted(ids, reverse=True), "newest first"
+    pages = [n for page in (first, second, third) for n in page["items"]]
+    all_ids = [n["id"] for n in pages]
+    assert len(all_ids) == len(set(all_ids)) == 7
+    assert all_ids == sorted(all_ids, reverse=True), "newest first"
+    ids = [n["id"] for n in pages if n["kind"] != "tip"]
+    assert len(ids) == 5
 
     priya_page = client.get("/notifications", headers=priya_auth).json()
-    assert len(priya_page["items"]) == 1
-    priya_note = priya_page["items"][0]["id"]
+    priya_mine = [n for n in priya_page["items"] if n["kind"] != "tip"]
+    assert len(priya_mine) == 1 and len(priya_page["items"]) == 3
+    priya_note = priya_mine[0]["id"]
     assert client.post(f"/notifications/{priya_note}/read", headers=rahul_auth).status_code == 404
 
     read = client.post(f"/notifications/{ids[0]}/read", headers=rahul_auth)
@@ -122,18 +127,38 @@ def test_texts_follow_the_reader_language_and_the_bell_counts_unread(
             await mongo.close()
 
     asyncio.run(run())
-    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 2}
+    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 4}, "with the 2 tips"
 
-    english = client.get("/notifications", headers=auth).json()["items"]
-    odd, deadline = english
+    english = {n["text_key"]: n for n in client.get("/notifications", headers=auth).json()["items"]}
+    odd, deadline = english["no.such_text"], english["deadline.days_left"]
     assert deadline["text"] == "PM-USP Central Sector closes in 3 days, on 30/11/2026. Apply before then."
     assert deadline["target"] == {"screen": "scheme", "id": "pm_usp_csss"}
     assert odd["text"] == "You have a new alert." and odd["target"] is None
 
-    hindi = client.get("/notifications?lang=hi", headers=auth).json()["items"][1]
+    hindi = next(
+        n
+        for n in client.get("/notifications?lang=hi", headers=auth).json()["items"]
+        if n["text_key"] == "deadline.days_left"
+    )
     assert hindi["text"].startswith("PM-USP Central Sector के लिए"), "scheme names are never translated"
     with MongoClient[dict[str, Any]](MONGO_URL) as mongo:
         mongo[settings.mongo_db]["users"].update_one({"_id": rahul}, {"$set": {"lang": "mr"}})
     marathi = client.post(f"/notifications/{deadline['id']}/read", headers=auth).json()
     assert "दिवसांत" in marathi["text"], "without ?lang= the account's language is used"
+    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 3}
+
+
+def test_every_student_always_has_the_two_tips(client: TestClient, settings: Settings) -> None:
+    _, auth = login(client, RAHUL)
+    assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 2}
+    page = client.get("/notifications?lang=hi", headers=auth).json()["items"]
+    tips = {n["text_key"]: n for n in page}
+    assert set(tips) == {"tip.know_me", "tip.find_money"}
+    assert tips["tip.know_me"]["target"] == {"screen": "know_me", "id": None}
+    assert tips["tip.find_money"]["target"] == {"screen": "money", "id": None}
+    assert "Kaabil" in tips["tip.know_me"]["text"] and "स्वागत" in tips["tip.know_me"]["text"]
+    read = client.post(f"/notifications/{tips['tip.know_me']['id']}/read", headers=auth)
+    assert read.status_code == 200
+    again = client.get("/notifications", headers=auth).json()["items"]
+    assert len(again) == 2, "made once: reading one keeps it, and no copy is made"
     assert client.get("/notifications/unread-count", headers=auth).json() == {"count": 1}

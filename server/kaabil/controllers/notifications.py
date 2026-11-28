@@ -21,13 +21,18 @@ async def my_notifications(
     lang: TextLang = None,
 ) -> NotificationPage:
     """Your notifications on every channel, newest first, each written in your language with the screen
-    a tap opens. For older ones pass `next_before` as `before`."""
+    a tap opens. For older ones pass `next_before` as `before`. Students always have two: start with
+    Know me, and look for scholarships (made once)."""
+    if me.role == "student":
+        await notes.ensure_tips(me.id)
     return await notes.page(me.id, limit=limit, before=before, lang=lang)
 
 
 @router.get("/notifications/unread-count", response_model=UnreadCount, openapi_extra=PEOPLE)
 async def unread_count(me: Notifiable, notes: Notifications) -> UnreadCount:
     """How many of your notifications are not read yet: the number on the bell."""
+    if me.role == "student":
+        await notes.ensure_tips(me.id)
     return await notes.unread(me.id)
 
 

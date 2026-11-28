@@ -132,6 +132,19 @@ class NotificationService:
         outs = await self._outs(user_id, items, lang)
         return NotificationPage(items=outs, next_before=items[-1].id if more else None)
 
+    async def ensure_tips(self, user_id: str) -> None:
+        """The two alerts every student always has: start with Know me, and look for scholarships.
+        Made once per student (stable keys); reading one only marks it read."""
+        for key, screen in (("tip.know_me", "know_me"), ("tip.find_money", "money")):
+            await self.notify(
+                key=f"{key}:{user_id}",
+                kind="tip",
+                channel="in_app",
+                text_key=key,
+                values={"screen": screen},
+                user_id=user_id,
+            )
+
     async def unread(self, user_id: str) -> UnreadCount:
         return UnreadCount(count=await self._notes.count_unread(user_id))
 

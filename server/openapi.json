@@ -5858,7 +5858,7 @@
           "notifications"
         ],
         "summary": "My Notifications",
-        "description": "Your notifications on every channel, newest first, each written in your language with the screen\na tap opens. For older ones pass `next_before` as `before`.",
+        "description": "Your notifications on every channel, newest first, each written in your language with the screen\na tap opens. For older ones pass `next_before` as `before`. Students always have two: start with\nKnow me, and look for scholarships (made once).",
         "operationId": "my_notifications_notifications_get",
         "security": [
           {
@@ -15333,7 +15333,9 @@
               "conversation",
               "cohort",
               "card",
-              "mentors"
+              "mentors",
+              "know_me",
+              "money"
             ],
             "title": "Screen"
           },
