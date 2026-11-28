@@ -54,6 +54,13 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Fill the number of a demo account and log in with the prototype code.
+  Future<void> _demo(String phone) async {
+    _phone.text = phone;
+    _code.text = '1234';
+    await _login();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.profileState;
@@ -139,8 +146,98 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _busy ? null : _login,
                   child: Text(_busy ? '...' : app.l('Continue', 'आगे बढ़ें', 'पुढे जा')),
                 ),
+                const SizedBox(height: 32),
+                Text(
+                  app.l('Demo logins (tap to log in)', 'डेमो लॉगिन (छूकर अंदर जाएँ)', 'डेमो लॉगिन (स्पर्श करून आत जा)'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  app.l(
+                    'Ready-made accounts from scripts.seed_demo.',
+                    'scripts.seed_demo से बने तैयार खाते।',
+                    'scripts.seed_demo मधून बनलेली तयार खाती.',
+                  ),
+                  style: K.small,
+                ),
+                const SizedBox(height: 10),
+                for (final d in _demos) ...[
+                  _DemoButton(demo: d, busy: _busy, onTap: () => _demo(d.phone)),
+                  const SizedBox(height: 8),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The demo accounts made by server/scripts/seed_demo.py: student, teacher and mentor.
+typedef _Demo = ({String phone, IconData icon, String en, String hi, String mr, String who});
+
+const List<_Demo> _demos = [
+  (
+    phone: '9000000001',
+    icon: Icons.school,
+    en: 'Student',
+    hi: 'विद्यार्थी',
+    mr: 'विद्यार्थी',
+    who: 'Priya Jadhav · card, plan, class, group, missions',
+  ),
+  (phone: '9000100001', icon: Icons.co_present, en: 'Teacher', hi: 'टीचर', mr: 'शिक्षक', who: 'Sunita · class DEMO26'),
+  (
+    phone: '9800020004',
+    icon: Icons.support_agent,
+    en: 'Mentor',
+    hi: 'मेंटर',
+    mr: 'मार्गदर्शक',
+    who: "Meena Jadhav · Priya's study group",
+  ),
+];
+
+/// One demo account: role, who it is, and the number; tapping logs in.
+class _DemoButton extends StatelessWidget {
+  const _DemoButton({required this.demo, required this.busy, required this.onTap});
+
+  final _Demo demo;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    return Material(
+      color: K.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: K.lineStrong),
+      ),
+      child: InkWell(
+        key: Key('demo-${demo.phone}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Icon(demo.icon, color: K.blue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.l(demo.en, demo.hi, demo.mr),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    Text(demo.who, style: K.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              Text(demo.phone, style: K.small),
+            ],
           ),
         ),
       ),

@@ -79,12 +79,14 @@ class _FakeServer {
   int turns = 0;
   Map<String, dynamic> studies = {};
   String cardLang = 'en';
+  String? loginPhone;
 
   Future<http.Response> handle(http.Request req) async {
     requests.add('${req.method} ${req.url.path}');
     if (req.url.queryParameters['lang'] case final lang?) cardLang = lang;
     switch (req.url.path) {
       case '/auth/verify':
+        loginPhone = (jsonDecode(req.body) as Map)['phone'] as String?;
         return _json({'access_token': 'T', 'expires_at': '2026-11-22T10:00:00Z', 'user': _user, 'is_new': true});
       case '/profile/me/studies':
         studies = (jsonDecode(req.body) as Map).cast<String, dynamic>();
@@ -161,6 +163,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.signedIn, isTrue);
     expect(find.byKey(const Key('know-me')), findsOneWidget, reason: 'no profile yet');
+  });
+
+  testWidgets('a demo login button logs in as that account', (tester) async {
+    final server = _FakeServer();
+    final state = await _state(server);
+    await tester.pumpWidget(ProfileApp(state: state));
+    await tester.dragUntilVisible(
+      find.byKey(const Key('demo-9800020004')),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    for (final phone in ['9000100001', '9800020004']) {
+      expect(find.byKey(Key('demo-$phone')), findsOneWidget);
+    }
+    await tester.ensureVisible(find.byKey(const Key('demo-9000000001')));
+    await tester.tap(find.byKey(const Key('demo-9000000001')));
+    await tester.pumpAndSettle();
+    expect(server.loginPhone, '+919000000001');
+    expect(state.signedIn, isTrue);
   });
 
   testWidgets('"Know me": question, answer, read-back, agree, card', (tester) async {
