@@ -222,13 +222,26 @@ class JobOut(Model):
 
 
 class MenteeOut(Model):
-    """A student the mentor can refer: a member of one of their groups, or in a one-to-one chat."""
+    """A student under the mentor: a member of one of their groups, or in a one-to-one chat.
+    Demo build, open by design: the phone number is included so the mentor can call."""
 
     id: ObjectIdStr
     name: str
+    phone: str | None = None
+    lang: Lang = "hi"
     studies: str | None = None
     place: str | None = None
     careers: list[str] = Field(default_factory=list, description="First paths in their plan")
+    via: Literal["group", "chat"] = Field(
+        "group", description="In one of the mentor's groups, or only a chat"
+    )
+    cohorts: list[str] = Field(default_factory=list, description="The mentor's groups the student is in")
+    joined_at: datetime | None = Field(None, description="When they joined the mentor's first group")
+    has_card: bool = Field(False, description="Know me is done and the Kaabil Card is made")
+    proofs: int = Field(0, description="Village Missions approved (Proofs of Skill)")
+    to_sign: int = Field(0, description="Mission photos waiting for this mentor")
+    referrals: int = Field(0, description="Jobs this mentor referred them to")
+    vouched: int = Field(0, description="Skills this mentor vouched for")
 
 
 class ReferralStatusIn(Model):

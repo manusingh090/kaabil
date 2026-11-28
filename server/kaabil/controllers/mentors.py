@@ -253,7 +253,9 @@ async def mentor_jobs(me: MentorRole, mentors: Mentors) -> list[JobOut]:
 
 @router.get("/mentor/mentees", response_model=list[MenteeOut], openapi_extra=MENTOR)
 async def mentees(me: MentorRole, mentors: Mentors, lang: TextLang = "en") -> list[MenteeOut]:
-    """Students the mentor can refer: members of their groups, then students in one-to-one chats."""
+    """The students under the mentor: members of their groups (in the order they joined), then students in
+    one-to-one chats, each with their groups, whether the card is made, approved missions, photos waiting
+    for this mentor, referrals and vouched skills. Demo build: phone numbers included."""
     return await mentors.mentees(me, lang)
 
 

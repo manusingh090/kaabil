@@ -122,7 +122,21 @@ void main() {
             ]);
           case '/mentor/mentees':
             return _json([
-              {'id': 's1', 'name': 'Priya', 'studies': 'B.Com, year 2', 'careers': ['Bank clerk']}
+              {
+                'id': 's1',
+                'name': 'Priya',
+                'phone': '+919000000001',
+                'studies': 'B.Com, year 2',
+                'careers': ['Bank clerk'],
+                'via': 'group',
+                'cohorts': ['Sarkari naukri study group'],
+                'joined_at': '2026-10-29T10:00:00Z',
+                'has_card': true,
+                'proofs': 1,
+                'to_sign': 2,
+                'referrals': 1,
+                'vouched': 1,
+              }
             ]);
           case '/referrals':
             referBody = jsonDecode(req.body);
@@ -145,6 +159,8 @@ void main() {
     expect((jobs.last.fromWhatsApp, jobs.last.pay, jobs.last.openings), (true, '₹400 a day', 2));
     final [mentee] = await api.mentees();
     expect(mentee.careers, ['Bank clerk']);
+    expect((mentee.via, mentee.cohorts.single, mentee.hasCard, mentee.proofs, mentee.toSign), ('group', 'Sarkari naukri study group', true, 1, 2));
+    expect(mentee.joinedAt, DateTime.utc(2026, 10, 29, 10));
     final r = await api.referToJob(mentee.id, jobs.last);
     expect(referBody, {'student_id': 's1', 'employer_job_id': '665f1c2ab3e4d5f6a7b8c9f0', 'note': ''});
     expect(r.job?.title, 'Shop helper');
