@@ -524,6 +524,49 @@ class KaabilApi {
     await _send('POST', '/jobs/$id/interest');
   }
 
+  /// A photo of the work, after the employer accepts; with the phone's location when allowed.
+  Future<void> sendJobProof(String jobId, List<int> photo,
+      {String filename = 'work.jpg', double? lat, double? lng, double? accuracyM}) async {
+    await _multipart(
+        '/jobs/$jobId/proof',
+        {
+          if (lat != null && lng != null) ...{'lat': '$lat', 'lng': '$lng'},
+          if (lat != null && lng != null && accuracyM != null) 'accuracy_m': '$accuracyM',
+        },
+        fileBytes: photo,
+        fileField: 'photo',
+        filename: filename);
+  }
+
+  /// Employers: students for their vacancies (or one), newest first.
+  Future<List<HireData>> employerHires({String? jobId}) async =>
+      (await _getList('/employer/hires', jobId == null ? null : {'job_id': jobId})).map(HireData.fromJson).toList();
+
+  /// Employers: accept (numbers are shared) or decline a student.
+  Future<HireData> decideHire(String hireId, {required bool accept}) async => HireData.fromJson(
+      await _post('/employer/hires/$hireId/decide', {'decision': accept ? 'accept' : 'decline'}));
+
+  /// Employers: the work is done, or ask for a new photo ([note] is then required).
+  Future<HireData> confirmHire(String hireId, {required bool done, String? note}) async =>
+      HireData.fromJson(await _post('/employer/hires/$hireId/confirm', {
+        'decision': done ? 'confirm' : 'redo',
+        if (note != null) 'note': note,
+      }));
+
+  /// The proof photo (JPEG): for the student who sent it and the job's employer.
+  Future<List<int>> hirePhoto(String hireId) async {
+    final http.Response res;
+    try {
+      final req = http.Request('GET', _uri('/hires/$hireId/photo'));
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      res = await http.Response.fromStream(await _http.send(req));
+    } catch (e) {
+      throw ApiException(0, 'network', 'Cannot reach the Kaabil server at $baseUrl. Is it running?');
+    }
+    if (res.statusCode >= 300) throw _error(res.statusCode, _decode(utf8.decode(res.bodyBytes, allowMalformed: true)));
+    return res.bodyBytes;
+  }
+
   /// Missions: the student's own first, then open ones, with what each pays and the student's earnings.
   Future<VillageMissionsData> villageMissions({String? lang}) async =>
       VillageMissionsData.fromJson(await _getObj('/missions', _lang(lang)));
