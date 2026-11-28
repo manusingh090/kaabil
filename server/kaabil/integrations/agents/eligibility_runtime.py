@@ -116,7 +116,7 @@ CONSENT_TEXT = (
     "May I ask them?"
 )
 NEED_PROFILE = "Let's build your profile first, so I can check scholarships for you. Tap Know me to start."
-NO_SCHEMES = "The scholarship list is not loaded yet. Please ask your teacher to try again later."
+NO_SCHEMES = "The scholarship list is not loaded yet. Please try again later."
 PARALLEL_SCHEMES = 6
 
 FACTS_SYSTEM = """Read a rural Indian student's answer about their studies, scholarships and family.
@@ -402,7 +402,7 @@ class EligibilityAgent:
             elif final == "not_sure" and rules[c.id] == "not_sure":
                 reason = f"Not known yet: {c.text}."
             elif disagree:
-                reason = "The rule and my reading of the clause differ; ask your teacher to check."
+                reason = "The rule and my reading of the clause differ; ask your mentor to check."
             else:
                 reason = ai_reason or c.text
             criteria.append(
@@ -461,7 +461,7 @@ class EligibilityAgent:
                     f"The {r.short_name} deadline has passed. {r.deadline.next_round_note or ''}".strip()
                 )
             if r.needs_teacher_check:
-                parts.append(f"Ask your teacher to check {r.short_name} with you.")
+                parts.append(f"Ask your mentor to check {r.short_name} with you.")
         parts.append("Tap See my scholarships for the reasons.")
         return " ".join(parts)[:1500]
 

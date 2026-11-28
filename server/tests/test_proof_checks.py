@@ -72,8 +72,8 @@ def send_with_phone(client: TestClient, token: str, data: bytes, **phone: object
     )
 
 
-def check_of(client: TestClient, teacher: str) -> dict[str, Any]:
-    [review] = to_sign(client, teacher)
+def check_of(client: TestClient, mentor: str) -> dict[str, Any]:
+    [review] = to_sign(client, mentor)
     return review
 
 
@@ -142,9 +142,9 @@ def test_summary_counts_only_serious_findings() -> None:
 
 def test_photo_at_the_site_is_there(client: TestClient, settings: Settings) -> None:
     add_site(settings)
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(1)).status_code == 200
-    check = check_of(client, teacher)["check"]
+    check = check_of(client, mentor)["check"]
     assert (check["place"], check["place_from"], check["site_village"]) == ("met", "photo", "Limb")
     assert check["site_distance_m"] <= 1 and check["site_radius_m"] == 25
     assert check["look"] == "fine" and check["summary"] == "Looks fine"
@@ -152,9 +152,9 @@ def test_photo_at_the_site_is_there(client: TestClient, settings: Settings) -> N
 
 def test_photo_far_from_the_site_is_flagged(client: TestClient, settings: Settings) -> None:
     add_site(settings)
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(1, at=(18.54, 73.858333))).status_code == 200
-    review = check_of(client, teacher)
+    review = check_of(client, mentor)
     assert review["check"]["place"] == "not_met"
     assert review["flags"][0] == "The photo was taken 2.2 km from Limb"
     assert review["check"]["summary"] == "Look closely: 1 thing to check"
@@ -162,9 +162,9 @@ def test_photo_far_from_the_site_is_flagged(client: TestClient, settings: Settin
 
 def test_village_centre_site_counts_the_whole_village(client: TestClient, settings: Settings) -> None:
     add_site(settings, approximate=True)
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(1, at=(18.524, 73.858333))).status_code == 200
-    review = check_of(client, teacher)
+    review = check_of(client, mentor)
     assert review["check"]["place"] == "met" and review["check"]["site_radius_m"] == 1000
     assert "Taken in Limb; the exact spot for this mission is not set yet" in review["flags"]
     assert review["check"]["look"] == "fine"
@@ -172,10 +172,10 @@ def test_village_centre_site_counts_the_whole_village(client: TestClient, settin
 
 def test_phone_location_is_used_when_the_photo_has_none(client: TestClient, settings: Settings) -> None:
     add_site(settings)
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     sent = send_with_phone(client, student, photo(1, gps=False), lat=18.60, lng=73.858333, accuracy_m=20)
     assert sent.status_code == 200, sent.text
-    review = check_of(client, teacher)
+    review = check_of(client, mentor)
     check = review["check"]
     assert (check["place"], check["place_from"], check["phone_lat"]) == ("not_met", "phone", 18.60)
     assert review["flags"][0].startswith("The phone was 8.9 km from Limb when the proof was sent")
@@ -185,22 +185,22 @@ def test_phone_location_is_used_when_the_photo_has_none(client: TestClient, sett
 
 def test_phone_far_from_the_photo_is_noted(client: TestClient, settings: Settings) -> None:
     add_site(settings)
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert (
         send_with_phone(client, student, photo(1), lat=18.60, lng=73.858333, accuracy_m=10).status_code == 200
     )
-    review = check_of(client, teacher)
+    review = check_of(client, mentor)
     assert review["check"]["place_from"] == "photo" and review["check"]["place"] == "met"
     assert review["check"]["phone_gap_m"] > 8000
     assert any(f.startswith("The phone was 8.9 km from where the photo was taken") for f in review["flags"])
 
 
 def test_no_site_for_the_mission_and_half_a_location(client: TestClient, settings: Settings) -> None:
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     half = send_with_phone(client, student, photo(1), lat=18.5)
     assert half.json()["error"]["code"] == "location_incomplete"
     assert send_photo(client, student, photo(1)).status_code == 200
-    check = check_of(client, teacher)["check"]
+    check = check_of(client, mentor)["check"]
     assert (check["place"], check["place_from"], check["site_village"]) == ("not_sure", "photo", None)
 
 
@@ -208,25 +208,25 @@ def test_no_site_for_the_mission_and_half_a_location(client: TestClient, setting
 
 
 def test_same_photo_after_a_redo_is_named(client: TestClient, settings: Settings) -> None:
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(5)).status_code == 200
-    task_id = check_of(client, teacher)["task_id"]
+    task_id = check_of(client, mentor)["task_id"]
     redo = {"decision": "redo", "note": "Show the tank lid"}
     assert (
-        client.post(f"/teacher/missions/{task_id}/decide", json=redo, headers=bearer(teacher)).status_code
+        client.post(f"/mentor/missions/{task_id}/decide", json=redo, headers=bearer(mentor)).status_code
         == 200
     )
     assert send_photo(client, student, photo(5)).status_code == 200
-    review = check_of(client, teacher)
+    review = check_of(client, mentor)
     assert review["check"]["reused_from"] == "own_redo"
     assert review["flags"][0] == "This is the same photo that was already sent back for a new one"
 
 
 def test_own_photo_for_another_mission_is_named(client: TestClient, settings: Settings) -> None:
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(6)).status_code == 200
     assert send_photo(client, student, photo(6), mission="streetlight_audit").status_code == 200
-    reviews = {r["mission_id"]: r for r in to_sign(client, teacher)}
+    reviews = {r["mission_id"]: r for r in to_sign(client, mentor)}
     assert reviews[MISSION]["check"]["reused"] is False
     assert reviews["streetlight_audit"]["check"]["reused_from"] == "own_other_mission"
 

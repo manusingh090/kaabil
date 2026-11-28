@@ -50,29 +50,37 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 
 - **MongoDB** runs locally in Docker: `docker compose up -d` (from `server/`) starts `mongodb/mongodb-atlas-local` (MongoDB 8.0 with Atlas Search, about 1 GB to download). The app connects at startup (`MONGO_URL`, default `mongodb://localhost:27017/?directConnection=true`; the image is a one-node replica set, so keep `directConnection=true`) and creates every collection's indexes, then the vector search indexes from `vector/`. On plain `mongo:8` the vector indexes are skipped with a log line and everything else works.
 - **Login while prototyping:** `POST /auth/verify` with any Indian phone and the fixed code `1234` (`DEV_OTP`). No SMS is sent.
-  - A phone with an account logs in with that account's role, so a teacher's phone sees the teacher view.
+  - A phone with an account logs in with that account's role, so a mentor's phone sees the mentor view.
   - A new phone becomes a student.
   - Give phones their roles with `uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json` (safe to re-run).
 - The answer has `access_token` (a 72 h JWT). Send it as `Authorization: Bearer <token>`; the role is re-read from the database on every call.
-- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `GET /careers/{career_id}/cost`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /teacher/missions`, `POST /teacher/missions/{task_id}/decide`, `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/profiles`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
+- Working now: `POST /auth/otp`, `POST /auth/verify`, `GET/PATCH /me`, `POST /me/consent`, `POST /chat/turn`, `GET/PATCH/DELETE /profile/me`, `PUT /profile/me/studies`, `GET /cards/{share_code}`, `POST /profile/me/facts`, `GET /careers/me`, `GET /careers/{career_id}`, `GET /careers/{career_id}/cost`, `POST /careers/me/feedback`, `GET /eligibility/me`, `GET /schemes`, `GET /schemes/{scheme_id}`, `POST /me/class`, `GET /missions`, `POST /missions/{mission_id}/accept`, `POST /missions/{mission_id}/proof`, `GET /missions/tasks/{task_id}/photo`, `GET /mentor/missions`, `POST /mentor/missions/{task_id}/decide`, `GET /mentor/jobs`, `GET /mentor/mentees`, `GET/POST /mentor/modules`, `PATCH /mentor/modules/{module_id}`, `GET /modules`, `GET /modules/{module_id}`, `POST /modules/{module_id}/buy`, `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{notification_id}/read`, `GET/POST /whatsapp/webhook`, the older teacher endpoints (`/teacher/classes`, `/teacher/students`, `/teacher/alerts`), and signed `GET /chat/audio/{token}` playback.
 
 ## Student profile and Kaabil Card
 
-- The profile is made by the "Know me" interview (`POST /chat/turn`, see `LANGGRAPH.md`) and saved when the student agrees at the read-back, with `status=waiting_teacher`.
-- The **Kaabil Card** is made at the same moment, with a share code. `GET /cards/{share_code}` shows it to anyone (first name, class or course, place, strengths, interests, goals, proud moment) with `verified: false` until the teacher checks it. The code stays the same when the student redoes the interview or edits the profile.
+- The profile is made by the "Know me" interview (`POST /chat/turn`, see `LANGGRAPH.md`) and saved when the student agrees at the read-back, with `status=saved`. No one checks it (since 2026-11-28).
+- The **Kaabil Card** is made at the same moment, with a share code. `GET /cards/{share_code}` shows it to anyone (first name, class or course, place, strengths, interests, goals, proud moment) at once. The code stays the same when the student redoes the interview or edits the profile.
 - The card is saved in English. `GET /profile/me`, `PATCH /profile/me`, `PUT /profile/me/studies` and `GET /cards/{share_code}` take `?lang=hi` or `mr` and return the card's words in that language (`card.lang`). Each language is translated once with Sarvam and saved with the profile (`card_text`), and again only when the card changes. Shared links default to English. If Sarvam fails, the English card is returned and nothing is saved. The five fields and studies stay in English.
 - Know me asks first which class or course the student is in and where (outside the five questions). Once agreed, these are confirmed facts on the profile (`studies` in `GET /profile/me`) and on the card.
-- `PATCH /profile/me` replaces the five fields; `PUT /profile/me/studies` replaces class or course and place (send every value; null clears one). Either way the card is rebuilt and waits for the teacher again.
-- `DELETE /profile/me` removes the profile, the card (its link stops working), the student's threads, messages and saved graph state. Distress alerts stay for the teacher. It answers 409 while a message is still being processed.
+- `PATCH /profile/me` replaces the five fields; `PUT /profile/me/studies` replaces class or course and place (send every value; null clears one). Either way the card is rebuilt and shared at once.
+- `DELETE /profile/me` removes the profile, the card (its link stops working), the student's threads, messages and saved graph state. Mentor notifications about the student go too. It answers 409 while a message is still being processed.
 - `ENV=prod` refuses the fixed code, the development `JWT_SECRET` (and any under 32 characters), the development `PHONE_SALT` and a missing `FILE_ENCRYPTION_KEY`.
 
-## Teacher view
+## Mentor view (replaced the teacher view on 2026-11-28)
 
+- **Who signs:** the student's main mentor, the mentor of the first group (cohort) they joined as a member, signs their Village Missions and gets the ₹10 share. A student in no group gets 409 `join_mentor_first`. `GET /missions` has `has_mentor`. `GET /mentor/missions` lists photos from the mentor's current mentees; `POST /mentor/missions/{task_id}/decide` approves (ledger: student, mentor, Kaabil) or asks for a new photo with a note; the student is told in the app (`mission_decided`).
+- **Alerts:** distress in a chat, a scholarship check where the rules and the AI differ, and a photo to sign reach every mentor of the student as in-app notifications (`services/mentor_alerts.py`, kinds `distress`, `eligibility_check`, `mission_to_sign`; a tap opens the student or Missions to sign). Each is stored once per mentor and subject.
+- **Jobs and referrals:** `GET /mentor/jobs` lists organisations' openings and employers' published WhatsApp vacancies (`employer_jobs`) in one shape (`source`: `opening` or `employer_job`), the mentor's paths and district first, each with the mentees already referred. `GET /mentor/mentees` lists group members, then students in one-to-one chats. `POST /referrals` takes `opening_id` or `employer_job_id` (exactly one); only mentees (403 `not_your_mentee`); the same mentee and job again returns the first referral; the student is alerted.
+- **Modules:** `POST /mentor/modules` (title, about, paths, language, price ₹0 to ₹5000, 1 to 20 lessons with an optional link), `GET /mentor/modules` (modules, sales, earnings), `PATCH /mentor/modules/{id}` (own only; `active: false` stops new sales, buyers keep it). Students: `GET /modules` (their plan's paths first, then their mentors' modules; lesson text only once owned), `GET /modules/{id}`, `POST /modules/{id}/buy`. Demo build: payment is simulated; each purchase is written once to `module_purchases` with the split (80% mentor, 20% Kaabil, `shared/modules.py`) and the mentor is alerted.
+- Profiles are not checked: `/teacher/profiles` and the verify endpoint are gone, the card has no `verified` field, and older profiles (`waiting_teacher`, `verified`, `changes_requested`) read as `saved`. Older mission tasks and ledger entries signed by a teacher read with the teacher as `mentor_id` / payee `mentor`.
+
+## Teacher endpoints (older)
+
+- Kept for older data; the app no longer opens for teacher accounts.
 - A teacher (a phone given the `teacher` role by `seed_users`) makes a class with `POST /teacher/classes` and gets a 6-character join code; `GET /teacher/classes` lists them with the code and how many students joined.
-- A student joins with `POST /me/class` and the code (a wrong code is `class_not_found`). `GET /me` then shows `school_class`. A profile already waiting for a check when the student joins raises a "profile to verify" alert for the new teacher, since alerts only reach a teacher once the student is in their class.
-- `GET /teacher/profiles` lists profiles waiting for a check from the teacher's own students. `POST /teacher/profiles/{student_id}/verify` with `decision: verify` marks the profile and the Kaabil Card verified (`verified_on`, `verified_by`); `request_changes` needs a `note`, which the student sees as `teacher_note`. Either closes the "profile to verify" alert. A student's edit sends the profile back to waiting.
-- `GET /teacher/alerts` lists open alerts (distress, profile to verify, eligibility check) about students still in the teacher's classes; `POST /teacher/alerts/{id}/close` closes one.
-- A teacher never sees or checks another teacher's students (404).
+- A student joins with `POST /me/class` and the code (a wrong code is `class_not_found`). `GET /me` then shows `school_class`.
+- `GET /teacher/alerts` lists open alerts made before 2026-11-28 about students still in the teacher's classes; `POST /teacher/alerts/{id}/close` closes one.
+- A teacher never sees another teacher's students (404).
 
 ## Stored files
 
@@ -218,7 +226,7 @@ English fillable PDF forms only, for the demo (decided 2026-11-28). Student endp
 - **Errors:** always `{"error": {"code": "...", "message": "..."}}`; request validation errors use FastAPI's 422 shape.
 - **One chat endpoint:** `POST /chat/turn` (flat multipart fields plus optional `audio`). Profile, Career (Plan my path) and Eligibility (Find money) are functional. An identical `message_id` retry returns the cached reply with `replayed=true`; changing its payload returns 409. The `stage` tells the app which screen to show.
 - Ownership is checked before loading a checkpoint. MongoDB leases serialize concurrent messages. An unfinished message must be retried before a new answer. A failed model node resumes from saved progress; a completed graph is reused if reply delivery failed.
-- Confirmation saves a profile and unverified Kaabil Card with `waiting_teacher` status. A linked class receives an idempotent teacher alert. Distress stops the conversation and queues a class-scoped alert; replies do not claim a teacher was contacted when no class is linked.
+- Confirmation saves a profile and its Kaabil Card with `saved` status; no one is alerted. Distress stops the conversation and alerts the student's mentors once (in-app); replies do not claim a mentor was contacted.
 - **Uploads:** chat audio and mission photos are multipart. Mission photo details go in the `meta` form field as JSON.
 
 ## Conventions

@@ -216,39 +216,6 @@ class HomeTile extends StatelessWidget {
   );
 }
 
-/// Teacher check status. Always an icon plus a word, never colour alone.
-class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.verified, this.onBlue = false});
-
-  final bool verified;
-  final bool onBlue;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
-    return Container(
-      key: Key(verified ? 'badge-verified' : 'badge-waiting'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: verified ? K.greenTint : K.amberTint, borderRadius: BorderRadius.circular(20)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(verified ? Icons.verified : Icons.hourglass_top, size: 16, color: verified ? K.green : K.amber),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              verified
-                  ? app.l('Verified by teacher', 'टीचर ने जाँचा', 'शिक्षकांनी तपासले')
-                  : app.l('Waiting for teacher check', 'टीचर की जाँच बाकी', 'शिक्षकांची तपासणी बाकी'),
-              style: TextStyle(fontSize: 13, color: verified ? K.greenInk : K.amberInk, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The big saffron mic. Red while recording.
 class MicButton extends StatelessWidget {
   const MicButton({super.key, required this.recording, required this.tooltip, required this.onPressed, this.size = 96});

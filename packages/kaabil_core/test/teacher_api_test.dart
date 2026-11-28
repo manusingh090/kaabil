@@ -34,7 +34,7 @@ void main() {
     expect(me.institution, 'Satara College');
   });
 
-  test('teacher calls: classes, profiles to check, verify, alerts', () async {
+  test('teacher calls (older endpoints): classes and alerts', () async {
     final seen = <String>[];
     final api = KaabilApi(
       baseUrl: 'http://srv',
@@ -51,39 +51,6 @@ void main() {
                 'student_count': 3
               }
             ]);
-          case '/teacher/profiles':
-            return _json([
-              {
-                'student_id': 's1',
-                'name': 'Rahul',
-                'class_name': 'B.Com 2',
-                'fields': {
-                  'skills': ['phone repair']
-                },
-                'studies': {'course_level': 'ug', 'course_name': 'B.Com', 'year_of_study': 2},
-                'status': 'waiting_teacher',
-                'card': {
-                  'first_name': 'Rahul',
-                  'strengths': ['phone repair'],
-                  'interests': [],
-                  'goals': []
-                },
-                'updated_at': '2026-11-21T10:00:00Z',
-              }
-            ]);
-          case '/teacher/profiles/s1/verify':
-            expect(jsonDecode(req.body), {'decision': 'request_changes', 'note': 'Add tailoring'});
-            return _json({
-              'student_id': 's1',
-              'name': 'Rahul',
-              'class_name': 'B.Com 2',
-              'fields': <String, dynamic>{},
-              'studies': <String, dynamic>{},
-              'status': 'changes_requested',
-              'card': null,
-              'teacher_note': 'Add tailoring',
-              'updated_at': '2026-11-21T10:00:00Z',
-            });
           case '/teacher/alerts':
             return _json([
               {
@@ -102,14 +69,9 @@ void main() {
     final classes = await api.teacherClasses();
     expect(classes.single.joinCode, 'AB23CD');
     expect(classes.single.studentCount, 3);
-    final waiting = await api.profilesToCheck();
-    expect(waiting.single.card?.strengths, ['phone repair']);
-    expect(waiting.single.studies.courseName, 'B.Com');
-    final changed = await api.checkProfile('s1', verify: false, note: ' Add tailoring ');
-    expect(changed.status, 'changes_requested');
     final alerts = await api.teacherAlerts();
     expect(alerts.single.kind, 'distress');
-    expect(seen, contains('POST /teacher/profiles/s1/verify'));
+    expect(seen, ['GET /teacher/classes', 'GET /teacher/alerts']);
   });
 
   test('teacher students: the list and one student', () async {
@@ -122,7 +84,7 @@ void main() {
       'studies': {'course_level': 'ug', 'course_name': 'B.Com', 'year_of_study': 2, 'district': 'Satara'},
       'studies_label': 'B.Com, year 2',
       'place': 'Satara',
-      'know_me': 'verified',
+      'know_me': 'saved',
       'path_count': 7,
       'top_paths': ['Accountant (Tally + GST)'],
       'money': {'eligible': 1, 'not_sure': 2, 'not_eligible': 1},
@@ -156,7 +118,7 @@ void main() {
     );
     final list = await api.teacherStudents(classId: '665f1c2ab3e4d5f6a7b8c9d9');
     final r = list.single;
-    expect((r.knowMe, r.pathCount, r.eligible, r.notSure, r.moneyChecked), ('verified', 7, 1, 2, true));
+    expect((r.knowMe, r.pathCount, r.eligible, r.notSure, r.moneyChecked), ('saved', 7, 1, 2, true));
     expect((r.studies.courseName, r.studiesLabel, r.place), ('B.Com', 'B.Com, year 2', 'Satara'));
     final d = await api.teacherStudent(r.studentId);
     expect(d.summary.moneyChecked, isFalse);

@@ -12,7 +12,7 @@ Login, Home, Know me, My paths and My scholarships, from the student app (`app/l
 
 ![System architecture](images/system_architecture.png)
 
-- **One Flutter app** for students, teachers, partners and mentors. The login role decides the view.
+- **One Flutter app** for students, mentors and employers (the mentor view replaced the teacher view on 2026-11-28). The login role decides the view.
 - **Main backend (FastAPI + LangGraph):** checks the login token and role on every call, runs the agents, talks to MongoDB and the LLM.
 - **Voice inside FastAPI:** the existing Sarvam API client handles speech and translation when configured. OpenRouter translates typed Hindi/Marathi when Sarvam is absent.
 - **MongoDB + vector search:** profiles, careers, schemes, missions, and the conversation state for each thread.

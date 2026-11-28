@@ -126,7 +126,7 @@ def test_plan_my_path_from_a_saved_profile(client: TestClient, career_api: FakeA
     facts = {f["key"]: f["value"] for f in profile["facts"] if f["confirmed"]}
     assert facts["school_stream"] == "science_pcb" and facts["age"] == 17
     assert facts["can_relocate"] == "district" and facts["class_level"] == 12
-    assert profile["status"] == "waiting_teacher"  # career facts do not touch the teacher's check
+    assert profile["status"] == "saved"  # career facts do not touch the card
     # Know me had no studies here, so Plan my path's class and place now show on the card too.
     assert (profile["card"]["studies"], profile["card"]["place"]) == ("Class 12", "Satara, Maharashtra")
 

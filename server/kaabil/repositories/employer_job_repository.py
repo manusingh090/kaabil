@@ -65,6 +65,10 @@ class EmployerJobRepository:
             },
         )
 
+    async def get(self, job_id: str) -> EmployerJob | None:
+        raw = await self.rows.find_one({"_id": job_id})
+        return EmployerJob.model_validate(raw) if raw else None
+
     async def list_jobs(self, query: dict[str, Any]) -> list[EmployerJob]:
         return [EmployerJob.model_validate(r) async for r in self.rows.find(query).sort("created_at", -1)]
 

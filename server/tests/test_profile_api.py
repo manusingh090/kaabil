@@ -48,7 +48,7 @@ def test_card_is_shareable_as_soon_as_the_profile_is_saved(client: TestClient) -
     assert isinstance(code, str) and len(code) == 8
     public = client.get(f"/cards/{code}")
     assert public.status_code == 200
-    assert public.json()["card"]["verified"] is False
+    assert "verified" not in public.json()["card"], "no one checks the card"
     assert public.json()["card"]["strengths"] == ["phone repair"]
     assert "facts" not in public.json() and "student_id" not in public.json()
 
@@ -60,17 +60,28 @@ def test_redoing_the_interview_keeps_the_same_share_code(client: TestClient) -> 
     assert first == second
 
 
-def test_teacher_verification_shows_on_the_public_card(client: TestClient, settings: Settings) -> None:
+def test_a_card_a_teacher_checked_before_still_reads(client: TestClient, settings: Settings) -> None:
+    """Profiles saved before 2026-11-28 carry a teacher's check; they read as saved, without it."""
     token = login(client)["access_token"]
     code = saved_profile(client, token)["card"]["share_code"]
-    # Teacher verification is a later feature; simulate its result in the database.
     db_client: MongoClient[dict[str, Any]]
     with MongoClient(MONGO_URL) as db_client:
         db_client[settings.mongo_db]["profiles"].update_one(
             {"card.share_code": code},
-            {"$set": {"status": "verified", "card.verified": True, "card.verified_on": "2026-11-19"}},
+            {
+                "$set": {
+                    "status": "verified",
+                    "card.verified": True,
+                    "card.verified_on": "2026-11-19",
+                    "verified_by": "665f1c2ab3e4d5f6a7b8c9d0",
+                    "teacher_note": None,
+                }
+            },
         )
-    assert client.get(f"/cards/{code}").json()["card"]["verified"] is True
+    card = client.get(f"/cards/{code}").json()["card"]
+    assert card["strengths"] == ["phone repair"] and "verified" not in card
+    mine = client.get("/profile/me", headers=bearer(token)).json()
+    assert mine["status"] == "saved" and "teacher_note" not in mine
 
 
 def test_unknown_or_malformed_codes(client: TestClient) -> None:
@@ -92,19 +103,13 @@ def test_student_edits_the_profile_and_the_card_follows(client: TestClient, sett
     client.patch("/me", headers=bearer(token), json={"name": "Rahul Patil"})
     before = saved_profile(client, token)
     code = before["card"]["share_code"]
-    # Pretend the teacher had verified it: an edit must send it back for a fresh check.
-    db_client: MongoClient[dict[str, Any]]
-    with MongoClient(MONGO_URL) as db_client:
-        db_client[settings.mongo_db]["profiles"].update_one(
-            {"card.share_code": code}, {"$set": {"status": "verified", "card.verified": True}}
-        )
     response = client.patch("/profile/me", headers=bearer(token), json={"fields": EDITED})
     assert response.status_code == 200, response.text
     edited = response.json()
     assert edited["fields"]["skills"] == ["phone repair", "soldering"]
-    assert edited["status"] == "waiting_teacher"
+    assert edited["status"] == "saved", "the edit shows at once; no one checks it"
     assert edited["card"]["share_code"] == code
-    assert (edited["card"]["first_name"], edited["card"]["verified"]) == ("Rahul", False)
+    assert edited["card"]["first_name"] == "Rahul"
     assert client.get(f"/cards/{code}").json()["card"]["strengths"] == ["phone repair", "soldering"]
 
 

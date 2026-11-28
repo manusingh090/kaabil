@@ -14,12 +14,12 @@ Map<String, dynamic> _mission({String? status, String? note}) => {
       'why': 'पंचायत गर्मी से पहले मरम्मत की योजना बना सके।',
       'steps': ['एक', 'दो', 'तीन'],
       'skill': 'फ़ील्ड सर्वे',
-      'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+      'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
       'funded_by': 'CSR partner (demo)',
       'minutes': 45,
       'task_id': status == null ? null : '665f1c2ab3e4d5f6a7b8c9d1',
       'status': status,
-      'teacher_note': note,
+      'mentor_note': note,
       'submitted_at': null,
     };
 
@@ -34,7 +34,7 @@ void main() {
         switch (req.url.path) {
           case '/missions':
             return _json({
-              'in_class': true,
+              'has_mentor': true,
               'earnings': {'approved': 1, 'owed': 0, 'held_for_guardian': 70},
               'missions': [_mission(status: 'redo', note: 'Show the taps too'), _mission()],
             });
@@ -50,11 +50,11 @@ void main() {
       }),
     );
     final list = await api.villageMissions(lang: 'hi');
-    expect(list.inClass, isTrue);
+    expect(list.hasMentor, isTrue);
     expect(list.earnings.heldForGuardian, 70);
     expect(list.earnings.total, 70);
     expect(list.missions.first.canSendPhoto, isTrue);
-    expect(list.missions.first.teacherNote, 'Show the taps too');
+    expect(list.missions.first.mentorNote, 'Show the taps too');
     expect(list.missions.last.isMine, isFalse);
     expect(list.missions.last.pay.total, 100);
 
@@ -73,35 +73,35 @@ void main() {
     ]);
   });
 
-  test('accept without a class gives the server code', () async {
+  test('accept without a mentor gives the server code', () async {
     final api = KaabilApi(
       baseUrl: 'http://srv',
       client: MockClient((req) async => _json({
-            'error': {'code': 'join_class_first', 'message': 'Join your class first'}
+            'error': {'code': 'join_mentor_first', 'message': 'Join a mentor group first'}
           }, 409)),
     );
     expect(
       () => api.acceptVillageMission('water_tank_check'),
-      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'join_class_first')),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'join_mentor_first')),
     );
   });
 
-  test('teacher: missions to sign, the photo, and a decision', () async {
+  test('mentor: missions to sign, the photo, and a decision', () async {
     final api = KaabilApi(
       baseUrl: 'http://srv',
       client: MockClient((req) async {
         switch (req.url.path) {
-          case '/teacher/missions':
+          case '/mentor/missions':
             return _json([
               {
                 'task_id': 't1',
                 'student_id': 's1',
                 'student_name': 'Rahul',
-                'class_name': 'B.Com 2',
+                'cohort_name': 'Sarkari naukri study group',
                 'mission_id': 'water_tank_check',
                 'title': 'Check the village water tank',
                 'photo_shows': 'A village water tank',
-                'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+                'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
                 'submitted_at': '2026-11-25T10:30:00Z',
                 'attempts': 1,
                 'check': {
@@ -139,9 +139,9 @@ void main() {
           case '/missions/tasks/t1/photo':
             expect(req.headers['authorization'], 'Bearer tok');
             return http.Response.bytes([0xff, 0xd8], 200, headers: {'content-type': 'image/jpeg'});
-          case '/teacher/missions/t1/decide':
+          case '/mentor/missions/t1/decide':
             expect(jsonDecode(req.body), {'decision': 'approve'});
-            return _json({'task_id': 't1', 'status': 'approved', 'student_rupees': 70, 'teacher_rupees': 10});
+            return _json({'task_id': 't1', 'status': 'approved', 'student_rupees': 70, 'mentor_rupees': 10});
         }
         return _json({}, 404);
       }),
@@ -155,9 +155,12 @@ void main() {
     expect((review.check.siteDistanceM, review.check.siteRadiusM), (12, 25));
     expect((review.check.look, review.check.summary), ('fine', 'Looks fine'));
     expect(review.flags, isEmpty);
+    expect(review.cohortName, 'Sarkari naukri study group');
+    expect(review.pay.mentor, 10);
     expect(await api.missionPhoto('t1'), [0xff, 0xd8]);
     final decided = await api.decideMission('t1', approve: true);
     expect(decided.studentRupees, 70);
+    expect(decided.mentorRupees, 10);
   });
 
   test('profile carries the Proofs of Skill', () {

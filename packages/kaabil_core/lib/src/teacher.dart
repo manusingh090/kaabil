@@ -32,44 +32,8 @@ class ClassData {
   final int studentCount;
 }
 
-/// A student's profile as their teacher sees it. [status] is waiting_teacher, verified or changes_requested.
-class ProfileReviewData {
-  ProfileReviewData({
-    required this.studentId,
-    required this.name,
-    required this.className,
-    required this.fields,
-    required this.studies,
-    required this.status,
-    this.card,
-    this.teacherNote,
-    this.updatedAt,
-  });
-
-  factory ProfileReviewData.fromJson(Json j) => ProfileReviewData(
-        studentId: j['student_id'] as String,
-        name: (j['name'] as String?) ?? '',
-        className: (j['class_name'] as String?) ?? '',
-        fields: ProfileFields.fromJson((j['fields'] as Json?) ?? const {}),
-        studies: j['studies'] is Json ? Studies.fromJson(j['studies'] as Json) : const Studies(),
-        status: (j['status'] as String?) ?? 'waiting_teacher',
-        card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
-        teacherNote: j['teacher_note'] as String?,
-        updatedAt: _date(j['updated_at']),
-      );
-
-  final String studentId;
-  final String name;
-  final String className;
-  final ProfileFields fields;
-  final Studies studies;
-  final String status;
-  final KaabilCardData? card;
-  final String? teacherNote;
-  final DateTime? updatedAt;
-}
-
-/// Something a teacher should look at. [kind] is distress, profile_to_verify or eligibility_check.
+/// Something a teacher should look at (older teacher endpoints). [kind] is distress, eligibility_check or
+/// mission_to_sign. The app now shows mentors these as notifications.
 class AlertData {
   AlertData({
     required this.id,
@@ -195,8 +159,6 @@ class ClassStudentDetail {
     required this.summary,
     this.fields,
     this.card,
-    this.teacherNote,
-    this.verifiedAt,
     this.paths = const [],
     this.planMadeAt,
     this.schemes = const [],
@@ -208,8 +170,6 @@ class ClassStudentDetail {
         summary: ClassStudentData.fromJson(j),
         fields: j['fields'] is Json ? ProfileFields.fromJson(j['fields'] as Json) : null,
         card: j['card'] is Json ? KaabilCardData.fromJson(j['card'] as Json) : null,
-        teacherNote: j['teacher_note'] as String?,
-        verifiedAt: _date(j['verified_at']),
         paths: [
           for (final p in (j['paths'] as List? ?? const []))
             PathBriefData(
@@ -237,8 +197,6 @@ class ClassStudentDetail {
   /// The five Know me fields; null before Know me.
   final ProfileFields? fields;
   final KaabilCardData? card;
-  final String? teacherNote;
-  final DateTime? verifiedAt;
   final List<PathBriefData> paths;
   final DateTime? planMadeAt;
   final List<SchemeBriefData> schemes;

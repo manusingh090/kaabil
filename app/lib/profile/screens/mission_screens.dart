@@ -15,7 +15,7 @@ import '../ui.dart';
 import 'mentor_screens.dart' show callNumber;
 
 /// Village Missions for students are employer jobs ([MissionsScreen]). The CSR catalogue missions
-/// ([MissionScreen], signed by the teacher in [MissionSignScreen]) stay for mentors to refer later and
+/// ([MissionScreen], signed by the student's mentor in [MissionSignScreen]) stay for mentors to refer later and
 /// are no longer listed for students.
 
 void _say(BuildContext context, String text) =>
@@ -35,13 +35,13 @@ class MissionStatus extends StatelessWidget {
         Icons.verified,
         K.greenTint,
         K.greenInk,
-        app.l('Done and signed', 'पूरा, टीचर ने माना', 'पूर्ण, शिक्षकांनी मान्य केले'),
+        app.l('Done and signed', 'पूरा, मेंटर ने माना', 'पूर्ण, मार्गदर्शकांनी मान्य केले'),
       ),
       'submitted' => (
         Icons.hourglass_top,
         K.amberTint,
         K.amberInk,
-        app.l('Teacher is checking', 'टीचर जाँच रहे हैं', 'शिक्षक तपासत आहेत'),
+        app.l('Mentor is checking', 'मेंटर जाँच रहे हैं', 'मार्गदर्शक तपासत आहेत'),
       ),
       'redo' => (
         Icons.replay,
@@ -472,11 +472,11 @@ class _MissionScreenState extends State<MissionScreen> {
       if (mounted) {
         _say(
           context,
-          e.code == 'join_class_first'
+          e.code == 'join_mentor_first'
               ? app.l(
-                  'Join your class on Home first: your teacher checks every mission.',
-                  'पहले होम पर अपनी कक्षा से जुड़ें: हर काम टीचर जाँचते हैं।',
-                  'आधी होमवर तुमच्या वर्गात सामील व्हा: प्रत्येक काम शिक्षक तपासतात.',
+                  "Join a mentor's group first: your mentor checks every mission.",
+                  'पहले किसी मेंटर के ग्रुप से जुड़ें: हर काम मेंटर जाँचते हैं।',
+                  'आधी एखाद्या मार्गदर्शकाच्या गटात सामील व्हा: प्रत्येक काम मार्गदर्शक तपासतात.',
                 )
               : e.message,
         );
@@ -518,7 +518,7 @@ class _MissionScreenState extends State<MissionScreen> {
         setState(() => _m = mine.isEmpty ? _m : mine.first);
         _say(
           context,
-          app.l('Sent. Your teacher will check it.', 'भेज दिया। टीचर इसे जाँचेंगे।', 'पाठवले. शिक्षक ते तपासतील.'),
+          app.l('Sent. Your mentor will check it.', 'भेज दिया। मेंटर इसे जाँचेंगे।', 'पाठवले. मार्गदर्शक ते तपासतील.'),
         );
       }
     } on ApiException catch (e) {
@@ -554,14 +554,14 @@ class _MissionScreenState extends State<MissionScreen> {
                         alignment: Alignment.centerLeft,
                         child: MissionStatus(status: m.status),
                       ),
-                      if (m.status == 'redo' && (m.teacherNote?.isNotEmpty ?? false)) ...[
+                      if (m.status == 'redo' && (m.mentorNote?.isNotEmpty ?? false)) ...[
                         const SizedBox(height: 10),
                         Container(
-                          key: const Key('mission-teacher-note'),
+                          key: const Key('mission-mentor-note'),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(color: K.amberTint, borderRadius: BorderRadius.circular(16)),
                           child: Text(
-                            '${app.l('Your teacher says', 'टीचर का कहना है', 'शिक्षक म्हणतात')}: ${m.teacherNote}',
+                            '${app.l('Your mentor says', 'मेंटर का कहना है', 'मार्गदर्शक म्हणतात')}: ${m.mentorNote}',
                             style: const TextStyle(color: K.amberInk),
                           ),
                         ),
@@ -623,9 +623,9 @@ class _MissionScreenState extends State<MissionScreen> {
                       if (m.status == 'submitted')
                         Text(
                           app.l(
-                            'Your teacher will look at the photo and sign it.',
-                            'टीचर फ़ोटो देखकर इसे मानेंगे।',
-                            'शिक्षक फोटो पाहून ते मान्य करतील.',
+                            'Your mentor will look at the photo and sign it.',
+                            'मेंटर फ़ोटो देखकर इसे मानेंगे।',
+                            'मार्गदर्शक फोटो पाहून ते मान्य करतील.',
                           ),
                           style: K.body,
                         ),
@@ -711,7 +711,7 @@ class _PaySplit extends StatelessWidget {
             child: Row(
               children: [
                 part(app.l('you', 'आपको', 'तुम्हाला'), pay.student, K.greenTint, K.greenInk),
-                part(app.l('teacher', 'टीचर', 'शिक्षक'), pay.teacher, K.amberTint, K.amberInk),
+                part(app.l('mentor', 'मेंटर', 'मार्गदर्शक'), pay.mentor, K.amberTint, K.amberInk),
                 part('Kaabil', pay.kaabil, K.blueTint, K.blue),
               ],
             ),
@@ -722,9 +722,9 @@ class _PaySplit extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- teacher
+// ---------------------------------------------------------------- mentor
 
-/// One mission photo the teacher signs: the photo, the Proof Checker's advice, Approve or Ask again.
+/// One mission photo the mentor signs: the photo, the Proof Checker's advice, Approve or Ask again.
 class MissionSignScreen extends StatefulWidget {
   const MissionSignScreen({super.key, required this.item});
 
@@ -759,9 +759,9 @@ class _MissionSignScreenState extends State<MissionSignScreen> {
         context,
         approve
             ? app.l(
-                'Signed. The student gets the Proof of Skill and ₹${widget.item.pay.student}; you get ₹${widget.item.pay.teacher}.',
-                'मान लिया। छात्र को हुनर का सबूत और ₹${widget.item.pay.student} मिलेंगे; आपको ₹${widget.item.pay.teacher}।',
-                'मान्य केले. विद्यार्थ्याला कौशल्याचा पुरावा आणि ₹${widget.item.pay.student}; तुम्हाला ₹${widget.item.pay.teacher}.',
+                'Signed. The student gets the Proof of Skill and ₹${widget.item.pay.student}; you get ₹${widget.item.pay.mentor}.',
+                'मान लिया। छात्र को हुनर का सबूत और ₹${widget.item.pay.student} मिलेंगे; आपको ₹${widget.item.pay.mentor}।',
+                'मान्य केले. विद्यार्थ्याला कौशल्याचा पुरावा आणि ₹${widget.item.pay.student}; तुम्हाला ₹${widget.item.pay.mentor}.',
               )
             : app.l('Sent back with your note.', 'आपके नोट के साथ वापस भेजा।', 'तुमच्या नोंदीसह परत पाठवले.'),
       );
@@ -797,7 +797,7 @@ class _MissionSignScreenState extends State<MissionSignScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('${item.studentName} · ${item.className}', style: K.small),
+                      Text([item.studentName, if (item.cohortName.isNotEmpty) item.cohortName].join(' · '), style: K.small),
                       Text(item.title, style: K.display(22)),
                       const SizedBox(height: 4),
                       Text(

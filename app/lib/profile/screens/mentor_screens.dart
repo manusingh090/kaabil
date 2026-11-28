@@ -14,6 +14,8 @@ import '../reply_player.dart';
 import '../ui.dart';
 import 'alerts_screen.dart';
 import 'know_me_screen.dart' show Recorder;
+import 'mission_screens.dart' show MissionSignScreen;
+import 'module_screens.dart';
 
 /// "14:05" today, "27 Nov 14:05" on another day, in the phone's own time.
 String _time(DateTime at) {
@@ -847,6 +849,7 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
 
   Future<void> _load() async {
     final app = context.profileState;
+    app.refreshMentor();
     try {
       final results = await Future.wait([app.api.myCohorts(lang: app.lang), app.api.conversations(lang: app.lang)]);
       if (!mounted) return;
@@ -895,6 +898,61 @@ class _MentorHomeScreenState extends State<MentorHomeScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
                 child: Text(app.l('Your groups and students', 'आपके ग्रुप और छात्र', 'तुमचे गट आणि विद्यार्थी'), style: K.small),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    HomeTile(
+                      key: const Key('mentor-missions'),
+                      icon: app.missionsToSign.isEmpty ? Icons.handyman_outlined : Icons.pending_actions,
+                      tint: K.amberTint,
+                      ink: K.amber,
+                      title: app.l('Missions to sign', 'जाँचने के काम', 'तपासायची कामे'),
+                      subtitle: app.missionsToSign.isEmpty
+                          ? app.l('No photos waiting', 'कोई फ़ोटो बाकी नहीं', 'कोणताही फोटो बाकी नाही')
+                          : app.l(
+                              '${app.missionsToSign.length} photos waiting for you',
+                              '${app.missionsToSign.length} फ़ोटो आपकी राह देख रहे हैं',
+                              '${app.missionsToSign.length} फोटो तुमची वाट पाहत आहेत',
+                            ),
+                      tag: app.missionsToSign.isEmpty ? null : '${app.missionsToSign.length}',
+                      onTap: () async {
+                        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MentorMissionsScreen()));
+                        await app.refreshMentor();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    HomeTile(
+                      key: const Key('mentor-jobs'),
+                      icon: Icons.work_outline,
+                      tint: K.blueTint,
+                      ink: K.blue,
+                      title: app.l('Jobs', 'नौकरियाँ', 'नोकऱ्या'),
+                      subtitle: app.l(
+                        'Openings and local jobs; refer your mentees',
+                        'अवसर और स्थानीय काम; अपने छात्रों को भेजें',
+                        'संधी आणि स्थानिक काम; तुमच्या विद्यार्थ्यांची शिफारस करा',
+                      ),
+                      onTap: () => _push(context, const MentorJobsScreen()),
+                    ),
+                    const SizedBox(height: 10),
+                    HomeTile(
+                      key: const Key('mentor-modules'),
+                      icon: Icons.menu_book_outlined,
+                      tint: K.greenTint,
+                      ink: K.green,
+                      title: app.l('My modules', 'मेरे मॉड्यूल', 'माझे मॉड्यूल'),
+                      subtitle: app.l(
+                        'Write short courses and sell them',
+                        'छोटे कोर्स लिखें और बेचें',
+                        'छोटे कोर्स लिहा आणि विका',
+                      ),
+                      onTap: () => _push(context, const MentorModulesScreen()),
+                    ),
+                  ],
+                ),
               ),
               _section(app.l('My groups', 'मेरे ग्रुप', 'माझे गट')),
               if (_cohorts == null)
@@ -971,24 +1029,28 @@ class _StudentPageScreenState extends State<StudentPageScreen> {
 
   Future<void> _refer() async {
     final app = context.profileState;
-    final openings = await app.api.openings();
+    final jobs = await app.api.mentorJobs();
     if (!mounted) return;
-    final chosen = await showDialog<OpeningData>(
+    final chosen = await showDialog<JobData>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(app.l('Refer to an opening', 'किसी अवसर के लिए भेजें', 'संधीसाठी शिफारस')),
+        title: Text(app.l('Refer to a job', 'किसी नौकरी के लिए भेजें', 'नोकरीसाठी शिफारस')),
         children: [
-          for (final o in openings)
+          for (final j in jobs)
             SimpleDialogOption(
-              key: Key('opening-${o.id}'),
-              onPressed: () => Navigator.pop(ctx, o),
-              child: Text('${o.title} · ${o.organisation?.name ?? ''}'),
+              key: Key('job-${j.id}'),
+              onPressed: () => Navigator.pop(ctx, j),
+              child: Text([j.title, ?j.employer, ?j.pay].join(' · ')),
             ),
         ],
       ),
     );
     if (chosen != null) {
-      await app.api.refer(widget.studentId, chosen.id);
+      try {
+        await app.api.referToJob(widget.studentId, chosen);
+      } on ApiException catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
       await _load();
     }
   }
@@ -1065,10 +1127,271 @@ class _StudentPageScreenState extends State<StudentPageScreen> {
                   if (p.referrals.isNotEmpty) ...[
                     _section(app.l('Referrals', 'भेजे गए अवसर', 'शिफारसी')),
                     for (final r in p.referrals)
-                      ListTile(leading: const Icon(Icons.work_outline), title: Text(r.opening?.title ?? ''), subtitle: Text(r.status)),
+                      ListTile(
+                        leading: const Icon(Icons.work_outline),
+                        title: Text(r.job?.title ?? r.opening?.title ?? ''),
+                        subtitle: Text([?r.job?.employer, r.status].join(' · ')),
+                      ),
                   ],
                 ],
               ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- mentor: missions and jobs
+
+/// Mentors: Village Mission photos from their mentees waiting for a decision.
+class MentorMissionsScreen extends StatelessWidget {
+  const MentorMissionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final items = app.missionsToSign;
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: app.refreshMentor,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ScreenHeader(
+                en: 'Missions to sign',
+                hi: 'जाँचने के काम',
+                mr: 'तपासायची कामे',
+                below: Text(
+                  app.l(
+                    'You sign your mentees\' Village Missions. The checks only advise; you decide.',
+                    'आप अपने छात्रों के गाँव के काम मानते हैं। जाँच सिर्फ़ सलाह है; फ़ैसला आपका।',
+                    'तुम्ही तुमच्या विद्यार्थ्यांची गावातील कामे मान्य करता. तपासणी फक्त सल्ला आहे; निर्णय तुमचा.',
+                  ),
+                  style: K.small,
+                ),
+              ),
+              if (items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(app.l('No photos waiting.', 'कोई फ़ोटो बाकी नहीं।', 'कोणताही फोटो बाकी नाही.'), style: K.small),
+                ),
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: HomeTile(
+                    key: Key('sign-${item.taskId}'),
+                    icon: item.flags.isEmpty ? Icons.handyman_outlined : Icons.warning_amber_rounded,
+                    tint: K.amberTint,
+                    ink: K.amber,
+                    title: '${item.studentName} · ${item.title}',
+                    subtitle: item.flags.isEmpty ? item.cohortName : item.flags.first,
+                    onTap: () => _push(context, MissionSignScreen(item: item)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mentors: every job they can refer mentees to (organisations' openings and local jobs from WhatsApp).
+class MentorJobsScreen extends StatefulWidget {
+  const MentorJobsScreen({super.key});
+
+  @override
+  State<MentorJobsScreen> createState() => _MentorJobsScreenState();
+}
+
+class _MentorJobsScreenState extends State<MentorJobsScreen> {
+  List<JobData>? _jobs;
+  List<MenteeData> _mentees = const [];
+  String? _error;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    final app = context.profileState;
+    try {
+      final results = await Future.wait([app.api.mentorJobs(), app.api.mentees(lang: app.lang)]);
+      if (!mounted) return;
+      setState(() {
+        _jobs = results[0] as List<JobData>;
+        _mentees = results[1] as List<MenteeData>;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _refer(JobData job) async {
+    final app = context.profileState;
+    final note = TextEditingController();
+    final picked = <String>{};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setInner) => AlertDialog(
+          title: Text(app.l('Refer to ${job.title}', '${job.title} के लिए भेजें', '${job.title} साठी शिफारस')),
+          content: SizedBox(
+            width: 360,
+            child: _mentees.isEmpty
+                ? Text(
+                    app.l(
+                      'No mentees yet: students in your groups or chats show here.',
+                      'अभी कोई छात्र नहीं: आपके ग्रुप या चैट के छात्र यहाँ दिखेंगे।',
+                      'अजून विद्यार्थी नाहीत: तुमच्या गटातील किंवा चॅटमधील विद्यार्थी इथे दिसतील.',
+                    ),
+                  )
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final m in _mentees)
+                        CheckboxListTile(
+                          key: Key('mentee-${m.id}'),
+                          value: picked.contains(m.id) || job.referred.contains(m.id),
+                          onChanged: job.referred.contains(m.id)
+                              ? null
+                              : (v) => setInner(() => v == true ? picked.add(m.id) : picked.remove(m.id)),
+                          title: Text(m.name),
+                          subtitle: Text(
+                            job.referred.contains(m.id)
+                                ? app.l('Already referred', 'पहले से भेजा', 'आधीच शिफारस केली')
+                                : [?m.studies, ...m.careers.take(1)].join(' · '),
+                          ),
+                        ),
+                      TextField(
+                        key: const Key('refer-note'),
+                        controller: note,
+                        maxLength: 300,
+                        decoration: InputDecoration(labelText: app.l('Note for them', 'उनके लिए नोट', 'त्यांच्यासाठी टीप')),
+                      ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(app.l('Cancel', 'रद्द', 'रद्द'))),
+            FilledButton(
+              key: const Key('send-referral'),
+              onPressed: picked.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: Text(app.l('Refer', 'भेजें', 'शिफारस करा')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || picked.isEmpty) return;
+    try {
+      for (final id in picked) {
+        await app.api.referToJob(id, job, note: note.text.trim());
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              app.l(
+                'Referred ${picked.length}. They see it in the app.',
+                '${picked.length} को भेजा। उन्हें ऐप में दिखेगा।',
+                '${picked.length} जणांची शिफारस केली. त्यांना ॲपमध्ये दिसेल.',
+              ),
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.profileState;
+    final jobs = _jobs;
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ScreenHeader(
+                en: 'Jobs',
+                hi: 'नौकरियाँ',
+                mr: 'नोकऱ्या',
+                below: Text(
+                  app.l(
+                    'Openings from organisations and local jobs from WhatsApp. Your paths and district first.',
+                    'संस्थाओं के अवसर और WhatsApp से आए स्थानीय काम। आपके रास्ते और ज़िला पहले।',
+                    'संस्थांच्या संधी आणि WhatsApp वरून आलेली स्थानिक कामे. तुमचे मार्ग आणि जिल्हा आधी.',
+                  ),
+                  style: K.small,
+                ),
+              ),
+              if (_error != null)
+                Padding(padding: const EdgeInsets.all(20), child: Text(_error!, style: K.small))
+              else if (jobs == null)
+                const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+              else if (jobs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(app.l('No jobs yet.', 'अभी कोई नौकरी नहीं।', 'अजून नोकऱ्या नाहीत.'), style: K.small),
+                ),
+              for (final j in jobs ?? const <JobData>[])
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Container(
+                    key: Key('job-${j.id}'),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: K.surface,
+                      border: Border.all(color: K.line),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(j.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text([?j.employer, ?j.place, ?j.pay].join(' · '), style: K.small),
+                        if (j.about.isNotEmpty) ...[const SizedBox(height: 4), Text(j.about, style: K.body)],
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            Tag(j.fromWhatsApp ? app.l('Local, WhatsApp', 'स्थानीय, WhatsApp', 'स्थानिक, WhatsApp') : j.kind),
+                            if (j.fitsYourPaths) Tag(app.l('Your paths', 'आपके रास्ते', 'तुमचे मार्ग'), blue: true),
+                            if (j.nearYou) Tag(app.l('Your district', 'आपका ज़िला', 'तुमचा जिल्हा'), blue: true),
+                            if (j.referred.isNotEmpty)
+                              Tag(app.l('${j.referred.length} referred', '${j.referred.length} भेजे', '${j.referred.length} शिफारसी')),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.tonalIcon(
+                            key: Key('refer-${j.id}'),
+                            icon: const Icon(Icons.send_outlined),
+                            label: Text(app.l('Refer a mentee', 'छात्र को भेजें', 'विद्यार्थ्याची शिफारस')),
+                            onPressed: () => _refer(j),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

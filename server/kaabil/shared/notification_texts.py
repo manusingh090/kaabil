@@ -118,6 +118,37 @@ TEXTS: Mapping[str, Mapping[Lang, str]] = {
         "hi": "आपके मेंटर ने आपको {opening} के लिए सुझाया है।",
         "mr": "तुमच्या मेंटरनी {opening} साठी तुमची शिफारस केली आहे.",
     },
+    # To the mentor about one of their mentees (they took over from the class teacher on 2026-11-28).
+    "mentor.distress": {
+        "en": "{name} sounded upset while talking to Kaabil. Please check on them.",
+        "hi": "Kaabil से बात करते समय {name} परेशान लगे। कृपया उनका हाल पूछिए।",
+        "mr": "Kaabil शी बोलताना {name} अस्वस्थ वाटले. कृपया त्यांची चौकशी करा.",
+    },
+    "mentor.eligibility_check": {
+        "en": "{name}'s scholarship check needs you: the rules and the AI differ.",
+        "hi": "{name} की छात्रवृत्ति जाँच में आपकी ज़रूरत है: नियम और AI अलग कह रहे हैं।",
+        "mr": "{name} यांच्या शिष्यवृत्ती तपासणीत तुमची गरज आहे: नियम आणि AI वेगळे सांगतात.",
+    },
+    "mentor.mission_to_sign": {
+        "en": "{name} sent a photo for {mission}. Please check it.",
+        "hi": "{name} ने {mission} का फ़ोटो भेजा है। कृपया उसे जाँचिए।",
+        "mr": "{name} यांनी {mission} चा फोटो पाठवला आहे. कृपया तो तपासा.",
+    },
+    "mission.approved": {
+        "en": "Your mentor approved {mission}. ₹{pay} is yours, and it is on your Kaabil Card.",
+        "hi": "आपके मेंटर ने {mission} मंज़ूर किया। ₹{pay} आपके हैं, और यह आपके Kaabil Card पर है।",
+        "mr": "तुमच्या मेंटरनी {mission} मंजूर केले. ₹{pay} तुमचे आहेत, आणि हे तुमच्या Kaabil Card वर आहे.",
+    },
+    "mission.redo": {
+        "en": "Your mentor asked for a new photo for {mission}: {note}",
+        "hi": "आपके मेंटर ने {mission} के लिए नया फ़ोटो माँगा है: {note}",
+        "mr": "तुमच्या मेंटरनी {mission} साठी नवीन फोटो मागितला आहे: {note}",
+    },
+    "module.sold": {
+        "en": "{name} bought your module {module}. You earn ₹{pay}.",
+        "hi": "{name} ने आपका मॉड्यूल {module} खरीदा। आपको ₹{pay} मिलेंगे।",
+        "mr": "{name} यांनी तुमचे मॉड्यूल {module} घेतले. तुम्हाला ₹{pay} मिळतील.",
+    },
 }
 
 FALLBACK: Mapping[Lang, str] = {
@@ -143,7 +174,20 @@ def render(text_key: str, values: Mapping[str, str | int], lang: Lang) -> str:
     return template.format_map({k: str(v) for k, v in values.items()})
 
 
-Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors", "know_me", "money", "job"]
+Screen = Literal[
+    "scheme",
+    "mission",
+    "conversation",
+    "cohort",
+    "card",
+    "mentors",
+    "know_me",
+    "money",
+    "job",
+    "student",
+    "missions_to_sign",
+    "modules",
+]
 
 
 class NotificationTarget(Model):
@@ -176,4 +220,12 @@ def target_for(kind: str, values: Mapping[str, str | int]) -> NotificationTarget
         return NotificationTarget(screen="card")
     if kind == "referral":
         return NotificationTarget(screen="mentors")
+    if kind in ("distress", "eligibility_check") and value("student_id"):
+        return NotificationTarget(screen="student", id=value("student_id"))
+    if kind == "mission_to_sign":
+        return NotificationTarget(screen="missions_to_sign", id=value("task_id"))
+    if kind == "mission_decided" and value("mission_id"):
+        return NotificationTarget(screen="mission", id=value("mission_id"))
+    if kind == "module_sale":
+        return NotificationTarget(screen="modules", id=value("module_id"))
     return None

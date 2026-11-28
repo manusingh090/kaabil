@@ -1,9 +1,12 @@
 """Village Missions: a student takes on a real village task, sends a photo, the Proof Checker advises,
-the teacher signs, and the CSR money is recorded in the ledger (₹70 student, ₹10 teacher, ₹20 Kaabil).
+their mentor signs, and the CSR money is recorded in the ledger (₹70 student, ₹10 mentor, ₹20 Kaabil).
+
+The signing mentor is the student's main mentor: the mentor of the first cohort they joined (until
+2026-11-28 it was the class teacher).
 
 Guardrails (docs/KAABIL.md, Proof Checker):
-- the teacher always decides; the AI and the code checks only advise
-- photos are shown only to the student and their teacher, and never sent to traces
+- the mentor always decides; the AI and the code checks only advise
+- photos are shown only to the student and their mentor, and never sent to traces
 - a reused photo is flagged (perceptual hash), saying whose it was
 - the place is checked against the mission's sites (the photo's GPS, else the phone's location)
 - a student not known to be 18 or over has their share held for a guardian
@@ -12,6 +15,7 @@ Guardrails (docs/KAABIL.md, Proof Checker):
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -34,18 +38,21 @@ from kaabil.integrations.agents.proof import (
     hash_distance,
     read_photo,
 )
-from kaabil.models import Alert, LedgerEntry, Mission, MissionSite, MissionTask, Profile, SchoolClass, User
-from kaabil.repositories.alert_repository import AlertRepository
-from kaabil.repositories.class_repository import ClassRepository
+from kaabil.models import LedgerEntry, Mission, MissionSite, MissionTask, Profile, User
+from kaabil.repositories.mentor_repository import MentorRepository
 from kaabil.repositories.mission_repository import MissionRepository, SeenPhoto
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.repositories.place_repository import PlaceRepository
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
+from kaabil.services.mentor_alerts import MentorAlerts, make_mentor_alerts
+from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.teacher_service import student_name
 from kaabil.shared.common import Lang, Verdict, utcnow
 from kaabil.shared.geo import GeoPoint, km_between
 from kaabil.shared.missions import REUSE_DISTANCE, PlaceFrom, ProofCheck, ReusedFrom
+
+log = logging.getLogger(__name__)
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 TIME_GRACE = timedelta(hours=1)
@@ -137,19 +144,21 @@ class MissionService:
         self,
         missions: MissionRepository,
         users: UserRepository,
-        classes: ClassRepository,
+        mentors: MentorRepository,
         profiles: ProfileRepository,
-        alerts: AlertRepository,
         places: PlaceRepository,
         vision: VisionApi | None = None,
+        alerts: MentorAlerts | None = None,
+        notifications: NotificationService | None = None,
     ) -> None:
         self._missions = missions
         self._users = users
-        self._classes = classes
+        self._mentors = mentors
         self._profiles = profiles
-        self._alerts = alerts
         self._places = places
         self._vision = vision
+        self._alerts = alerts
+        self._notifications = notifications
 
     @staticmethod
     def _out(mission: Mission, task: MissionTask | None, lang: Lang) -> MissionOut:
@@ -165,14 +174,18 @@ class MissionService:
             minutes=e.minutes,
             task_id=task.id if task else None,
             status=task.status if task else None,
-            teacher_note=task.teacher_note if task and task.status == "redo" else None,
+            mentor_note=task.mentor_note if task and task.status == "redo" else None,
             submitted_at=task.submitted_at if task else None,
         )
 
-    async def _teacher_of(self, user: User | None) -> SchoolClass | None:
-        if user is None or not user.class_id:
-            return None
-        return await self._classes.get(user.class_id)
+    async def _mentor_of(self, student_id: str) -> str:
+        """The mentor who signs this student's missions; 409 when the student is in no mentor's group."""
+        found = await self._mentors.mentors_of(student_id)
+        if not found:
+            raise ApiError(
+                409, "join_mentor_first", "Join a mentor's group first: your mentor checks every mission"
+            )
+        return found[0]
 
     async def _earnings(self, student_id: str) -> EarningsOut:
         entries = await self._missions.ledger_of(student_id)
@@ -185,7 +198,6 @@ class MissionService:
     # ------------------------------------------------------------ student
 
     async def list_for(self, student_id: str, lang: Lang) -> MissionsOut:
-        user = await self._users.get(student_id)
         tasks = {t.mission_id: t for t in await self._missions.tasks_of(student_id)}
         catalogue = {m.id: m for m in await self._missions.active()}
         # A mission switched off later still shows if the student has a task for it.
@@ -197,7 +209,7 @@ class MissionService:
         )
         open_ = [m for m in catalogue.values() if m.id not in tasks and m.active]
         return MissionsOut(
-            in_class=await self._teacher_of(user) is not None,
+            has_mentor=bool(await self._mentors.mentors_of(student_id)),
             earnings=await self._earnings(student_id),
             missions=[self._out(m, tasks.get(m.id), lang) for m in [*mine, *open_]],
         )
@@ -209,14 +221,9 @@ class MissionService:
         return mission
 
     async def accept(self, student_id: str, mission_id: str, lang: Lang) -> MissionOut:
-        """Take the mission on. Needs a class: the student's teacher signs the proof. Safe to repeat."""
+        """Take the mission on. Needs a mentor: they sign the proof. Safe to repeat."""
         mission = await self._mission(mission_id)
-        school_class = await self._teacher_of(await self._users.get(student_id))
-        if school_class is None:
-            raise ApiError(
-                409, "join_class_first", "Join your class first: your teacher checks every mission"
-            )
-        task = await self._missions.accept(student_id, mission.id, school_class.teacher_id)
+        task = await self._missions.accept(student_id, mission.id, await self._mentor_of(student_id))
         return self._out(mission, task, lang)
 
     async def _place(self, mission_id: str, photo: Photo, phone: PhoneSpot | None) -> Place:
@@ -245,24 +252,20 @@ class MissionService:
     async def submit(
         self, student_id: str, mission_id: str, data: bytes, phone: PhoneSpot | None = None
     ) -> ProofSent:
-        """The photo proof. Checked, then sent to the teacher, who approves or asks for a new one."""
+        """The photo proof. Checked, then sent to the mentor, who approves or asks for a new one."""
         if len(data) > MAX_PHOTO_BYTES:
             raise ApiError(413, "photo_too_large", "Photos must be at most 8 MB")
         mission = await self._mission(mission_id)
-        school_class = await self._teacher_of(await self._users.get(student_id))
-        if school_class is None:
-            raise ApiError(
-                409, "join_class_first", "Join your class first: your teacher checks every mission"
-            )
+        mentor_id = await self._mentor_of(student_id)
         try:
             photo = read_photo(data)
         except PhotoError as exc:
             raise ApiError(422, "not_a_photo", str(exc)) from exc
-        task = await self._missions.accept(student_id, mission.id, school_class.teacher_id)
+        task = await self._missions.accept(student_id, mission.id, mentor_id)
         if task.status == "submitted":
             if task.photo_hash == photo.dhash:  # the same photo sent again (a retry): nothing changes
-                return ProofSent(task_id=task.id, status=task.status, note="Your teacher will check it")
-            raise ApiError(409, "waiting_for_teacher", "Your teacher has not checked your last photo yet")
+                return ProofSent(task_id=task.id, status=task.status, note="Your mentor will check it")
+            raise ApiError(409, "waiting_for_mentor", "Your mentor has not checked your last photo yet")
         if task.status == "approved":
             raise ApiError(409, "mission_done", "This mission is already done and signed")
 
@@ -309,27 +312,21 @@ class MissionService:
             looks_ai_made=ai.looks_ai_made if ai else "not_sure",
             ai_clues=ai.ai_clues if ai else "",
         )
-        saved = await self._missions.submit(
-            task.id, student_id, school_class.teacher_id, photo.jpeg, photo.dhash, check
-        )
+        saved = await self._missions.submit(task.id, student_id, mentor_id, photo.jpeg, photo.dhash, check)
         if saved is None:  # someone else changed it in between
             raise ApiError(409, "mission_changed", "This mission changed; open it again")
-        await self._alerts.add(
-            Alert.model_validate(
-                {
-                    "_id": new_id(),
-                    "teacher_id": school_class.teacher_id,
-                    "student_id": student_id,
-                    "kind": "mission_to_sign",
-                    "detail": f'Photo for the mission "{mission.entry.title.en}" waits for your check',
-                    "ref_id": task.id,
-                }
+        if self._alerts is not None:
+            await self._alerts.alert(
+                student_id,
+                "mission_to_sign",
+                f"{saved.id}:{saved.attempts}",
+                to=[mentor_id],
+                values={"mission_id": mission.id, "task_id": saved.id},
             )
-        )
-        return ProofSent(task_id=saved.id, status=saved.status, note="Sent. Your teacher will check it")
+        return ProofSent(task_id=saved.id, status=saved.status, note="Sent. Your mentor will check it")
 
     async def proofs(self, student_id: str, lang: Lang) -> list[SkillProofOut]:
-        """Teacher-signed Proofs of Skill, oldest first, for the Kaabil Card."""
+        """Mentor-signed Proofs of Skill, oldest first, for the Kaabil Card."""
         tasks = await self._missions.approved_of(student_id)
         missions = await self._missions.by_ids([t.mission_id for t in tasks]) if tasks else {}
         return [
@@ -350,42 +347,46 @@ class MissionService:
     # ------------------------------------------------------------ photos
 
     async def photo(self, viewer_id: str, viewer_role: str, task_id: str) -> bytes:
-        """The proof photo, for the student who sent it or the teacher of their class only."""
+        """The proof photo, for the student who sent it or the mentor who signs it only."""
         found = await self._missions.photo(task_id)
         if found is None:
             raise ApiError(404, "photo_not_found", "No photo")
         task, jpeg = found
         if viewer_role == "student" and task.student_id == viewer_id:
             return jpeg
-        if viewer_role == "teacher" and task.teacher_id == viewer_id:
-            students = await self._students_of(viewer_id)
-            if task.student_id in students:
-                return jpeg
+        if viewer_role == "mentor" and task.mentor_id == viewer_id:
+            return jpeg
         raise ApiError(404, "photo_not_found", "No photo")
 
-    # ------------------------------------------------------------ teacher
+    # ------------------------------------------------------------ mentor
 
-    async def _students_of(self, teacher_id: str) -> dict[str, User]:
-        classes = await self._classes.of_teacher(teacher_id)
-        return {u.id: u for u in await self._classes.students([c.id for c in classes])}
+    async def _cohort_names(self, mentor_id: str, student_ids: list[str]) -> dict[str, str]:
+        """For each of these students, the name of the first of this mentor's groups they are in."""
+        names: dict[str, str] = {}
+        for cohort in await self._mentors.cohorts({"mentor_id": mentor_id}):
+            for m in await self._mentors.members(cohort.id, "member"):
+                if m.student_id in student_ids:
+                    names.setdefault(m.student_id, cohort.name)
+        return names
 
-    async def to_sign(self, teacher_id: str) -> list[MissionReviewOut]:
-        classes = {c.id: c for c in await self._classes.of_teacher(teacher_id)}
-        students = {u.id: u for u in await self._classes.students(list(classes))}
-        tasks = await self._missions.waiting_for(teacher_id, list(students))
+    async def to_sign(self, mentor_id: str) -> list[MissionReviewOut]:
+        """Photos waiting for this mentor, oldest first (only students still in one of their groups)."""
+        mentees = await self._mentors.mentees_of(mentor_id)
+        tasks = await self._missions.waiting_for(mentor_id, mentees)
         missions = await self._missions.by_ids([t.mission_id for t in tasks]) if tasks else {}
+        users = {u.id: u for u in await self._users.many(sorted({t.student_id for t in tasks}))}
+        cohorts = await self._cohort_names(mentor_id, list(users))
         out = []
         for t in tasks:
-            mission, user = missions.get(t.mission_id), students[t.student_id]
+            mission, user = missions.get(t.mission_id), users.get(t.student_id)
             if mission is None or t.check is None or t.submitted_at is None:
                 continue
-            school_class = classes.get(user.class_id or "")
             out.append(
                 MissionReviewOut(
                     task_id=t.id,
                     student_id=t.student_id,
-                    student_name=student_name(user, await self._profiles.get(user.id)),
-                    class_name=school_class.name if school_class else "",
+                    student_name=student_name(user, await self._profiles.get(t.student_id)),
+                    cohort_name=cohorts.get(t.student_id, ""),
                     mission_id=t.mission_id,
                     title=mission.entry.title.en,
                     photo_shows=mission.entry.photo_shows,
@@ -398,30 +399,34 @@ class MissionService:
             )
         return out
 
-    async def decide(self, teacher_id: str, task_id: str, body: MissionDecisionIn) -> MissionDecisionOut:
+    async def decide(self, mentor_id: str, task_id: str, body: MissionDecisionIn) -> MissionDecisionOut:
         """Approve (Proof of Skill and money recorded) or ask for a new photo with a note."""
         task = await self._missions.task_by_id(task_id)
-        students = await self._students_of(teacher_id)
-        if task is None or task.student_id not in students:
-            raise ApiError(404, "task_not_found", "This mission is not from one of your students")
+        if (
+            task is None
+            or task.mentor_id != mentor_id
+            or not await self._mentors.is_mentee(mentor_id, task.student_id)
+        ):
+            raise ApiError(404, "task_not_found", "This mission is not from one of your mentees")
         approve = body.decision == "approve"
         note = (body.note or "").strip() or None
         if not approve and note is None:
             raise ApiError(422, "note_needed", "Tell the student what the new photo should show")
-        decided = await self._missions.decide(task_id, teacher_id, approve, note)
+        decided = await self._missions.decide(task_id, mentor_id, approve, note)
         if decided is None:
             raise ApiError(409, "not_waiting", "This photo is not waiting for your check any more")
-        await self._alerts.close_ref(teacher_id, task_id, "mission_to_sign")
         if not approve:
+            await self._tell_student(decided, "mission.redo", {"note": note or ""})
             return MissionDecisionOut(task_id=decided.id, status=decided.status)
 
         mission = await self._missions.get(decided.mission_id)
         assert mission is not None
         pay, funder = mission.entry.pay, mission.entry.funded_by
-        adult = is_adult(students[task.student_id], await self._profiles.get(task.student_id), utcnow())
+        student = await self._users.get(task.student_id)
+        adult = is_adult(student, await self._profiles.get(task.student_id), utcnow())
         shares = [
             ("student", task.student_id, pay.student, "owed" if adult else "held_for_guardian"),
-            ("teacher", teacher_id, pay.teacher, "owed"),
+            ("mentor", mentor_id, pay.mentor, "owed"),
             ("kaabil", None, pay.kaabil, "fee"),
         ]
         await self._missions.record(
@@ -442,20 +447,39 @@ class MissionService:
                 for payee, payee_id, rupees, status in shares
             ]
         )
+        await self._tell_student(decided, "mission.approved", {"pay": pay.student})
         return MissionDecisionOut(
-            task_id=decided.id, status=decided.status, student_rupees=pay.student, teacher_rupees=pay.teacher
+            task_id=decided.id, status=decided.status, student_rupees=pay.student, mentor_rupees=pay.mentor
         )
+
+    async def _tell_student(self, task: MissionTask, text_key: str, values: dict[str, str | int]) -> None:
+        """The student hears the mentor's decision in the app (the mission opens on a tap)."""
+        if self._notifications is None:
+            return
+        try:
+            await self._notifications.notify(
+                key=f"mission_decided:{task.id}:{task.attempts}",
+                kind="mission_decided",
+                channel="in_app",
+                text_key=text_key,
+                values={"mission_id": task.mission_id, **values},
+                user_id=task.student_id,
+            )
+        except Exception as ex:  # an alert must never undo the mentor's decision
+            log.warning("Mission alert not stored: %s", type(ex).__name__)
 
 
 def make_mission_service(db: Db, vision: VisionApi | None = None) -> MissionService:
+    notifications = make_notification_service(db)
     return MissionService(
         MissionRepository(db),
         UserRepository(db),
-        ClassRepository(db),
+        MentorRepository(db),
         ProfileRepository(db),
-        AlertRepository(db),
         PlaceRepository(db),
         vision,
+        make_mentor_alerts(db, notifications),
+        notifications,
     )
 
 

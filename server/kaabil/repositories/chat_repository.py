@@ -7,7 +7,7 @@ from datetime import timedelta
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from kaabil.models import Alert, Message, SchoolClass, Thread
+from kaabil.models import Alert, Message, Thread
 from kaabil.repositories.checkpoints import CHECKPOINT_COLLECTION, WRITES_COLLECTION
 from kaabil.repositories.mongo import Db, to_mongo
 from kaabil.shared.common import Workflow, utcnow
@@ -74,20 +74,6 @@ class ChatRepository:
             return existing
         return message
 
-    async def teacher_id(self, class_id: str | None) -> str | None:
-        if not class_id:
-            return None
-        raw = await self._db[SchoolClass.collection].find_one({"_id": class_id})
-        if raw is None:
-            return None
-        school_class = SchoolClass.model_validate(raw)
-        return school_class.teacher_id
-
-    async def notify_teacher(self, notice: Alert) -> None:
-        await self._db[Alert.collection].update_one(
-            {"_id": notice.id}, {"$setOnInsert": to_mongo(notice)}, upsert=True
-        )
-
     async def busy(self, student_id: str) -> bool:
         """True while one of the student's messages is still being processed."""
         found = await self._threads.find_one({"student_id": student_id, "lease_until": {"$gt": utcnow()}})
@@ -96,7 +82,7 @@ class ChatRepository:
     async def forget_student(self, student_id: str) -> int:
         """Delete the student's conversations: threads, messages (with audio) and saved graph state.
 
-        Distress alerts are kept for the teacher; pending profile-check alerts are removed.
+        Older teacher alerts about profile checks are removed (profiles are no longer checked).
         Returns how many threads were deleted.
         """
         thread_ids = [str(t) for t in await self._threads.distinct("_id", {"student_id": student_id})]

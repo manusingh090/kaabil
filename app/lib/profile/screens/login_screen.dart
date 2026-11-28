@@ -184,16 +184,15 @@ const List<_Demo> _demos = [
     en: 'Student',
     hi: 'विद्यार्थी',
     mr: 'विद्यार्थी',
-    who: 'Priya Jadhav · card, plan, class, group, missions',
+    who: 'Priya Jadhav · card, plan, group, missions, a module',
   ),
-  (phone: '9000100001', icon: Icons.co_present, en: 'Teacher', hi: 'टीचर', mr: 'शिक्षक', who: 'Sunita · class DEMO26'),
   (
     phone: '9800020004',
     icon: Icons.support_agent,
     en: 'Mentor',
     hi: 'मेंटर',
     mr: 'मार्गदर्शक',
-    who: "Meena Jadhav · Priya's study group",
+    who: "Meena Jadhav · Priya's group, missions to sign, jobs, modules",
   ),
 ];
 

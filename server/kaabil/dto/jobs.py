@@ -41,7 +41,6 @@ class HireOut(Model):
     studies: str | None = None
     place: str | None = None
     skills: list[str] = Field(default_factory=list, description="From the Kaabil Card")
-    card_verified: bool = False
     phone: str | None = Field(None, description="Only after the employer accepts")
     submitted_at: datetime | None = None
     attempts: int = 0

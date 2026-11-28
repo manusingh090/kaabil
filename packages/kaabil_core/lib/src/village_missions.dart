@@ -1,5 +1,5 @@
 /// Models for Village Missions (server/openapi.json, tag "village missions"): real village tasks a
-/// student does with photo proof, signed by their teacher. Named `Village...` so they do not clash with
+/// student does with photo proof, signed by their mentor. Named `Village...` so they do not clash with
 /// the earlier PoC's `Mission` models in models.dart.
 library;
 
@@ -9,23 +9,25 @@ DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
 /// Where one mission's CSR money goes (whole rupees). Nothing is paid out in the prototype.
 class MissionPayData {
-  const MissionPayData({required this.student, required this.teacher, required this.kaabil});
+  const MissionPayData({required this.student, required this.mentor, required this.kaabil});
 
   factory MissionPayData.fromJson(Json j) => MissionPayData(
         student: (j['student'] as int?) ?? 0,
-        teacher: (j['teacher'] as int?) ?? 0,
+        mentor: (j['mentor'] as int?) ?? (j['teacher'] as int?) ?? 0,
         kaabil: (j['kaabil'] as int?) ?? 0,
       );
 
   final int student;
-  final int teacher;
+
+  /// For the mentor who signs the proof.
+  final int mentor;
   final int kaabil;
 
-  int get total => student + teacher + kaabil;
+  int get total => student + mentor + kaabil;
 }
 
 /// One mission, in the language asked for. [status] is null until the student accepts it, then
-/// accepted, submitted (waiting for the teacher), approved or redo (a new photo is needed, see [teacherNote]).
+/// accepted, submitted (waiting for the mentor), approved or redo (a new photo is needed, see [mentorNote]).
 class VillageMission {
   VillageMission({
     required this.id,
@@ -38,7 +40,7 @@ class VillageMission {
     required this.minutes,
     this.taskId,
     this.status,
-    this.teacherNote,
+    this.mentorNote,
     this.submittedAt,
   });
 
@@ -53,7 +55,7 @@ class VillageMission {
         minutes: (j['minutes'] as int?) ?? 0,
         taskId: j['task_id'] as String?,
         status: j['status'] as String?,
-        teacherNote: j['teacher_note'] as String?,
+        mentorNote: j['mentor_note'] as String?,
         submittedAt: _date(j['submitted_at']),
       );
 
@@ -67,7 +69,7 @@ class VillageMission {
   final int minutes;
   final String? taskId;
   final String? status;
-  final String? teacherNote;
+  final String? mentorNote;
   final DateTime? submittedAt;
 
   bool get isMine => status != null;
@@ -94,16 +96,16 @@ class MissionEarnings {
 }
 
 class VillageMissionsData {
-  VillageMissionsData({required this.inClass, required this.earnings, required this.missions});
+  VillageMissionsData({required this.hasMentor, required this.earnings, required this.missions});
 
   factory VillageMissionsData.fromJson(Json j) => VillageMissionsData(
-        inClass: (j['in_class'] as bool?) ?? false,
+        hasMentor: (j['has_mentor'] as bool?) ?? false,
         earnings: MissionEarnings.fromJson((j['earnings'] as Json?) ?? const {}),
         missions: ((j['missions'] as List?) ?? const []).cast<Json>().map(VillageMission.fromJson).toList(),
       );
 
-  /// Missions need a teacher: false until the student joins a class.
-  final bool inClass;
+  /// Missions need a mentor to sign them: false until the student joins a mentor's group.
+  final bool hasMentor;
   final MissionEarnings earnings;
 
   /// The student's own missions first, then open ones.
@@ -124,7 +126,7 @@ class ProofSentData {
   final String note;
 }
 
-/// The Proof Checker's advice on one photo. The teacher decides.
+/// The Proof Checker's advice on one photo. The mentor decides.
 class ProofCheckData {
   ProofCheckData({
     required this.showsTask,
@@ -250,13 +252,13 @@ class ProofCheckData {
   final String summary;
 }
 
-/// A photo the teacher has to sign.
+/// A photo the mentor has to sign.
 class MissionReviewData {
   MissionReviewData({
     required this.taskId,
     required this.studentId,
     required this.studentName,
-    required this.className,
+    required this.cohortName,
     required this.missionId,
     required this.title,
     required this.photoShows,
@@ -271,7 +273,7 @@ class MissionReviewData {
         taskId: j['task_id'] as String,
         studentId: j['student_id'] as String,
         studentName: (j['student_name'] as String?) ?? '',
-        className: (j['class_name'] as String?) ?? '',
+        cohortName: (j['cohort_name'] as String?) ?? '',
         missionId: j['mission_id'] as String,
         title: (j['title'] as String?) ?? '',
         photoShows: (j['photo_shows'] as String?) ?? '',
@@ -285,7 +287,8 @@ class MissionReviewData {
   final String taskId;
   final String studentId;
   final String studentName;
-  final String className;
+  /// The mentor's group the student is in.
+  final String cohortName;
   final String missionId;
   final String title;
   final String photoShows;
@@ -299,22 +302,22 @@ class MissionReviewData {
 }
 
 class MissionDecisionData {
-  MissionDecisionData({required this.taskId, required this.status, this.studentRupees = 0, this.teacherRupees = 0});
+  MissionDecisionData({required this.taskId, required this.status, this.studentRupees = 0, this.mentorRupees = 0});
 
   factory MissionDecisionData.fromJson(Json j) => MissionDecisionData(
         taskId: j['task_id'] as String,
         status: (j['status'] as String?) ?? '',
         studentRupees: (j['student_rupees'] as int?) ?? 0,
-        teacherRupees: (j['teacher_rupees'] as int?) ?? 0,
+        mentorRupees: (j['mentor_rupees'] as int?) ?? 0,
       );
 
   final String taskId;
   final String status;
   final int studentRupees;
-  final int teacherRupees;
+  final int mentorRupees;
 }
 
-/// A teacher-signed Proof of Skill, shown on the Kaabil Card.
+/// A mentor-signed Proof of Skill, shown on the Kaabil Card.
 class SkillProofData {
   SkillProofData({
     required this.missionId,

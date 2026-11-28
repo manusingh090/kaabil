@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import Field, HttpUrl
+from pydantic import Field, HttpUrl, model_validator
 
 from kaabil.dto.profile import EndorsementOut, ProfileOut
 from kaabil.shared.common import Lang, Model, ObjectIdStr, Role, Slug
@@ -180,9 +180,55 @@ class EndorsementIn(Model):
 
 
 class ReferralIn(Model):
+    """Refer a mentee to one job: `opening_id` (an organisation's opening) or `employer_job_id` (an
+    employer's vacancy from WhatsApp)."""
+
     student_id: ObjectIdStr
-    opening_id: Slug
+    opening_id: Slug | None = None
+    employer_job_id: ObjectIdStr | None = None
     note: str = Field("", max_length=300)
+
+    @model_validator(mode="after")
+    def _one_job(self) -> ReferralIn:
+        if (self.opening_id is None) == (self.employer_job_id is None):
+            raise ValueError("give exactly one of opening_id and employer_job_id")
+        return self
+
+
+JobSource = Literal["opening", "employer_job"]
+
+
+class JobOut(Model):
+    """One job a mentor can refer mentees to, from either source, in one shape."""
+
+    source: JobSource
+    id: str = Field(description="The opening's slug, or the employer job's id")
+    title: str
+    employer: str | None = Field(None, description="The organisation or the shop")
+    kind: str = Field(description="job, internship or task for openings; the pay period for employer jobs")
+    place: str | None = None
+    about: str = ""
+    career_ids: list[Slug] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    pay: str | None = Field(None, examples=["₹400 a day"])
+    openings: int | None = Field(None, description="How many people the employer needs")
+    link: HttpUrl | None = None
+    open_until: date | None = None
+    fits_your_paths: bool = Field(False, description="It matches a path the mentor guides")
+    near_you: bool = Field(False, description="In the mentor's district")
+    referred: list[ObjectIdStr] = Field(
+        default_factory=list, description="The mentor's mentees already referred to it"
+    )
+
+
+class MenteeOut(Model):
+    """A student the mentor can refer: a member of one of their groups, or in a one-to-one chat."""
+
+    id: ObjectIdStr
+    name: str
+    studies: str | None = None
+    place: str | None = None
+    careers: list[str] = Field(default_factory=list, description="First paths in their plan")
 
 
 class ReferralStatusIn(Model):
@@ -191,7 +237,8 @@ class ReferralStatusIn(Model):
 
 class ReferralOut(Model):
     id: ObjectIdStr
-    opening: OpeningOut | None
+    opening: OpeningOut | None = Field(None, description="Set for a referral to an organisation's opening")
+    job: JobOut | None = Field(None, description="The job referred to, from either source")
     student: PersonOut | None
     mentor_name: str
     note: str

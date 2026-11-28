@@ -1,4 +1,4 @@
-"""Guide -> Profile / Career / Eligibility / clarification / teacher alert -> END.
+"""Guide -> Profile / Career / Eligibility / clarification / mentor alert -> END.
 
 Run once per message with the same checkpointer/thread_id. Checkpoints contain plain JSON values,
 not live model clients or database objects. Database writes happen in the service AFTER the graph.
@@ -123,7 +123,7 @@ def build_graph(
             "active_agent": None,
             "stage": "alert",
             "alert_teacher": True,
-            "reply": "Thank you for telling me. Please speak to your teacher or a trusted adult now.",
+            "reply": "Thank you for telling me. Please speak to your mentor or a trusted adult now.",
         }
 
     builder = StateGraph(GuideState, input_schema=TurnInput)

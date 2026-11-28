@@ -20,10 +20,10 @@ A student taps a big button and talks, in their own language:
 
 | | Button | What happens | Status |
 |---|---|---|---|
-| 1 | **Know me** | A short spoken chat (name, age, studies, place, then 5 questions about daily life) becomes a skills profile and a shareable **Kaabil Card**. It is read back before saving, and the teacher verifies it. | Built |
+| 1 | **Know me** | A short spoken chat (name, age, studies, place, then 5 questions about daily life) becomes a skills profile and a shareable **Kaabil Card**. It is read back before saving and is ready to share at once; mentors vouch for skills on it. | Built |
 | 2 | **Plan my path** | Every career that fits, from a checked catalogue of 59 paths, with the training time, cost and pay shown as ranges with sources, and first steps. | Built |
 | 3 | **Find money** | Each scholarship checked rule by rule against its official text, with the clause quoted. A rules engine can veto the AI. Missing documents are listed. | Built |
-| | **Teacher view** | The teacher runs classes with join codes, verifies profiles, handles alerts and sees students' progress. | Built |
+| | **Mentor view** | Mentors run groups with chats, sign their mentees' Village Missions, get alerts about them, refer them to jobs (organisations' openings and local jobs from WhatsApp) and sell short modules (payment simulated). Replaced the teacher view on 2026-11-28. | Built |
 | 4 | **Village Missions** | Real village tasks with photo proof. The Proof Checker reads the photo's location, time and metadata, flags reused photos and signs of an AI-made photo, and an AI says whether it shows the task; the teacher signs. The student earns a Proof of Skill on the Kaabil Card and ₹70 (CSR-funded, every rupee in a ledger). | Built (payouts simulated) |
 
 ### Why it's different
@@ -31,8 +31,8 @@ A student taps a big button and talks, in their own language:
 - **Voice first, no forms.** The student speaks. The agents work in English, and translation happens only at the edges, so prompts and guardrails are written once and a new language is a config change.
 - **Eligibility you can trust: AI judges, rules veto.** For example, Rahul is in B.Com year 2 by distance learning, in the 85th percentile, with a family income of ₹3 lakh. The AI rates him "likely" for the Central Sector Scholarship, but the "regular course only" rule vetoes it. Rahul sees "not eligible" with the exact clause, and then the schemes he *does* qualify for.
 - **Amounts, dates and links come from the database, never from the AI.** Every claim cites an official source.
-- **Proof, not advice.** Village Missions turn real village work into a teacher-signed Proof of Skill and money, and every rupee of CSR money is traced to a verified mission.
-- **The teacher is the trust layer.** Teachers verify profiles, and an alert goes to the teacher when a student sounds distressed or when the AI and the rules disagree.
+- **Proof, not advice.** Village Missions turn real village work into a mentor-signed Proof of Skill and money, and every rupee of CSR money is traced to a verified mission.
+- **The mentor is the trust layer.** Mentors sign Village Missions, vouch for skills on the Kaabil Card and refer students to jobs; an alert goes to the student's mentor when the student sounds distressed or when the AI and the rules disagree.
 - **Built for patchy internet.** Every message carries an id made on the phone, so a retry is never answered twice.
 
 ## How it works
@@ -85,7 +85,7 @@ flutter pub get
 flutter run -d chrome -t lib/main_profile.dart --dart-define=KAABIL_API=http://localhost:8000
 ```
 
-Log in with any phone number and the prototype code `1234`. Phones listed in `seed_users.example.json` log in as teachers. The 5-step demo is in [docs/demo_script.md](docs/demo_script.md).
+Log in with any phone number and the prototype code `1234`. `python -m scripts.seed_demo` adds one ready-made login per role (student Priya, mentor Meena, partner, admin); there is no teacher login any more. The 5-step demo is in [docs/demo_script.md](docs/demo_script.md).
 
 Checks: `uv run ruff check . && uv run mypy && uv run pytest -q` in `server/`, and `flutter analyze && flutter test` in `app/`.
 
@@ -94,7 +94,7 @@ Checks: `uv run ruff check . && uv run mypy && uv run pytest -q` in `server/`, a
 | Path | What it is | Status |
 |---|---|---|
 | `server/` | FastAPI backend, agents, voice, tests | **Current** |
-| `app/lib/main_profile.dart`, `app/lib/profile/` | The student and teacher app | **Current** |
+| `app/lib/main_profile.dart`, `app/lib/profile/` | The student and mentor app | **Current** |
 | `packages/kaabil_core/` | Dart API client (`src/profile.dart`, `career.dart`, `money.dart`, `teacher.dart`) | **Current** (some older parts) |
 | `docs/` | Project source of truth, architecture, demo script, roadmap | **Current** |
 | `voice_models&profiler_agent/` | Early prototype: on-device speech model benchmarks and first Profile and Career agents | Reference only |

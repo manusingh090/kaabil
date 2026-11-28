@@ -6,13 +6,15 @@ Run after seed_careers, seed_missions and seed_mentors (it uses the career catal
 Meena Jadhav's study group). Safe to re-run: the demo student's data is rebuilt each time. Log in with
 the phone below and the development code (DEV_OTP, 1234 by default).
 
-    student  9000000001  Priya Jadhav: B.Com year 2 in Satara; card checked by her teacher, a plan with
-                         three paths, in Sunita's class, in Meena's study group with chat, one mission
-                         approved (money shown) and one in progress
-    teacher  9000100001  Sunita: Priya's class (join code DEMO26)
-    mentor   9800020004  Meena Jadhav: runs Priya's group, has endorsed her
+    student  9000000001  Priya Jadhav: B.Com year 2 in Satara; Kaabil Card made, a plan with three
+                         paths, in Meena's study group with chat, one mission approved by Meena (money
+                         shown) and one in progress, bought Meena's module
+    mentor   9800020004  Meena Jadhav: runs Priya's group, has endorsed her, signs her missions, sells
+                         two modules (one free)
     partner  9000200001  Gram Panchayat Velhe
     admin    9000090001  Admin
+
+There is no teacher login any more: the mentor view replaced the teacher view on 2026-11-28.
 """
 
 from __future__ import annotations
@@ -27,9 +29,10 @@ from kaabil.models import (
     ChatMessage,
     Endorsement,
     LedgerEntry,
+    MentorModule,
     MissionTask,
+    ModulePurchase,
     Profile,
-    SchoolClass,
     User,
 )
 from kaabil.repositories.conversation_repository import ConversationRepository
@@ -39,11 +42,11 @@ from kaabil.repositories.user_repository import UserRepository
 from kaabil.services.auth_service import hash_phone
 from kaabil.shared.common import utcnow
 from kaabil.shared.domain import CareerCard, CareerRouteCard, Fact, KaabilCard, ProfileFields, WhyPoint
+from kaabil.shared.modules import split
 from scripts.seed_careers import read_catalogue
 from scripts.seed_missions import read_missions
 
 STUDENT = "+919000000001"
-TEACHER = "+919000100001"
 MENTOR = "+919800020004"  # Meena Jadhav, from mentors.example.json
 PARTNER = "+919000200001"
 ADMIN = "+919000090001"
@@ -153,6 +156,33 @@ def _plan_cards() -> list[CareerCard]:
     return cards
 
 
+MODULES: list[dict[str, Any]] = [
+    {
+        "title": "Bank exam: first 30 days",
+        "about": "A plan for your first month of IBPS and SBI clerk preparation, an hour a day.",
+        "career_ids": ["bank_clerk"],
+        "lang": "en",
+        "price": 0,
+        "lessons": [
+            {"title": "What the exam asks", "body": "Prelims has English, numbers and reasoning, one hour."},
+            {"title": "An hour a day", "body": "20 minutes numbers, 20 reasoning, 20 English. Every day."},
+        ],
+    },
+    {
+        "title": "Numbers fast: shortcuts for bank exams",
+        "about": "Percentages, ratios and simple interest the quick way, with practice sets.",
+        "career_ids": ["bank_clerk", "ssc_cgl"],
+        "lang": "en",
+        "price": 49,
+        "lessons": [
+            {"title": "Percentages in your head", "body": "10% is one place left; 5% is half of that."},
+            {"title": "Ratios", "body": "Write both sides as parts of one whole, then share."},
+            {"title": "Simple interest", "body": "Interest = amount x rate x years / 100."},
+        ],
+    },
+]
+
+
 async def seed() -> None:
     settings = load_settings()
     client = connect(settings.mongo_url)
@@ -164,7 +194,6 @@ async def seed() -> None:
         mentors = MentorRepository(db)
         chats = ConversationRepository(db)
 
-        teacher = await _user(users, salt, TEACHER, "teacher", "Sunita (teacher)", lang="hi")
         await _user(users, salt, PARTNER, "partner", "Gram Panchayat Velhe", partner_type="panchayat")
         await _user(users, salt, ADMIN, "admin", "Admin", lang="en")
         mentor = await users.by_phone_hash(hash_phone(MENTOR, salt))
@@ -173,27 +202,15 @@ async def seed() -> None:
         student = await _user(users, salt, STUDENT, "student", "Priya Jadhav", lang="hi")
         sid, now = student.id, utcnow()
 
-        # class: Sunita's, with Priya in it
-        classes = db[SchoolClass.collection]
-        raw = await classes.find_one({"teacher_id": teacher.id, "join_code": "DEMO26"})
-        class_id = raw["_id"] if raw else new_id()
-        school_class = SchoolClass.model_validate(
-            {
-                "_id": class_id,
-                "teacher_id": teacher.id,
-                "name": "B.Com 2nd year, 2026-27",
-                "institution": "Yashwantrao Chavan College, Satara",
-                "place": PLACE,
-                "join_code": "DEMO26",
-            }
-        )
-        await classes.replace_one({"_id": class_id}, to_mongo(school_class), upsert=True)
         await db[User.collection].update_one(
             {"_id": sid},
-            {"$set": {"class_id": class_id, "place": PLACE, "birth_year": 2007, "consent_at": now}},
+            {
+                "$set": {"place": PLACE, "birth_year": 2007, "consent_at": now},
+                "$unset": {"class_id": ""},
+            },
         )
 
-        # Know me: confirmed facts and a card the teacher has checked
+        # Know me: confirmed facts and the Kaabil Card (no one checks it)
         profiles = db[Profile.collection]
         raw = await profiles.find_one({"student_id": sid})
         profile = Profile.model_validate(
@@ -202,7 +219,7 @@ async def seed() -> None:
                 "student_id": sid,
                 "fields": FIELDS,
                 "facts": [Fact(key=k, value=v, confirmed=True) for k, v in FACTS.items()],  # type: ignore[arg-type]
-                "status": "verified",
+                "status": "saved",
                 "card": KaabilCard(
                     first_name="Priya",
                     lang="en",
@@ -212,12 +229,8 @@ async def seed() -> None:
                     interests=FIELDS.interests,
                     goals=FIELDS.goals,
                     proud_moment=FIELDS.proud_moment,
-                    verified=True,
-                    verified_on=now.date(),
                     share_code="PRIYA026",
                 ),
-                "verified_by": teacher.id,
-                "verified_at": now,
             }
         )
         doc = to_mongo(profile)
@@ -280,7 +293,7 @@ async def seed() -> None:
         await db[Endorsement.collection].delete_many({"student_id": sid, "mentor_id": mentor.id})
         await db[Endorsement.collection].insert_one(to_mongo(endorsement))
 
-        # Gaon Missions: one approved (money in the ledger), one in progress
+        # Gaon Missions: one approved by Meena (money in the ledger), one in progress
         missions = {m.id: m for m in read_missions().missions}
         await db[MissionTask.collection].delete_many({"student_id": sid})
         await db[LedgerEntry.collection].delete_many({"student_id": sid})
@@ -289,13 +302,13 @@ async def seed() -> None:
                 "_id": new_id(),
                 "student_id": sid,
                 "mission_id": "crop_price_board",
-                "teacher_id": teacher.id,
+                "mentor_id": mentor.id,
                 "status": "approved",
                 "accepted_at": now - timedelta(days=3),
                 "submitted_at": now - timedelta(days=2),
                 "attempts": 1,
-                "teacher_note": "Clear photo, well done.",
-                "decided_by": teacher.id,
+                "mentor_note": "Clear photo, well done.",
+                "decided_by": mentor.id,
                 "decided_at": now - timedelta(days=1),
             }
         )
@@ -304,7 +317,7 @@ async def seed() -> None:
                 "_id": new_id(),
                 "student_id": sid,
                 "mission_id": "library_catalogue",
-                "teacher_id": teacher.id,
+                "mentor_id": mentor.id,
             }
         )
         await db[MissionTask.collection].insert_many([to_mongo(done), to_mongo(doing)])
@@ -329,10 +342,34 @@ async def seed() -> None:
                 )
                 for payee, payee_id, rupees, status in [
                     ("student", sid, pay.student, "owed"),
-                    ("teacher", teacher.id, pay.teacher, "owed"),
+                    ("mentor", mentor.id, pay.mentor, "owed"),
                     ("kaabil", None, pay.kaabil, "fee"),
                 ]
             ]
+        )
+
+        # Meena's modules: one free, one paid that Priya bought (simulated payment)
+        await db[ModulePurchase.collection].delete_many({"mentor_id": mentor.id})
+        await db[MentorModule.collection].delete_many({"mentor_id": mentor.id})
+        free, paid = (
+            MentorModule.model_validate({"_id": new_id(), "mentor_id": mentor.id, **m}) for m in MODULES
+        )
+        await db[MentorModule.collection].insert_many([to_mongo(free), to_mongo(paid)])
+        mentor_rupees, kaabil_rupees = split(paid.price)
+        await db[ModulePurchase.collection].insert_one(
+            to_mongo(
+                ModulePurchase.model_validate(
+                    {
+                        "_id": new_id(),
+                        "module_id": paid.id,
+                        "student_id": sid,
+                        "mentor_id": mentor.id,
+                        "price": paid.price,
+                        "mentor_rupees": mentor_rupees,
+                        "kaabil_rupees": kaabil_rupees,
+                    }
+                )
+            )
         )
     finally:
         await client.close()

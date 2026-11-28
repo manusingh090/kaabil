@@ -94,11 +94,7 @@ def test_translated_once_then_read_from_the_profile(mongo_db_name: str) -> None:
         assert hindi is not None and hindi.lang == "hi"
         assert hindi.interests == ["hi:electronics", "hi:cricket"] and hindi.studies == "hi:B.Com, year 2"
         assert profile.card is not None
-        assert (hindi.first_name, hindi.share_code, hindi.verified) == (
-            "Rahul",
-            profile.card.share_code,
-            False,
-        )
+        assert (hindi.first_name, hindi.share_code) == ("Rahul", profile.card.share_code)
         assert len(speech.calls) == 1, "the whole card in one call"
         again = await repo.get(STUDENT)
         assert again is not None and await translator.card(again, "hi") == hindi

@@ -29,7 +29,6 @@ const _card = {
   'strengths': ['phone repair'],
   'interests': ['electronics'],
   'goals': ['work with computers'],
-  'verified': false,
   'share_code': 'K7Q2M9XA',
 };
 
@@ -62,7 +61,7 @@ extension on _FakeServer {
     },
     'facts': [],
     'studies': studies,
-    'status': 'waiting_teacher',
+    'status': 'saved',
     'card': {
       ..._card,
       'lang': cardLang,
@@ -174,9 +173,10 @@ void main() {
       find.byType(ListView),
       const Offset(0, -200),
     );
-    for (final phone in ['9000100001', '9800020004']) {
+    for (final phone in ['9800020004']) {
       expect(find.byKey(Key('demo-$phone')), findsOneWidget);
     }
+    expect(find.byKey(const Key('demo-9000100001')), findsNothing, reason: 'no teacher login: mentors replaced teachers');
     await tester.ensureVisible(find.byKey(const Key('demo-9000000001')));
     await tester.tap(find.byKey(const Key('demo-9000000001')));
     await tester.pumpAndSettle();
@@ -219,7 +219,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('see-card')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('badge-waiting')), findsOneWidget);
+    expect(find.byKey(const Key('badge-waiting')), findsNothing, reason: 'no one checks the card');
     await tester.scrollUntilVisible(
       find.byKey(const Key('share-link')),
       200,
@@ -229,7 +229,7 @@ void main() {
     expect(link.data, 'http://srv/cards/K7Q2M9XA');
   });
 
-  testWidgets('home shows the Kaabil Card and teacher status once the profile is saved', (tester) async {
+  testWidgets('home shows the Kaabil Card, with no teacher check, once the profile is saved', (tester) async {
     final server = _FakeServer()..saved = true;
     final state = await _state(server);
     await state.login('+919800000001');
@@ -238,7 +238,7 @@ void main() {
     expect(find.text('Namaste, Rahul'), findsOneWidget);
     expect(find.byKey(const Key('know-me')), findsNothing);
     expect(find.byKey(const Key('my-profile')), findsOneWidget);
-    expect(find.byKey(const Key('badge-waiting')), findsOneWidget);
+    expect(find.byKey(const Key('join-class')), findsNothing);
 
     await tester.tap(find.byKey(const Key('my-card')));
     await tester.pumpAndSettle();

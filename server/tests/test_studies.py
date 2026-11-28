@@ -177,7 +177,7 @@ def test_confirmed_studies_are_saved_as_facts_and_on_the_card(client: TestClient
     assert public["studies"] == "B.Com, year 2" and public["place"] == "Satara, Maharashtra"
 
 
-def test_editing_studies_updates_the_card_and_waits_for_the_teacher(client: TestClient) -> None:
+def test_editing_studies_updates_the_card_at_once(client: TestClient) -> None:
     token = login(client)["access_token"]
     code = saved_with_studies(client, token)["card"]["share_code"]
     body = {"course_level": "school", "class_level": 12, "district": "Satara", "state": "Maharashtra"}
@@ -186,7 +186,7 @@ def test_editing_studies_updates_the_card_and_waits_for_the_teacher(client: Test
     out = edited.json()
     assert out["studies"]["course_name"] is None and out["studies"]["class_level"] == 12
     assert out["card"]["studies"] == "Class 12" and out["card"]["share_code"] == code
-    assert out["card"]["strengths"] == ["phone repair"] and out["status"] == "waiting_teacher"
+    assert out["card"]["strengths"] == ["phone repair"] and out["status"] == "saved"
     assert {f["key"] for f in out["facts"]} == {"course_level", "class_level", "district", "state"}
     renamed = client.patch(
         "/profile/me", json={"fields": out["fields"] | {"goals": ["teacher"]}}, headers=bearer(token)

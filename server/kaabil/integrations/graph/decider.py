@@ -65,7 +65,7 @@ class Decision(Model):
     """One turn's Decider answers. None = not asked or not answered.
 
     Routing order (in code, not the LLM):
-    1. distress above DISTRESS_THRESHOLD: alert the teacher
+    1. distress above DISTRESS_THRESHOLD: alert the student's mentors
     2. an agent is already active: stay with it
     3. a button was tapped: that agent
     4. route above ROUTE_THRESHOLD and not "other": that agent

@@ -80,7 +80,7 @@ class _Server {
           'student_id': _user['id'],
           'fields': <String, dynamic>{},
           'facts': [],
-          'status': 'waiting_teacher',
+          'status': 'saved',
           'card': {'first_name': 'Rahul', 'strengths': [], 'interests': [], 'goals': [], 'share_code': 'K7Q2M9XA'},
         });
       case '/careers/me':

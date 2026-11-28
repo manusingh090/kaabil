@@ -21,7 +21,6 @@ const _card = {
   'interests': ['electronics'],
   'goals': ['work with computers'],
   'proud_moment': 'Fixed the school speaker',
-  'verified': false,
   'share_code': 'K7Q2M9XA',
 };
 
@@ -82,7 +81,6 @@ void main() {
     }
     expect(turn.isDone, isTrue);
     expect(turn.cards.single.shareCode, 'K7Q2M9XA');
-    expect(turn.cards.single.verified, isFalse);
     expect(turn.replyText, 'आपकी प्रोफ़ाइल सेव हो गई।');
   });
 
@@ -122,7 +120,7 @@ void main() {
           'student_id': '665f1c2ab3e4d5f6a7b8c9d0',
           'fields': fields,
           'facts': <Object>[],
-          'status': 'waiting_teacher',
+          'status': 'saved',
           'card': _card,
           'updated_at': '2026-11-19T10:00:00Z',
         });
@@ -133,7 +131,7 @@ void main() {
     final edited = await api.editProfile(const ProfileFields(skills: ['phone repair', 'soldering'], proudMoment: ' '));
     expect(edited.fields.skills, ['phone repair', 'soldering']);
     expect(edited.fields.proudMoment, isNull, reason: 'blank text is sent as null');
-    expect(edited.verified, isFalse);
+    expect(edited.saved, isTrue);
     await api.deleteProfile();
     expect(calls, ['GET /profile/me', 'PATCH /profile/me', 'DELETE /profile/me']);
   });
@@ -150,7 +148,7 @@ void main() {
           'fields': <String, dynamic>{},
           'facts': <Object>[],
           'studies': {'course_level': 'school', 'class_level': 10, 'district': 'Satara', 'state': null},
-          'status': 'waiting_teacher',
+          'status': 'saved',
           'card': {..._card, 'studies': 'Class 10', 'place': 'Satara'},
         });
       }),
@@ -192,10 +190,10 @@ void main() {
     final api = KaabilApi(
         baseUrl: 'http://srv/',
         client: MockClient((req) async => _json({
-              'card': {..._card, 'verified': true}
+              'card': {..._card, 'verified': true}, // a card saved before 2026-11-28 is read as usual
             })));
     final card = await api.getCard('K7Q2M9XA');
-    expect(card.verified, isTrue);
+    expect(card.firstName, 'Rahul');
     expect(api.cardLink('K7Q2M9XA').toString(), 'http://srv/cards/K7Q2M9XA');
   });
 

@@ -4,7 +4,7 @@ The AI judges every criterion from the scheme's official clause. A rule then che
 the student's confirmed facts and decides:
 
 - rule "not met"  -> the criterion is not met, whatever the AI said (veto)
-- rule "met", AI "not met" -> they disagree: "not sure", and a teacher checks it
+- rule "met", AI "not met" -> they disagree: "not sure", and a person (the mentor) checks it
 - rule "not sure" (the fact is unknown or skipped) -> "not sure"; a missing fact never becomes a "no"
 - no rule         -> the AI's verdict stands
 

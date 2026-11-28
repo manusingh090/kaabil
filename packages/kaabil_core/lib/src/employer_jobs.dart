@@ -43,7 +43,6 @@ class HireData {
       studies = j['studies'] as String?,
       place = j['place'] as String?,
       skills = ((j['skills'] as List?) ?? const []).map((e) => '$e').toList(),
-      cardVerified = j['card_verified'] == true,
       phone = j['phone'] as String?,
       attempts = j['attempts'] as int? ?? 0,
       check = j['check'] == null ? null : ProofCheckData.fromJson(j['check'] as Json),
@@ -53,7 +52,6 @@ class HireData {
   final String id, jobId, role, status, firstName;
   final String? studies, place, phone, employerNote;
   final List<String> skills, flags;
-  final bool cardVerified;
   final int attempts;
 
   /// The Proof Checker's advice on the photo, once one is sent.

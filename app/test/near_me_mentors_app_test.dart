@@ -143,7 +143,7 @@ class _FakeServer {
         return _json(_map(req.url.queryParameters.containsKey('lat') ? 'location' : 'district'));
       case ('GET', '/missions'):
         return _json({
-          'in_class': true,
+          'has_mentor': true,
           'earnings': {'approved': 0, 'owed': 0, 'held_for_guardian': 0},
           'missions': [
             for (final id in ['tree_guard', 'water_tank_check'])
@@ -153,7 +153,7 @@ class _FakeServer {
                 'why': 'Helps the panchayat plan repairs.',
                 'steps': ['Go with an adult', 'Take one clear photo'],
                 'skill': 'Field survey',
-                'pay': {'student': 70, 'teacher': 10, 'kaabil': 20},
+                'pay': {'student': 70, 'mentor': 10, 'kaabil': 20},
                 'funded_by': 'CSR partner (demo)',
                 'minutes': 45,
               },

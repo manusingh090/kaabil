@@ -29,11 +29,9 @@ class ProfileOut(Model):
     studies: Studies = Field(description="Class or course and place, read from the confirmed facts")
     status: ProfileStatus
     card: KaabilCard | None
-    teacher_note: str | None = None
-    verified_at: datetime | None = None
     updated_at: datetime
     proofs: list[SkillProofOut] = Field(
-        default_factory=list, description="Teacher-signed Proofs of Skill from Village Missions"
+        default_factory=list, description="Mentor-signed Proofs of Skill from Village Missions"
     )
     endorsements: list[EndorsementOut] = Field(
         default_factory=list, description="Skills a mentor vouched for, shown next to the card"
@@ -41,7 +39,7 @@ class ProfileOut(Model):
 
 
 class ProfileUpdate(Model):
-    """A student edit. Editing a verified profile sends it back to the teacher."""
+    """A student edit. The card changes at once (same share link)."""
 
     fields: ProfileFields
 
@@ -59,8 +57,8 @@ class FactsConfirm(Model):
 
 
 class PublicCardOut(Model):
-    """What anyone with the share link sees: first name only, whether a teacher verified it, and the
-    Proofs of Skill a teacher signed (never the photos)."""
+    """What anyone with the share link sees: first name only, the Proofs of Skill a mentor signed (never
+    the photos) and the skills a mentor vouched for."""
 
     card: KaabilCard
     proofs: list[SkillProofOut] = Field(default_factory=list)

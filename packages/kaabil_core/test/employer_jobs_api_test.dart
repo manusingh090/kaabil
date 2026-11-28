@@ -28,7 +28,6 @@ Map<String, dynamic> _hire(String status, {String? phone}) => {
       'studies': 'B.Com, year 2',
       'place': 'Satara, Maharashtra',
       'skills': ['Accounts', 'Talking to customers'],
-      'card_verified': true,
       'phone': phone,
       'attempts': 1,
       'check': {'shows_task': 'met', 'look': 'fine', 'summary': 'Looks fine'},

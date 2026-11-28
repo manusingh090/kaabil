@@ -1,5 +1,5 @@
-"""Village Missions: accept, photo proof with the Proof Checker's advice, teacher sign-off, ledger,
-Proof of Skill on the Kaabil Card. The teacher always decides; photos stay with student and teacher."""
+"""Village Missions: accept, photo proof with the Proof Checker's advice, mentor sign-off, ledger,
+Proof of Skill on the Kaabil Card. The mentor always decides; photos stay with student and mentor."""
 
 import io
 import random
@@ -23,16 +23,10 @@ from kaabil.shared.missions import ProofCheck
 from scripts.seed_missions import read_missions
 from tests.agent_fakes import FakeApi
 from tests.conftest import MONGO_URL
+from tests.mentor_helpers import OTHER_MENTOR, join_group, make_mentor, student_with_mentor
 from tests.test_chat_api import bearer, login
 from tests.test_chat_api import settings as settings
-from tests.test_teacher_api import (
-    OTHER_TEACHER,
-    STUDENT,
-    join,
-    make_teacher,
-    new_class,
-    save_profile,
-)
+from tests.test_teacher_api import STUDENT, save_profile
 from tests.test_teacher_api import api as api
 
 OTHER_STUDENT = "+919800000002"
@@ -124,12 +118,13 @@ def client(settings: Settings, api: FakeApi) -> Iterator[TestClient]:
 
 
 def student_in_class(client: TestClient, settings: Settings, phone: str = STUDENT) -> tuple[str, str]:
-    """A teacher with a class, and a student who joined it: (teacher token, student token)."""
-    teacher = make_teacher(client, settings)
-    code = new_class(client, teacher)["join_code"]
-    student = login(client, phone)["access_token"]
-    assert join(client, student, code).status_code == 200
-    return teacher, student
+    """A mentor with an open group, and a student who joined it: (mentor token, student token)."""
+    return student_with_mentor(client, settings, phone)
+
+
+def notices(client: TestClient, token: str, kind: str) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = client.get("/notifications", headers=bearer(token)).json()["items"]
+    return [n for n in items if n["kind"] == kind]
 
 
 def send_photo(client: TestClient, token: str, data: bytes, mission: str = MISSION) -> Any:
@@ -140,8 +135,8 @@ def send_photo(client: TestClient, token: str, data: bytes, mission: str = MISSI
     )
 
 
-def to_sign(client: TestClient, teacher: str) -> list[dict[str, Any]]:
-    response = client.get("/teacher/missions", headers=bearer(teacher))
+def to_sign(client: TestClient, mentor: str) -> list[dict[str, Any]]:
+    response = client.get("/mentor/missions", headers=bearer(mentor))
     assert response.status_code == 200, response.text
     body: list[dict[str, Any]] = response.json()
     return body
@@ -251,67 +246,64 @@ def test_a_resized_copy_hashes_close_and_another_photo_does_not() -> None:
 def test_mission_from_photo_to_proof_of_skill(client: TestClient, settings: Settings) -> None:
     student_alone = login(client, OTHER_STUDENT)["access_token"]
     listed = client.get("/missions", headers=bearer(student_alone)).json()
-    assert listed["in_class"] is False and len(listed["missions"]) == 8
+    assert listed["has_mentor"] is False and len(listed["missions"]) == 8
     refused = client.post(f"/missions/{MISSION}/accept", headers=bearer(student_alone))
-    assert refused.status_code == 409 and refused.json()["error"]["code"] == "join_class_first"
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "join_mentor_first"
 
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     save_profile(client, student)
     accepted = client.post(f"/missions/{MISSION}/accept?lang=hi", headers=bearer(student))
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["status"] == "accepted"
     assert accepted.json()["title"] == "गाँव की पानी की टंकी की जाँच"
-    assert accepted.json()["pay"] == {"student": 70, "teacher": 10, "kaabil": 20}
+    assert accepted.json()["pay"] == {"student": 70, "mentor": 10, "kaabil": 20}
 
     proof = photo(7)
     sent = send_photo(client, student, proof)
     assert sent.status_code == 200, sent.text
     assert sent.json()["status"] == "submitted"
     assert send_photo(client, student, proof).status_code == 200, "the same photo again is a safe retry"
-    assert send_photo(client, student, photo(8)).json()["error"]["code"] == "waiting_for_teacher"
+    assert send_photo(client, student, photo(8)).json()["error"]["code"] == "waiting_for_mentor"
 
-    alerts = client.get("/teacher/alerts", headers=bearer(teacher)).json()
-    assert [a["kind"] for a in alerts if a["kind"] == "mission_to_sign"] == ["mission_to_sign"]
-    [review] = to_sign(client, teacher)
+    [alert] = notices(client, mentor, "mission_to_sign")
+    assert alert["text"].endswith("sent a photo for Check the village water tank. Please check it.")
+    assert alert["target"]["screen"] == "missions_to_sign"
+    [review] = to_sign(client, mentor)
+    assert review["cohort_name"] == "Meena's group"
     check = review["check"]
     assert check["gps"] == "present" and check["time"] == "met" and check["reused"] is False
     assert check["ai_checked"] is False
     assert review["flags"] == ["The AI photo check was unavailable; please look carefully"]
 
     task_id = review["task_id"]
-    shown = client.get(f"/missions/tasks/{task_id}/photo", headers=bearer(teacher))
+    shown = client.get(f"/missions/tasks/{task_id}/photo", headers=bearer(mentor))
     assert shown.status_code == 200 and shown.headers["content-type"] == "image/jpeg"
     assert client.get(f"/missions/tasks/{task_id}/photo", headers=bearer(student)).status_code == 200
-    other_teacher = make_teacher(client, settings, OTHER_TEACHER)
-    for stranger in (student_alone, other_teacher):
+    other_mentor, _ = make_mentor(client, settings, OTHER_MENTOR, "Ravi")
+    for stranger in (student_alone, other_mentor):
         assert client.get(f"/missions/tasks/{task_id}/photo", headers=bearer(stranger)).status_code == 404
 
-    decide = f"/teacher/missions/{task_id}/decide"
-    assert client.post(decide, json={"decision": "redo"}, headers=bearer(teacher)).status_code == 422
-    assert client.post(decide, json={"decision": "approve"}, headers=bearer(other_teacher)).status_code == 404
-    redo = client.post(
-        decide, json={"decision": "redo", "note": "Show the taps too"}, headers=bearer(teacher)
-    )
+    decide = f"/mentor/missions/{task_id}/decide"
+    assert client.post(decide, json={"decision": "redo"}, headers=bearer(mentor)).status_code == 422
+    assert client.post(decide, json={"decision": "approve"}, headers=bearer(other_mentor)).status_code == 404
+    redo = client.post(decide, json={"decision": "redo", "note": "Show the taps too"}, headers=bearer(mentor))
     assert redo.json()["status"] == "redo"
     mine = client.get("/missions", headers=bearer(student)).json()["missions"][0]
-    assert (mine["id"], mine["status"], mine["teacher_note"]) == (MISSION, "redo", "Show the taps too")
-    assert not [
-        a
-        for a in client.get("/teacher/alerts", headers=bearer(teacher)).json()
-        if a["kind"] == "mission_to_sign"
-    ]
+    assert (mine["id"], mine["status"], mine["mentor_note"]) == (MISSION, "redo", "Show the taps too")
+    [told] = notices(client, student, "mission_decided")
+    assert told["text"].endswith("Show the taps too") and told["target"]["screen"] == "mission"
 
     assert send_photo(client, student, photo(9)).json()["status"] == "submitted"
-    [review] = to_sign(client, teacher)
+    [review] = to_sign(client, mentor)
     assert review["attempts"] == 2
-    approved = client.post(decide, json={"decision": "approve"}, headers=bearer(teacher))
+    approved = client.post(decide, json={"decision": "approve"}, headers=bearer(mentor))
     assert approved.json() == {
         "task_id": task_id,
         "status": "approved",
         "student_rupees": 70,
-        "teacher_rupees": 10,
+        "mentor_rupees": 10,
     }
-    assert client.post(decide, json={"decision": "approve"}, headers=bearer(teacher)).status_code == 409
+    assert client.post(decide, json={"decision": "approve"}, headers=bearer(mentor)).status_code == 409
     assert send_photo(client, student, photo(10)).json()["error"]["code"] == "mission_done"
 
     earnings = client.get("/missions", headers=bearer(student)).json()["earnings"]
@@ -320,8 +312,8 @@ def test_mission_from_photo_to_proof_of_skill(client: TestClient, settings: Sett
         ledger = list(mongo[settings.mongo_db]["ledger"].find({"task_id": task_id}))
     assert sorted((e["payee"], e["rupees"], e["status"]) for e in ledger) == [
         ("kaabil", 20, "fee"),
+        ("mentor", 10, "owed"),
         ("student", 70, "held_for_guardian"),
-        ("teacher", 10, "owed"),
     ]
 
     profile = client.get("/profile/me?lang=mr", headers=bearer(student)).json()
@@ -332,24 +324,24 @@ def test_mission_from_photo_to_proof_of_skill(client: TestClient, settings: Sett
     assert "photo" not in str(public).lower()
 
 
-def test_ai_advice_and_reused_photo_are_flagged_for_the_teacher(
+def test_ai_advice_and_reused_photo_are_flagged_for_the_mentor(
     client: TestClient, settings: Settings
 ) -> None:
     vision = FakeVision(
         PhotoCheckOut(shows_task="not_met", what_it_shows="A selfie indoors", faces_present=True)
     )
     client.app.state.vision = vision  # type: ignore[attr-defined]
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     other = login(client, OTHER_STUDENT)["access_token"]
-    code = client.get("/teacher/classes", headers=bearer(teacher)).json()[0]["join_code"]
-    assert join(client, other, code).status_code == 200
+    cohort_id = client.get("/cohorts/mine", headers=bearer(mentor)).json()[0]["id"]
+    join_group(client, other, cohort_id)
 
     old = datetime.now(IST) - timedelta(days=30)
     assert send_photo(client, student, photo(3, taken_at=old, gps=False)).status_code == 200
     assert send_photo(client, other, photo(3), mission="streetlight_audit").status_code == 200
     assert "The photo should show: A village water tank" in vision.calls[0]
 
-    reviews = {r["mission_id"]: r for r in to_sign(client, teacher)}
+    reviews = {r["mission_id"]: r for r in to_sign(client, mentor)}
     first = reviews[MISSION]
     assert first["check"]["ai_checked"] is True and first["check"]["what_it_shows"] == "A selfie indoors"
     assert first["flags"] == [
@@ -367,7 +359,7 @@ def test_ai_advice_and_reused_photo_are_flagged_for_the_teacher(
     )
 
 
-def test_an_ai_made_photo_is_flagged_first_for_the_teacher(client: TestClient, settings: Settings) -> None:
+def test_an_ai_made_photo_is_flagged_first_for_the_mentor(client: TestClient, settings: Settings) -> None:
     vision = FakeVision(
         PhotoCheckOut(
             shows_task="met",
@@ -378,12 +370,12 @@ def test_an_ai_made_photo_is_flagged_first_for_the_teacher(client: TestClient, s
         )
     )
     client.app.state.vision = vision  # type: ignore[attr-defined]
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     made = photo(
         11, camera=False, gps=False, fmt="PNG", text={"parameters": "tank\nSteps: 30, Sampler: DPM++"}
     )
     assert send_photo(client, student, made).status_code == 200
-    [review] = to_sign(client, teacher)
+    [review] = to_sign(client, mentor)
     check = review["check"]
     assert check["ai_tool"] == "Stable Diffusion (its prompt is saved in the file)"
     assert check["looks_ai_made"] == "yes" and check["ai_generated"] == "likely"
@@ -395,13 +387,13 @@ def test_an_ai_made_photo_is_flagged_first_for_the_teacher(client: TestClient, s
 
 def test_ai_failure_never_blocks_the_proof(client: TestClient, settings: Settings) -> None:
     client.app.state.vision = FakeVision(None)  # type: ignore[attr-defined]
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     assert send_photo(client, student, photo(4)).json()["status"] == "submitted"
-    assert to_sign(client, teacher)[0]["check"]["ai_checked"] is False
+    assert to_sign(client, mentor)[0]["check"]["ai_checked"] is False
 
 
 def test_adult_share_is_owed_and_bad_uploads_are_refused(client: TestClient, settings: Settings) -> None:
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     save_profile(client, student)
     facts = {"facts": [{"key": "age", "value": 20}]}
     assert client.post("/profile/me/facts", json=facts, headers=bearer(student)).status_code == 200
@@ -411,17 +403,17 @@ def test_adult_share_is_owed_and_bad_uploads_are_refused(client: TestClient, set
     assert client.post("/missions/no_such_mission/accept", headers=bearer(student)).status_code == 404
 
     send_photo(client, student, photo(5))
-    task_id = to_sign(client, teacher)[0]["task_id"]
-    client.post(f"/teacher/missions/{task_id}/decide", json={"decision": "approve"}, headers=bearer(teacher))
+    task_id = to_sign(client, mentor)[0]["task_id"]
+    client.post(f"/mentor/missions/{task_id}/decide", json={"decision": "approve"}, headers=bearer(mentor))
     earnings = client.get("/missions", headers=bearer(student)).json()["earnings"]
     assert earnings == {"approved": 1, "owed": 70, "held_for_guardian": 0}
 
 
 def test_deleting_the_profile_removes_mission_photos(client: TestClient, settings: Settings) -> None:
-    teacher, student = student_in_class(client, settings)
+    mentor, student = student_in_class(client, settings)
     save_profile(client, student)
     send_photo(client, student, photo(6))
-    task_id = to_sign(client, teacher)[0]["task_id"]
+    task_id = to_sign(client, mentor)[0]["task_id"]
     assert client.delete("/profile/me", headers=bearer(student)).status_code == 204
     assert client.get(f"/missions/tasks/{task_id}/photo", headers=bearer(student)).status_code == 404
 

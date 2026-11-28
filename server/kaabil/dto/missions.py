@@ -1,4 +1,4 @@
-"""Village Missions: what the student and the teacher see. Texts come in the `lang` asked for."""
+"""Village Missions: what the student and their mentor see. Texts come in the `lang` asked for."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class MissionOut(Model):
     minutes: int
     task_id: ObjectIdStr | None = Field(None, description="The student's task, once accepted")
     status: TaskStatus | None = Field(None, description="None until the student accepts it")
-    teacher_note: str | None = Field(None, description="Why the teacher asked for a new photo")
+    mentor_note: str | None = Field(None, description="Why the mentor asked for a new photo")
     submitted_at: datetime | None = None
 
 
@@ -37,7 +37,7 @@ class EarningsOut(Model):
 
 
 class MissionsOut(Model):
-    in_class: bool = Field(description="Missions need a teacher: join a class first")
+    has_mentor: bool = Field(description="Missions need a mentor to sign them: join a mentor's group first")
     earnings: EarningsOut
     missions: list[MissionOut] = Field(description="The student's own missions first, then open ones")
 
@@ -49,12 +49,12 @@ class ProofSent(Model):
 
 
 class MissionReviewOut(Model):
-    """A photo the teacher has to sign. The checks are advice; the teacher decides."""
+    """A photo the mentor has to sign. The checks are advice; the mentor decides."""
 
     task_id: ObjectIdStr
     student_id: ObjectIdStr
     student_name: str
-    class_name: str
+    cohort_name: str = Field("", description="The mentor's group the student is in")
     mission_id: Slug
     title: str
     photo_shows: str = Field(description="What the photo should show")
@@ -78,11 +78,11 @@ class MissionDecisionOut(Model):
     task_id: ObjectIdStr
     status: TaskStatus
     student_rupees: Rupees = 0
-    teacher_rupees: Rupees = 0
+    mentor_rupees: Rupees = 0
 
 
 class SkillProofOut(Model):
-    """A Proof of Skill on the Kaabil Card: a teacher-signed mission, or a job its employer confirmed
+    """A Proof of Skill on the Kaabil Card: a mentor-signed mission, or a job its employer confirmed
     (`mission_id` is then "job_" and the vacancy id, and `confirmed_by` names the employer)."""
 
     mission_id: Slug

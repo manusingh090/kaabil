@@ -11,6 +11,7 @@ export 'src/format.dart';
 export 'src/forms.dart';
 export 'src/mentors.dart';
 export 'src/models.dart';
+export 'src/modules.dart';
 export 'src/money.dart';
 export 'src/near_me.dart';
 export 'src/notifications.dart';

@@ -1,8 +1,6 @@
 // Flutter 3.50 moved Material to package:material_ui; switching needs that new package, so not yet.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:kaabil_core/kaabil_core.dart';
 
 import '../../app/theme.dart';
 import '../app.dart';
@@ -14,6 +12,7 @@ import 'money_screens.dart';
 import 'know_me_screen.dart';
 import 'mentor_screens.dart';
 import 'mission_screens.dart';
+import 'module_screens.dart';
 import 'near_me_screens.dart';
 import 'profile_screen.dart';
 
@@ -136,28 +135,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       'आपका काबिल कार्ड तैयार है',
                       'तुमचे काबिल कार्ड तयार आहे',
                     ),
-                    body: profile.verified
-                        ? app.l(
-                            'Your teacher has checked it.',
-                            'आपके टीचर ने इसे जाँच लिया है।',
-                            'तुमच्या शिक्षकांनी ते तपासले आहे.',
-                          )
-                        : app.l(
-                            'You can share it now. It shows "verified" once your teacher checks it.',
-                            'आप इसे अभी भेज सकते हैं। टीचर के जाँचने पर इस पर "जाँचा गया" दिखेगा।',
-                            'तुम्ही ते आत्ताच पाठवू शकता. शिक्षकांनी तपासल्यावर त्यावर "तपासले" दिसेल.',
-                          ),
+                    body: app.l(
+                      'Share it now. Your mentor can vouch for your skills on it.',
+                      'इसे अभी भेजिए। आपके मेंटर इस पर आपके हुनर की गवाही दे सकते हैं।',
+                      'ते आत्ताच पाठवा. तुमचे मार्गदर्शक त्यावर तुमच्या कौशल्यांची हमी देऊ शकतात.',
+                    ),
                     icon: Icons.badge_outlined,
                     label: app.l('Open', 'खोलें', 'उघडा'),
-                    badge: StatusBadge(verified: profile.verified),
                     onTap: () => _open(context, CardScreen(card: profile.card!)),
                   ),
-                if (profile?.status == 'changes_requested' && (profile?.teacherNote?.isNotEmpty ?? false)) ...[
-                  const SizedBox(height: 10),
-                  _TeacherNote(note: profile!.teacherNote!),
-                ],
-                const SizedBox(height: 10),
-                const _ClassStrip(),
                 const SizedBox(height: 16),
                 if (profile == null)
                   HomeTile(
@@ -243,6 +229,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 10),
                 HomeTile(
+                  key: const Key('modules'),
+                  icon: Icons.menu_book_outlined,
+                  tint: K.blueTint,
+                  ink: K.blue,
+                  title: app.l('Learn from mentors', 'मेंटर से सीखें', 'मार्गदर्शकांकडून शिका'),
+                  subtitle:
+                      app.l(
+                        'Short courses by mentors, some free',
+                        'मेंटर के छोटे कोर्स, कुछ मुफ़्त',
+                        'मार्गदर्शकांचे छोटे कोर्स, काही मोफत',
+                      ) +
+                      (app.lang == 'en' ? '' : ' · Modules'),
+                  onTap: () => _open(context, const ModulesScreen()),
+                ),
+                const SizedBox(height: 10),
+                HomeTile(
                   key: const Key('missions'),
                   icon: Icons.handyman_outlined,
                   tint: K.amberTint,
@@ -277,186 +279,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// What the teacher asked the student to change, with a way to the profile.
-class _TeacherNote extends StatelessWidget {
-  const _TeacherNote({required this.note});
-
-  final String note;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
-    return Container(
-      key: const Key('teacher-note'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: K.amberTint, borderRadius: BorderRadius.circular(20)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.edit_note, color: K.amber),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  app.l(
-                    'Your teacher asks for a change',
-                    'आपके टीचर ने बदलाव माँगा है',
-                    'तुमच्या शिक्षकांनी बदल मागितला आहे',
-                  ),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: K.amberInk),
-                ),
-                const SizedBox(height: 2),
-                Text(note, style: K.body),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
-                  child: Text(app.l('Change my profile', 'प्रोफ़ाइल बदलें', 'प्रोफाइल बदला')),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The student's class: a code box to join one, or the class they joined.
-class _ClassStrip extends StatefulWidget {
-  const _ClassStrip();
-
-  @override
-  State<_ClassStrip> createState() => _ClassStripState();
-}
-
-class _ClassStripState extends State<_ClassStrip> {
-  final _code = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _join() async {
-    final app = context.profileState;
-    final code = _code.text.trim().toUpperCase();
-    if (!RegExp(r'^[A-Z0-9]{6}$').hasMatch(code)) {
-      setState(
-        () => _error = app.l(
-          'The code has 6 letters and numbers.',
-          'कोड में 6 अक्षर और अंक होते हैं।',
-          'कोडमध्ये 6 अक्षरे आणि अंक असतात.',
-        ),
-      );
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await app.joinClass(code);
-      _code.clear();
-    } on ApiException catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = e.code == 'class_not_found'
-              ? app.l(
-                  'No class has this code. Check it with your teacher.',
-                  'इस कोड की कोई कक्षा नहीं है। टीचर से कोड दोबारा पूछिए।',
-                  'या कोडचा कोणताही वर्ग नाही. शिक्षकांना कोड पुन्हा विचारा.',
-                )
-              : e.message,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.profileState;
-    final me = app.me;
-    if (me != null && me.inClass) {
-      return Row(
-        key: const Key('my-class'),
-        children: [
-          const Icon(Icons.school_outlined, size: 18, color: K.muted),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              '${app.l('Class', 'कक्षा', 'वर्ग')}: ${me.className}'
-              '${(me.institution?.isNotEmpty ?? false) ? ', ${me.institution}' : ''}',
-              style: K.small,
-            ),
-          ),
-        ],
-      );
-    }
-    return Container(
-      key: const Key('join-class'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: K.surface,
-        border: Border.all(color: K.line),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Bi(
-            'Join your class',
-            'अपनी कक्षा से जुड़ें',
-            'तुमच्या वर्गात सामील व्हा',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            app.l(
-              'Ask your teacher for the 6-letter code. Your teacher then checks your Kaabil Card.',
-              'टीचर से 6 अक्षर का कोड लीजिए। फिर टीचर आपका काबिल कार्ड जाँचेंगे।',
-              'शिक्षकांकडून 6 अक्षरी कोड घ्या. मग शिक्षक तुमचे काबिल कार्ड तपासतील.',
-            ),
-            style: K.small,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('join-code-input'),
-                  controller: _code,
-                  maxLength: 6,
-                  textCapitalization: TextCapitalization.characters,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                    TextInputFormatter.withFunction((_, value) => value.copyWith(text: value.text.toUpperCase())),
-                  ],
-                  style: const TextStyle(fontSize: 20, letterSpacing: 3, fontWeight: FontWeight.w700),
-                  decoration: InputDecoration(hintText: 'AB12CD', counterText: '', errorText: _error),
-                  onSubmitted: (_) => _join(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              FilledButton(
-                key: const Key('join'),
-                onPressed: _busy ? null : _join,
-                child: Text(app.l('Join', 'जुड़ें', 'सामील व्हा')),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The big blue card at the top of Home: one main action with a round saffron button.
 class _Hero extends StatelessWidget {
   const _Hero({
@@ -466,7 +288,6 @@ class _Hero extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.badge,
   });
 
   final String title;
@@ -474,7 +295,6 @@ class _Hero extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Widget? badge;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -494,7 +314,6 @@ class _Hero extends StatelessWidget {
                   Text(title, style: K.display(22, color: K.surface, height: 1.2)),
                   const SizedBox(height: 4),
                   Text(body, style: const TextStyle(fontSize: 14, color: K.nightLine)),
-                  if (badge != null) ...[const SizedBox(height: 10), badge!],
                 ],
               ),
             ),

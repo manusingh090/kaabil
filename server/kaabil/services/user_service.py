@@ -6,13 +6,12 @@ from typing import Any
 
 from kaabil.core.http import ApiError
 from kaabil.dto.auth import ClassInfo, ConsentIn, JoinClassIn, UserOut, UserUpdate
-from kaabil.models import Alert, SchoolClass, User
+from kaabil.models import SchoolClass, User
 from kaabil.repositories.alert_repository import AlertRepository
 from kaabil.repositories.class_repository import ClassRepository
 from kaabil.repositories.mongo import Db
 from kaabil.repositories.profile_repository import ProfileRepository
 from kaabil.repositories.user_repository import UserRepository
-from kaabil.services.chat_service import stable_id
 from kaabil.shared.common import utcnow
 
 
@@ -60,8 +59,7 @@ class UserService:
         return await self.out(user)
 
     async def join_class(self, user_id: str, body: JoinClassIn) -> UserOut:
-        """Join (or move to) the class with this code. A profile already waiting for a check is sent
-        to the new teacher, since alerts only reach a teacher once the student is in their class."""
+        """Join (or move to) the class with this code (older flow; the app uses mentor cohorts now)."""
         school_class = await self._classes.by_code(body.join_code)
         if school_class is None:
             raise ApiError(404, "class_not_found", "No class has this code. Check it with your teacher.")
@@ -71,18 +69,6 @@ class UserService:
         if user.class_id == school_class.id:
             return await self.out(user)
         out = await self._changed(user_id, {"class_id": school_class.id})
-        profile = await self._profiles.get(user_id)
-        if profile is not None and profile.status == "waiting_teacher":
-            await self._alerts.add(
-                Alert(
-                    id=stable_id("alert", user_id, school_class.id, "profile_to_verify"),
-                    teacher_id=school_class.teacher_id,
-                    student_id=user_id,
-                    kind="profile_to_verify",
-                    detail="A profile is ready to verify.",
-                    ref_id=profile.id,
-                )
-            )
         return out
 
     async def get(self, user_id: str) -> UserOut:

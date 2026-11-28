@@ -253,7 +253,6 @@ class JobHireService:
             studies=card.studies if card else None,
             place=card.place if card else None,
             skills=[str(s) for s in card.strengths] if card else [],
-            card_verified=bool(card and card.verified),
             phone=student.phone if student and hire.status in ANSWERED else None,
             submitted_at=hire.submitted_at,
             attempts=hire.attempts,

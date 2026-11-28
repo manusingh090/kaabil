@@ -35,7 +35,7 @@ What makes us different from teams building "a career chatbot":
 - **Voice first, in the student's language:** Hindi, Marathi or English. A student talks about their daily life; they don't fill forms.
 - **Proof of skill:** Village Missions turn real paid work from local shops and farms into a verified credential.
 - **Eligibility the student can trust:** AI reads the official scheme text, a rules engine guards the hard limits, and every answer cites the clause.
-- **The teacher is in the loop:** verifies profiles, signs off missions, gets paid per mission. Teachers are the trust layer in a village.
+- **The mentor is in the loop** (since 2026-11-28; it was the village teacher before): signs off missions, gets paid per mission, vouches for skills, refers students to jobs and sells short modules. Mentors are the trust layer. Profiles are no longer checked by anyone.
 - **One app** with role views, not four apps.
 - **Works on patchy internet** via an offline message queue.
 - **Open-source models** for the agents; voice (speech, translation, text to speech) through Sarvam's API.
@@ -43,15 +43,15 @@ What makes us different from teams building "a career chatbot":
 ### Modules
 | Module | What it does | Agent behind it |
 |---|---|---|
-| **Voice profile** | A 3–4 minute spoken story about daily life becomes a skills profile and a shareable **Kaabil Card**. The teacher verifies it so students can't make false claims. | Profile Agent |
+| **Voice profile** | A 3–4 minute spoken story about daily life becomes a skills profile and a shareable **Kaabil Card**. Ready to share at once; mentors vouch for skills next to it. | Profile Agent |
 | **Career options** | Every career that fits (no fixed number; we dropped the earlier "3 + 2" cap), each with time, cost, income and entry route. | Career Agent |
 | **Eligibility check** | For each scholarship or scheme: every criterion marked met / not met / not sure, with the clause cited, and the missing documents listed. | Eligibility Agent |
-| **Village Missions** | Paid work that local employers post by WhatsApp voice note. The student says they are interested, the employer accepts, the student sends a photo of the work, and the employer confirms it: a Proof of Skill credential. (Decided 2026-11-28; the earlier CSR-funded catalogue missions stay for mentors to refer.) | Proof Checker |
-| **Door Openers** | Verified people from the student's own area: mentors, apprenticeships, jobs. Contact is masked and the teacher is copied. | Connector |
-| **Teacher view** | One teacher runs a class: summaries, approvals, talent alerts; can create and sell their own modules. | Teacher Helper |
+| **Village Missions** | Paid work that local employers post by WhatsApp voice note. The student says they are interested, the employer accepts, the student sends a photo of the work, and the employer confirms it: a Proof of Skill credential. (Decided 2026-11-28; the earlier CSR-funded catalogue missions stay, signed by the student's mentor.) | Proof Checker |
+| **Door Openers** | Verified people from the student's own area: mentors, apprenticeships, jobs. Mentors refer their mentees to openings and local jobs. | Connector |
+| **Mentor view** | A mentor runs groups: chats, missions to sign, alerts about mentees, jobs to refer to, and modules to sell (replaced the teacher view on 2026-11-28). | Teacher Helper |
 
 ### The app
-- **One Flutter app.** The login role decides the view: **student, teacher, partner, mentor**. (Partners = employers, CSR funders, district; mentors = Door Openers.)
+- **One Flutter app.** The login role decides the view: **student, mentor, partner** (employer). Teacher accounts no longer open the app (2026-11-28). (Partners = employers, CSR funders, district; mentors = Door Openers.)
 - **Login:** simple phone OTP → token. No API gateway; keep it straightforward.
 - **Language:** the student picks मराठी / हिंदी / English at the start.
 - **Student home:** three big voice buttons: **Know me** (profile), **Plan my path** (careers), **Find money** (eligibility).
@@ -104,9 +104,9 @@ Eight agents. The Guide routes student messages to three workflows; four more ag
   - an off-topic question gets one short answer, then the question again
   - asks only name, age, class or course and place as basic details; never sensitive details (income, caste, religion, gender, disability, documents), and the name is kept out of the interview model's input
   - records strengths and interests only, no labels like "weak student"
-  - the teacher verifies claims before the card is shared
+  - no one checks the profile before the card is shared (decided 2026-11-28); trust comes from mentor endorsements and mentor-signed Proofs of Skill
   - the student can see, edit or delete their profile
-  - if the student sounds distressed, stops and alerts the teacher
+  - if the student sounds distressed, stops and alerts the student's mentors (in-app)
 
 ### Career Agent (Plan my path)
 - **Does:** searches the career catalogue, scores fit on interest, skill, reach and demand, and shows every fit with time, cost, income and a plan. No cap on the number of options.
@@ -124,7 +124,7 @@ Eight agents. The Guide routes student messages to three workflows; four more ag
 - **Guardrails:**
   - every criterion cites its clause
   - amounts and dates come from the database, not the LLM
-  - AI and rules disagree → teacher check
+  - AI and rules disagree → a person checks (the student's mentor is alerted)
   - only says eligible / not eligible / not sure, never "you will get it"
   - only official .gov.in or National Scholarship Portal links, never asks for a fee
   - if a deadline has passed, says so and shows when the next round opens
@@ -139,16 +139,16 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 
 ### Proof Checker (Village Missions)
 - **Does:** checks mission proof: photo, place, time, and the photo's metadata (camera, editing app, Content Credentials, an AI tool named in the file) for signs it was made or edited by AI (Qwen2.5-VL for the photo, with the profile vision model as fallback; it also says whether the picture looks AI-made). The place is the photo's own GPS, or the phone's location when the proof is sent if the photo has none, against the mission's nearest site (its radius, or the whole village while only the village centre is known). A reused photo is named as another student's, the student's own from another mission, or the one already sent back. It ends with one line worked out in code: "Looks fine" or "Look closely: N things to check".
-- **Guardrails:** for Village Missions the employer confirms the work before the credential is given (for the older CSR catalogue missions the teacher signs before the credential or ₹70 is released); the employer gets the student's first name, class or course, place and card skills, and numbers are shared only after the employer accepts; a reused photo is flagged (a perceptual hash, dHash, of each photo is stored and new ones are matched against it); photos are shown only to the student and the person who confirms (employer or teacher), never in traces, and removed with the profile; a student not known to be 18 or over has the ₹70 held for a guardian. Face blurring is paused for the demo (the AI reports that faces are visible, and photos stay private). "Made by AI" is only ever a hint for the teacher: metadata is lost when a photo is forwarded on a chat app, invisible watermarks such as SynthID cannot be read by us, and no detector is always right. Detecting photos copied from the internet is out of scope.
+- **Guardrails:** for Village Missions the employer confirms the work before the credential is given (for the CSR catalogue missions the student's mentor (of the first group they joined) signs before the credential or ₹70 is released); the employer gets the student's first name, class or course, place and card skills, and numbers are shared only after the employer accepts; a reused photo is flagged (a perceptual hash, dHash, of each photo is stored and new ones are matched against it); photos are shown only to the student and the person who confirms (employer or teacher), never in traces, and removed with the profile; a student not known to be 18 or over has the ₹70 held for a guardian. Face blurring is paused for the demo (the AI reports that faces are visible, and photos stay private). "Made by AI" is only ever a hint for the person who signs: metadata is lost when a photo is forwarded on a chat app, invisible watermarks such as SynthID cannot be read by us, and no detector is always right. Detecting photos copied from the internet is out of scope.
 
 ### Connector (Door Openers)
 - The hackathon employer flow uses the Vonage WhatsApp sandbox and a Vercel inbox. A registered shopkeeper sends a voice note, reviews the extracted details in Kaabil and confirms publication to Village Missions. See [setup and testing](../server/WHATSAPP_JOBS.md).
 - **Does:** matches students to mentors, apprenticeships and jobs.
-- **Guardrails:** verified people only; phone numbers masked; the teacher is copied on chats; the student can report or block.
+- **Guardrails:** verified people only; a mentor refers only their own mentees (group members or one-to-one chats); the student can report or block. Demo build: phone numbers are shown between mentors and members.
 
-### Teacher Helper (Teacher view)
-- **Does:** class summaries, talent alerts, drafts of teaching modules.
-- **Guardrails:** only suggests, the teacher decides; student data stays within that teacher's class.
+### Teacher Helper (now the mentor view)
+- **Does:** helps the mentor: missions to sign, alerts about mentees, jobs to refer to, modules to sell. (The agent keeps its name until the team decides.)
+- **Guardrails:** only suggests, the mentor decides; a mentor sees only their own mentees; module payments are simulated and the split is worked out in code.
 
 ### Data Updater (background, weekly)
 - **Does:** reads scheme and course pages weekly and proposes changes to the rules and data.
@@ -159,9 +159,9 @@ Rahul: B.Com year 2 by distance learning, 85th percentile, family income ₹3 la
 ## 5. Village Missions and the money
 
 - **Since 2026-11-28 Village Missions are employer jobs:** the employer pays the student directly; Kaabil holds no money and records nothing in the ledger for them. CSR funding now goes through mentors and organisations, who can refer the CSR catalogue missions below.
-- Each CSR catalogue mission is CSR-funded at **₹100**: **₹70 to the student, ₹10 to the teacher, ₹20 to Kaabil** (servers, support, audits). Teachers also earn from modules they sell.
+- Each CSR catalogue mission is CSR-funded at **₹100**: **₹70 to the student, ₹10 to the mentor who signs it, ₹20 to Kaabil** (servers, support, audits). Mentors also earn from modules they sell: 80% to the mentor, 20% to Kaabil (simulated in the demo).
 - **CSR:** under Companies Act Section 135, eligible companies spend 2% of average net profit on CSR; Schedule VII covers education and vocational skills. CSR is the "S" in ESG; SEBI's BRSR reporting applies to the top 1,000 listed companies, so funders want verified, auditable outcomes, which missions give them.
-- **How it pays for itself:** a ₹1 crore CSR budget = 1 lakh missions at ₹100 = ₹70 lakh to students, ₹10 lakh to teachers, ₹20 lakh to run Kaabil. (This is arithmetic for the business model, not an impact claim.)
+- **How it pays for itself:** a ₹1 crore CSR budget = 1 lakh missions at ₹100 = ₹70 lakh to students, ₹10 lakh to mentors, ₹20 lakh to run Kaabil. (This is arithmetic for the business model, not an impact claim.)
 
 ---
 
@@ -213,9 +213,9 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 
 ## 9. Risks we've thought about
 
-- **A wrong recommendation could affect a career.** That's why: careers only from a checked catalogue, ranges not promises, big decisions go to a teacher or parent, eligibility cites clauses and the rules engine can veto.
+- **A wrong recommendation could affect a career.** That's why: careers only from a checked catalogue, ranges not promises, big decisions go to a mentor or parent, eligibility cites clauses and the rules engine can veto.
 - **Translation changes meaning.** Read-back before acting, locked numbers and scheme names, agents in English only.
-- **False claims by students:** the teacher verifies profiles and signs missions.
+- **False claims by students:** mentors sign missions (with the Proof Checker's advice) and vouch for skills; the card itself is not checked.
 - **Fake institutes or scams:** only officially listed institutes, only official links, never ask for fees.
 - **Scheme rules change:** the weekly Data Updater, with a person approving.
 - **LLM down:** automatic fallback to the backup LLM.
@@ -240,10 +240,10 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 - **Round 2 deck:** `Kaabil_Round2_final_v9.pptx` (12 slides, outside the repo). Its two architecture diagrams are in `docs/images/` (`system_architecture.png`, `agents.png`). Round 2: 10 min presenting + 5 min Q&A; the demo is optional in Round 2 and mandatory in Round 3.
 - **Profile flow draft:** `docs/PROFILE_FLOW.md` (screens, one chat turn end to end, the LangGraph graph, state saved per thread).
 - **Voice:** built into the backend through Sarvam and wired into the chat turn when configured. Without Sarvam, OpenRouter handles typed Hindi/Marathi translation. Earlier: IndicConformer + IndicTrans2 tested on Colab; Nikunj's prototype in `voice_models&profiler_agent/` benchmarks on-device speech models and a Profile Agent.
-- **Backend:** login, `/me`, the Guide/Profile chat turn, saved-profile reads and signed audio playback are implemented. OpenRouter serves both the Decider and Profile LLM; MongoDB checkpoints and idempotent message storage preserve progress across retries and restarts. Confirmation saves the profile and a Kaabil Card that is shareable at once (`verified` false until a teacher checks it) and queues an alert for a linked class. The card is shown in the student's language (translated once per language with Sarvam, then saved). Students can edit (`PATCH /profile/me`, and class or course and place with `PUT /profile/me/studies`) or delete (`DELETE /profile/me`, including their conversations) their profile. Plan my path (Career Agent) and Find money (Eligibility Agent: 4 schemes from official text, AI judgement with clause quotes, rules engine veto, consent for private facts) work in the chat. Teacher view: a teacher (phone given the role by `seed_users`) makes a class with a join code, students join with it, and the teacher verifies profiles (the card shows verified) or asks for changes, and handles alerts about their own students. General Presidio/Granite integration and the remaining workflows/endpoints are still planned. Setup: `server/LANGGRAPH.md`; contract: `server/openapi.json`.
-- **App:** a minimal app (`app/lib/main_profile.dart`): login, Know me by voice, profile, Kaabil Card, Plan my path (chat, paths, path details with cost and pay charts, feedback) and Find money (consent, questions, scholarship results with cited clauses), joining a class with a code, and a teacher home (class code, profiles to check, alerts). Runs in Chrome for now.
+- **Backend:** login, `/me`, the Guide/Profile chat turn, saved-profile reads and signed audio playback are implemented. OpenRouter serves both the Decider and Profile LLM; MongoDB checkpoints and idempotent message storage preserve progress across retries and restarts. Confirmation saves the profile and a Kaabil Card that is shareable at once (no one checks it since 2026-11-28). The card is shown in the student's language (translated once per language with Sarvam, then saved). Students can edit (`PATCH /profile/me`, and class or course and place with `PUT /profile/me/studies`) or delete (`DELETE /profile/me`, including their conversations) their profile. Plan my path (Career Agent) and Find money (Eligibility Agent: 4 schemes from official text, AI judgement with clause quotes, rules engine veto, consent for private facts) work in the chat. Teacher view: a teacher (phone given the role by `seed_users`) makes a class with a join code, students join with it, and the teacher verifies profiles (the card shows verified) or asks for changes, and handles alerts about their own students. General Presidio/Granite integration and the remaining workflows/endpoints are still planned. Setup: `server/LANGGRAPH.md`; contract: `server/openapi.json`.
+- **App:** a minimal app (`app/lib/main_profile.dart`): login, Know me by voice, profile, Kaabil Card, Plan my path (chat, paths, path details with cost and pay charts, feedback) and Find money (consent, questions, scholarship results with cited clauses), Village Missions, modules, and a mentor home (groups, chats, missions to sign, jobs to refer to, modules to sell). The teacher home was removed on 2026-11-28. Runs in Chrome for now.
 - **Fill any form:** built for the demo (2026-11-28), server and app ("Fill a form" tile on Home): English fillable PDFs; boxes matched by AI from labels only, values from the profile and saved details, one question per missing detail, a preview, then one PDF with documents and a checklist.
-- **Village Missions:** employer jobs (2026-11-28): a voice note on WhatsApp becomes a vacancy the employer confirms; students tap "I'm interested", the employer sees their details and accepts or declines, the student sends a photo of the work through the Proof Checker, and the employer confirms it, giving a Proof of Skill on the Kaabil Card. Messages to employers wait as queued until a WhatsApp sender is set up; the employer sees everything in the app. The earlier CSR catalogue (8 missions, teacher-signed, ₹70 / ₹10 / ₹20 ledger, built 2026-11-25) is kept on the server for mentors and is no longer listed for students.
+- **Village Missions:** employer jobs (2026-11-28): a voice note on WhatsApp becomes a vacancy the employer confirms; students tap "I'm interested", the employer sees their details and accepts or declines, the student sends a photo of the work through the Proof Checker, and the employer confirms it, giving a Proof of Skill on the Kaabil Card. Messages to employers wait as queued until a WhatsApp sender is set up; the employer sees everything in the app. The earlier CSR catalogue (8 missions, teacher-signed, ₹70 / ₹10 / ₹20 ledger, built 2026-11-25) is kept on the server for mentors and is no longer listed for students. The CSR catalogue missions (8 in `server/scripts/data/missions.json`) are signed by the student's mentor (approve or redo, ledger ₹70 / ₹10 / ₹20, payouts simulated) in the mentor's "Missions to sign".
 - **In-app alerts:** built (2026-11-28). A daily worker job alerts students about scholarship deadlines (7, 3, 1 and 0 days before) and new Village Missions in their district; mentor messages alert too. The text is in the student's language; Home has a bell with the unread count and an alerts screen. Shown in the app only, no push to the phone.
 - **Roadmap:** what is still to build, in priority order (Village Missions first): `docs/ROADMAP.md`.
 - **Out of date, to be rebuilt:** the rest of the Flutter app (`app/`), the partner portal (`partner_web/`), `packages/kaabil_core`, and the starter data in `data/`. They follow the earlier PoC plan (SQL database, Hindi module names, 3 + 2 careers).
@@ -251,7 +251,7 @@ Working code so far: `kaabil_voice_server.py` (loads the models once; speech-to-
 ## 12. Open questions
 
 - Which 3–5 schemes and roughly how many careers go into the demo catalogue? (Now: PM-USP Central Sector, Rajarshi Shahu Maharaj, AICTE Pragati degree and diploma; NMMSS and SC Post-Matric wait for readable official text.)
-- How exactly does a teacher verify a profile? (Now: the teacher reads the five fields in the app and taps Verify or asks for changes with a note. Teachers are given their role by a script; how teachers get approved in a pilot is still open.)
+- Profiles are no longer checked (2026-11-28). Open: how mentors are approved in a pilot, and whether village teachers come back as mentors.
 - The mentor's eligibility prompt: how does it fit the AI + rules flow?
 - English path for the demo: full voice (Sarvam) or text only?
 - API endpoints and data schemas: first draft in `server/` (see `server/README.md`); change them as we build. Security: still to decide.

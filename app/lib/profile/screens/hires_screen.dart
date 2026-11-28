@@ -126,11 +126,6 @@ class _HiresScreenState extends State<HiresScreen> {
             Row(
               children: [
                 Expanded(child: Text(h.firstName, style: K.display(20))),
-                if (h.cardVerified)
-                  Tooltip(
-                    message: app.l('Card checked by a teacher', 'टीचर ने कार्ड जाँचा', 'शिक्षकांनी कार्ड तपासले'),
-                    child: const Icon(Icons.verified, color: K.green),
-                  ),
               ],
             ),
             if (h.studies != null || h.place != null)

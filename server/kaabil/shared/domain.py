@@ -65,16 +65,28 @@ class ProfileFields(Model):
         return self
 
 
-ProfileStatus = Literal["draft", "waiting_teacher", "verified", "changes_requested"]
-"""draft: interview running; waiting_teacher: student agreed at read-back; verified: teacher checked it."""
+ProfileStatus = Literal["draft", "saved"]
+"""draft: interview running; saved: the student agreed at read-back, and the Kaabil Card is made.
+No one checks the profile: trust comes from mentor endorsements and mentor-signed Proofs of Skill."""
+
+LEGACY_PROFILE_STATUS = frozenset({"waiting_teacher", "verified", "changes_requested"})
+"""Statuses from before 2026-11-28, when a teacher checked each profile; read as `saved`."""
 
 
 class KaabilCard(Model):
     """The shareable card, made as soon as the student agrees to their profile.
 
-    Anyone with the share code can see it. `verified` turns true once the student's teacher checks it,
-    so the card shows "verified" or "waiting for teacher check".
+    Anyone with the share code can see it at once. There is no "verified" mark: next to the card the
+    reader sees the skills a mentor vouched for and the Proofs of Skill a mentor signed.
     """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_teacher_check(cls, data: object) -> object:
+        # Cards saved before 2026-11-28 carry the teacher's check; it is no longer shown or kept.
+        if isinstance(data, dict) and ("verified" in data or "verified_on" in data):
+            return {k: v for k, v in data.items() if k not in ("verified", "verified_on")}
+        return data
 
     first_name: str = Field(max_length=60)
     lang: Lang = Field(
@@ -86,8 +98,6 @@ class KaabilCard(Model):
     interests: list[Tag] = Field(max_length=6)
     goals: list[Tag] = Field(max_length=3)
     proud_moment: ShortText | None = None
-    verified: bool = False
-    verified_on: date | None = None
     share_code: str | None = Field(
         None,
         pattern=r"^[A-Z0-9]{8}$",
@@ -378,6 +388,8 @@ class RuledOut(Model):
 # ---------------------------------------------------------------- teacher alerts
 
 AlertKind = Literal["distress", "profile_to_verify", "eligibility_check", "mission_to_sign"]
-"""distress: the Profile Agent stopped and alerted the teacher.
-profile_to_verify: a profile waits for the teacher's check.
-mission_to_sign: a Village Mission photo waits for the teacher to approve or ask again."""
+"""Kinds of the old teacher alerts (`alerts` collection, kept for the teacher endpoints). Since 2026-11-28
+the student's mentor gets these as in-app notifications instead (`MentorService.alert_mentor`).
+distress: the Profile Agent stopped. eligibility_check: the rules and the AI differ on a scheme.
+mission_to_sign: a Village Mission photo waits for approval. profile_to_verify: no longer made (profiles
+are not checked); kept so older alerts still read."""

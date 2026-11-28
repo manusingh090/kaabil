@@ -150,7 +150,7 @@ def test_rahul_the_regular_course_rule_vetoes_without_any_model_call() -> None:
     asyncio.run(work())
 
 
-def test_the_ai_judges_from_quoted_clauses_and_a_disagreement_goes_to_the_teacher() -> None:
+def test_the_ai_judges_from_quoted_clauses_and_a_disagreement_goes_to_the_mentor() -> None:
     async def work() -> None:
         says = "regular government college, percentile 92, no scholarship, income 2 lakh, I am a girl"
         known = KNOWN | {"sensitive_consent": True}
@@ -222,7 +222,7 @@ def test_the_ai_judges_from_quoted_clauses_and_a_disagreement_goes_to_the_teache
         assert next(r.status for r in done.eligibility.results) == "eligible", "eligible schemes come first"
         reasons = " ".join(c.reason for r in done.eligibility.results for c in r.criteria)
         assert "12,000" not in reasons, "money the AI writes into a reason is removed"
-        assert "Ask your teacher to check AICTE Pragati (degree)" in done.reply
+        assert "Ask your mentor to check AICTE Pragati (degree)" in done.reply
         judged_schemes = [
             c["context"]["scheme"] for c in api.model_calls if c["schema"] == "SchemeJudgementOut"
         ]

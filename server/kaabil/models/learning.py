@@ -9,11 +9,18 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, ClassVar, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from kaabil.models.base import Document, Embedding, Index, UserDoc
 from kaabil.shared.common import ClientId, Lang, ObjectIdStr, Workflow
-from kaabil.shared.domain import CardText, Fact, KaabilCard, ProfileFields, ProfileStatus
+from kaabil.shared.domain import (
+    LEGACY_PROFILE_STATUS,
+    CardText,
+    Fact,
+    KaabilCard,
+    ProfileFields,
+    ProfileStatus,
+)
 
 
 class Profile(UserDoc):
@@ -39,9 +46,6 @@ class Profile(UserDoc):
     card_text: dict[Lang, CardText] = Field(
         default_factory=dict, description="The card translated into Hindi or Marathi, saved when first shown"
     )
-    verified_by: ObjectIdStr | None = None
-    verified_at: datetime | None = None
-    teacher_note: str | None = Field(None, max_length=300, description="Why the teacher asked for changes")
     embedding: Embedding | None = Field(
         None,
         description="BGE-M3 of interests, skills, goals and daily life; made on save or edit, or by Plan my "
@@ -53,6 +57,17 @@ class Profile(UserDoc):
     )
     version: int = Field(1, ge=1)
     last_message_id: ClientId | None = Field(None, description="Makes confirmation retry-safe")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_teacher_check(cls, data: Any) -> Any:
+        # Profiles saved before 2026-11-28 carry a teacher's check; profiles are no longer checked.
+        if not isinstance(data, dict):
+            return data
+        data = {k: v for k, v in data.items() if k not in ("verified_by", "verified_at", "teacher_note")}
+        if data.get("status") in LEGACY_PROFILE_STATUS:
+            data["status"] = "saved"
+        return data
 
     @field_validator("facts")
     @classmethod
