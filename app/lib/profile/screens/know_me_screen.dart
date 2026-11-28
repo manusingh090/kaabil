@@ -561,7 +561,7 @@ class _KnowMeScreenState extends State<KnowMeScreen> {
             key: const Key('type'),
             icon: const Icon(Icons.keyboard_outlined),
             onPressed: _recording ? null : () => setState(() => _typing = true),
-            label: Text(l('Type instead', 'लिखकर बताएँ', 'लिहून सांगा') + (app.lang == 'en' ? '' : ' · Type')),
+            label: Text(l('Type instead', 'लिखकर बताएँ', 'लिहून सांगा')),
           ),
         ),
     ];

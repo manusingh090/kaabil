@@ -42,8 +42,6 @@ class Bi extends StatelessWidget {
           main,
           style: (style ?? const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)).copyWith(color: color),
         ),
-        if (app.lang != 'en' && en != main) // no English line when it would repeat the title
-          Text(en, style: subStyle ?? TextStyle(fontSize: 14, color: color?.withValues(alpha: .85) ?? K.muted)),
       ],
     );
   }

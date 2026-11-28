@@ -12,7 +12,6 @@ import 'money_screens.dart';
 import 'know_me_screen.dart';
 import 'mentor_screens.dart';
 import 'mission_screens.dart';
-import 'module_screens.dart';
 import 'near_me_screens.dart';
 import 'profile_screen.dart';
 
@@ -80,7 +79,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final profile = app.profile;
     final name = app.me?.name ?? '';
     final hello = app.l('Namaste', 'नमस्ते', 'नमस्कार');
-    String? en(String text) => app.lang == 'en' ? null : text;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -109,8 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 16),
                 Text(name.isEmpty ? '$hello!' : '$hello, $name', style: K.display(30)),
                 Text(
-                  app.l('What shall we do today?', 'आज क्या करना है?', 'आज काय करायचे?') +
-                      (app.lang == 'en' ? '' : ' · What shall we do today?'),
+                  app.l('What shall we do today?', 'आज क्या करना है?', 'आज काय करायचे?'),
                   style: const TextStyle(fontSize: 15, color: K.muted),
                 ),
                 const SizedBox(height: 16),
@@ -152,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     tint: K.peach,
                     ink: K.peachInk,
                     title: app.l('Know me', 'मुझे जानो', 'मला ओळखा'),
-                    subtitle: en('Know me · tell your story'),
+                    subtitle: app.l('Tell your story', 'अपनी कहानी बताइए', 'तुमची गोष्ट सांगा'),
                     onTap: () => _open(context, const KnowMeScreen()),
                   )
                 else
@@ -162,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     tint: K.peach,
                     ink: K.peachInk,
                     title: app.l('My profile', 'मेरी प्रोफ़ाइल', 'माझी प्रोफाइल'),
-                    subtitle: app.lang == 'en' ? 'See, change or delete' : 'My profile · see, change or delete',
+                    subtitle: app.l('See, change or delete', 'देखें, बदलें या हटाएँ', 'पाहा, बदला किंवा काढा'),
                     onTap: () => _open(context, const ProfileScreen()),
                   ),
                 const SizedBox(height: 10),
@@ -173,9 +170,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ink: K.blue,
                   title: app.l('Plan my path', 'मेरा रास्ता', 'माझा मार्ग'),
                   subtitle: app.careerPlan != null
-                      ? app.l('Your paths are ready', 'आपके रास्ते तैयार हैं', 'तुमचे मार्ग तयार आहेत') +
-                            (app.lang == 'en' ? '' : ' · Your paths')
-                      : en('Plan my path · careers'),
+                      ? app.l('Your paths are ready', 'आपके रास्ते तैयार हैं', 'तुमचे मार्ग तयार आहेत')
+                      : app.l('Careers that fit you', 'आपके लिए करियर', 'तुमच्यासाठी करिअर'),
                   onTap: () => _planMyPath(context),
                 ),
                 const SizedBox(height: 10),
@@ -190,9 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               'Your scholarships are checked',
                               'आपकी छात्रवृत्तियाँ जाँची गईं',
                               'तुमच्या शिष्यवृत्ती तपासल्या',
-                            ) +
-                            (app.lang == 'en' ? '' : ' · Your scholarships')
-                      : en('Find money · scholarships'),
+                            )
+                      : app.l('Scholarships you may get', 'आपको मिल सकने वाली छात्रवृत्तियाँ', 'तुम्हाला मिळू शकणाऱ्या शिष्यवृत्ती'),
                   onTap: () => _findMoney(context),
                 ),
                 const SizedBox(height: 10),
@@ -207,8 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         'Colleges, ITIs, mentors and work around you',
                         'आपके पास कॉलेज, ITI, मेंटर और काम',
                         'तुमच्या जवळ कॉलेज, ITI, मार्गदर्शक आणि काम',
-                      ) +
-                      (app.lang == 'en' ? '' : ' · Near me'),
+                      ),
                   onTap: () => _open(context, const NearMeScreen()),
                 ),
                 const SizedBox(height: 10),
@@ -223,25 +217,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         'Join a group, chat and call your mentor',
                         'ग्रुप से जुड़ें, मेंटर से बात करें',
                         'गटात सामील व्हा, मार्गदर्शकाशी बोला',
-                      ) +
-                      (app.lang == 'en' ? '' : ' · Mentors'),
+                      ),
                   onTap: () => _open(context, const MentorsScreen()),
-                ),
-                const SizedBox(height: 10),
-                HomeTile(
-                  key: const Key('modules'),
-                  icon: Icons.menu_book_outlined,
-                  tint: K.blueTint,
-                  ink: K.blue,
-                  title: app.l('Learn from mentors', 'मेंटर से सीखें', 'मार्गदर्शकांकडून शिका'),
-                  subtitle:
-                      app.l(
-                        'Short courses by mentors, some free',
-                        'मेंटर के छोटे कोर्स, कुछ मुफ़्त',
-                        'मार्गदर्शकांचे छोटे कोर्स, काही मोफत',
-                      ) +
-                      (app.lang == 'en' ? '' : ' · Modules'),
-                  onTap: () => _open(context, const ModulesScreen()),
                 ),
                 const SizedBox(height: 10),
                 HomeTile(
@@ -252,11 +229,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: app.l('Village Missions', 'गाँव के काम', 'गावातील कामे'),
                   subtitle:
                       app.l(
-                        'Real work, Proof of Skill, ₹70',
-                        'असली काम, हुनर का सबूत, ₹70',
-                        'खरे काम, कौशल्याचा पुरावा, ₹70',
-                      ) +
-                      (app.lang == 'en' ? '' : ' · Village Missions'),
+                        'Paid local jobs, Proof of Skill',
+                        'पास के पैसे वाले काम, हुनर का सबूत',
+                        'जवळची पगारी कामे, कौशल्याचा पुरावा',
+                      ),
                   onTap: () => _open(context, const MissionsScreen()),
                 ),
                 if (profile != null) ...[
