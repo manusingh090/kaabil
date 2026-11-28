@@ -81,7 +81,7 @@ def test_a_response_is_translated_once_and_scheme_names_stay() -> None:
     }
     out = asyncio.run(translator(voice, rows).tree(data, "hi"))
     assert out["id"] == "x1" and out["status"] == "eligible"
-    assert out["cards"][0] == {"title": "[hi] Shop helper", "steps": ["[hi] Learn Tally", "[hi] Shop helper"]}
+    assert out["cards"][0] == {"title": "[hi] Shop helper", "steps": ["[hi] Learn टैली", "[hi] Shop helper"]}
     assert out["scheme"]["name"] == "Central Sector Scholarship", "a scheme name is never translated"
     assert out["scheme"]["benefit"] == "[hi] Central Sector Scholarship pays ₹12,000"
     assert out["clause"] == data["clause"] and out["sources"] == data["sources"], "official words stay"

@@ -465,8 +465,9 @@ class EligibilityAgent:
         parts.append("Tap See my scholarships for the reasons.")
         return " ".join(parts)[:1500]
 
-    async def _judge(self, state: GuideState, work: EligibilityWork, **extra: Any) -> dict[str, Any]:
-        facts = self._facts(state, work)
+    async def judge_all(self, facts: dict[str, FactValue]) -> tuple[list[SchemeResult], list[FactKey], str]:
+        """Every scheme judged for these facts (rules, plus the AI on the official clauses): the results,
+        eligible first, the fact keys used and the short summary."""
         limit = asyncio.Semaphore(PARALLEL_SCHEMES)
 
         async def one(scheme: SchemeEntry) -> SchemeResult:
@@ -475,9 +476,13 @@ class EligibilityAgent:
 
         results = await asyncio.gather(*(one(s) for s in self._schemes))
         order = {"eligible": 0, "not_sure": 1, "not_eligible": 2}
-        work.results = sorted(results, key=lambda r: order[r.status])
-        work.facts_used = sorted({k for s in self._schemes for k in s.facts_needed() if k in facts})
-        work.summary = self._summary(work.results)
+        ranked = sorted(results, key=lambda r: order[r.status])
+        used = sorted({k for s in self._schemes for k in s.facts_needed() if k in facts})
+        return ranked, used, self._summary(ranked)
+
+    async def _judge(self, state: GuideState, work: EligibilityWork, **extra: Any) -> dict[str, Any]:
+        results, used, summary = await self.judge_all(self._facts(state, work))
+        work.results, work.facts_used, work.summary = results, list(used), summary
         work.stage = "results"
         work.last_question = None
         return self._result(work, work.summary, "eligibility_results", save_eligibility_check=True, **extra)

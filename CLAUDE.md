@@ -71,6 +71,8 @@ uv run --env-file .env python -m scripts.seed_missions  # load the Village Missi
 uv run --env-file .env python -m scripts.seed_mentors   # demo mentor network: organisations, mentors, cohorts, openings
 uv run --env-file .env python -m scripts.seed_places    # map: institutes, district centres, Village Mission sites
 uv run --env-file .env python -m scripts.seed_career_money   # load cost, salary and payback data (after seed_careers)
+uv run --env-file .env python -m scripts.seed_demo      # demo logins: Priya, Meena, Gupta Kirana (after the seeds above)
+uv run --env-file .env python -m scripts.seed_showcase  # Sneha Patil, a full demo student for the walk-through video (after seed_demo)
 uv run python -m scripts.export_openapi          # regenerate openapi.json after any schema or endpoint change
 uv run --env-file .env python -m scripts.try_voice --audio a.wav --lang hi   # try voice live (needs SARVAM_API_KEY)
 uv run --env-file .env python -m scripts.try_profile   # Guide/Profile console (needs OPENROUTER_API_KEY)
@@ -115,6 +117,7 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Full demo student for the walk-through video (Jagdeep Singh). `scripts/seed_showcase.py` makes Sneha Patil (9000000010): B.Sc year 1 at a government college in Satara; Kaabil Card with two Proofs of Skill (a mission signed by Meena, a farm survey job confirmed by Jadhav Agro) and a vouch; five paths that all have cost, salary and payback charts; scholarships judged for real with the new `EligibilityAgent.judge_all` (rules plus the AI on the official clauses; needs OpenRouter); Meena's group and chat, a bought module, a referral, alerts, one job accepted (send the photo live) and one asked about. Login screen: demo cards for Sneha and the employer. Translation: `/profile/me` (proofs and vouches; the five fields, facts, studies and card stay as they are) and `/map` (job pins; institute, mentor and opening names stay) now answer in the reader's language; village, shop, place and people's names are never translated; Talathi, Tally and Kaabil are locked to fixed words (Sarvam had turned "Talathi" into "teacher").
 - 2026-11-28: Gaon ke kaam on the map, demo employer, all text in the chosen language (Jagdeep Singh).
   - Vacancies (`employer_jobs`) gain an optional `point` (2dsphere index `point`) and `radius_m` (default 300). `GET /map` shows published vacancies with a point as `kind=mission` pins (`sub_kind` "job"; title the role, subtitle village, shop and pay in the asked language); the CSR `mission_sites` are no longer pinned. The Proof Checker now checks a job photo's place against the vacancy's point (photo GPS, else the phone's), like missions.
   - `seed_demo`: employer login Gupta Kirana (9000300001) and two other employers with five published vacancies around Satara (Limb, Degaon, Koregaon, Wai); Priya is accepted for one and interested in another. Rohit's mission photo is now a real library shelf (`scripts/data/demo/library_bookshelf.jpg`, CC0 from Wikimedia Commons) with a realistic check (camera, AI checked, phone 12 m from the Wai site).
