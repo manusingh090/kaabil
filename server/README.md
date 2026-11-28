@@ -249,6 +249,7 @@ uv run --env-file .env python -m scripts.show_traces     # recent LangSmith trac
 uv run pytest -q                               # tests (warnings are errors)
 uv run --env-file .env python -m scripts.seed_users scripts/seed_users.example.json   # roles for test phones
 uv run --env-file .env python -m scripts.seed_careers   # the 59-path career catalogue with vectors (needs the embeddings key)
+uv run --env-file .env python -m scripts.seed_demo     # one demo login per role; student 9000000001 has everything filled (after careers, missions, mentors)
 uv run python -m scripts.export_openapi        # regenerate openapi.json after changing an endpoint or schema
 uv run python -m scripts.export_openapi --check   # CI: fails if openapi.json is stale
 ```
