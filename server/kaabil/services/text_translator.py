@@ -86,6 +86,16 @@ SKIP_TREES = frozenset({"clause", "clauses", "source", "sources", "official_modu
 """Keys whose whole value stays as written: official clause text and the names of sources, which a
 student or teacher looks up word for word."""
 
+NAMED_KINDS = frozenset({"institute", "mentor", "opening"})
+"""Map pins whose title is a name (a college, a person, an organisation's opening): kept as written."""
+
+TERMS: dict[str, dict[Lang, str]] = {
+    "Talathi": {"en": "Talathi", "hi": "तलाठी", "mr": "तलाठी"},
+    "Tally": {"en": "Tally", "hi": "टैली", "mr": "टॅली"},
+    "Kaabil": {"en": "Kaabil", "hi": "काबिल", "mr": "काबिल"},
+}
+"""Words Sarvam gets wrong on its own (Talathi came back as "teacher"): locked like scheme names."""
+
 _DEVANAGARI = re.compile("[ऀ-ॿ]")
 _LETTER = re.compile("[A-Za-z]")
 _CODE = re.compile(r"^[a-z0-9_.:\-/]+$")  # ids, slugs, enum values
@@ -106,27 +116,33 @@ def wants_translation(key: str | None, value: str) -> bool:
     )
 
 
-def collect(node: Any, out: set[str], key: str | None = None) -> None:
+def _kept(node: dict[str, Any], key: str, keep: frozenset[str]) -> bool:
+    return key in SKIP_TREES or key in keep or (key == "title" and node.get("kind") in NAMED_KINDS)
+
+
+def collect(node: Any, out: set[str], key: str | None = None, keep: frozenset[str] = frozenset()) -> None:
     """Every translatable string in a JSON tree."""
     if isinstance(node, str):
         if wants_translation(key, node):
             out.add(node)
     elif isinstance(node, dict):
         for k, v in node.items():
-            if k not in SKIP_TREES:
-                collect(v, out, k)
+            if not _kept(node, k, keep):
+                collect(v, out, k, keep)
     elif isinstance(node, list):
         for v in node:
-            collect(v, out, key)
+            collect(v, out, key, keep)
 
 
-def replace(node: Any, words: dict[str, str], key: str | None = None) -> Any:
+def replace(
+    node: Any, words: dict[str, str], key: str | None = None, keep: frozenset[str] = frozenset()
+) -> Any:
     if isinstance(node, str):
         return words.get(node, node) if wants_translation(key, node) else node
     if isinstance(node, dict):
-        return {k: v if k in SKIP_TREES else replace(v, words, k) for k, v in node.items()}
+        return {k: v if _kept(node, k, keep) else replace(v, words, k, keep) for k, v in node.items()}
     if isinstance(node, list):
-        return [replace(v, words, key) for v in node]
+        return [replace(v, words, key, keep) for v in node]
     return node
 
 
@@ -186,7 +202,7 @@ class TextTranslator:
         out = {t: kept[i] for t, i in ids.items() if i in kept}
         missing = [t for t in texts if t not in out]
         if missing and self._voice is not None and time.monotonic() >= _paused_until:
-            names = await self._locked_names()
+            names = {**await self._locked_names(), **{k: v[lang] for k, v in TERMS.items()}}
             gate = asyncio.Semaphore(CONCURRENCY)
             voice = self._voice
 
@@ -228,14 +244,14 @@ class TextTranslator:
             out.update(fresh)
         return out
 
-    async def tree(self, data: Any, lang: Lang) -> Any:
-        """A JSON tree (a dumped response) with its English strings in `lang`."""
+    async def tree(self, data: Any, lang: Lang, keep: frozenset[str] = frozenset()) -> Any:
+        """A JSON tree (a dumped response) with its English strings in `lang`; keys in `keep` stay."""
         if lang == "en":
             return data
         found: set[str] = set()
-        collect(data, found)
+        collect(data, found, None, keep)
         words = await self.texts(sorted(found), lang)
-        return replace(data, words) if words else data
+        return replace(data, words, None, keep) if words else data
 
 
 def make_text_translator(db: Db, voice: VoiceService | None) -> TextTranslator:

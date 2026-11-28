@@ -1,8 +1,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
+from fastapi.responses import JSONResponse
 
-from kaabil.controllers.deps import Profiles, Student
+from kaabil.controllers.deps import Profiles, Student, Texts, in_reader_lang
 from kaabil.core.http import ERRORS, roles
 from kaabil.dto.profile import FactsConfirm, ProfileOut, ProfileUpdate, PublicCardOut
 from kaabil.shared.common import Lang
@@ -16,9 +17,13 @@ router = APIRouter(tags=["profile"], responses=ERRORS)
 
 
 @router.get("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))
-async def get_profile(me: Student, profiles: Profiles, lang: CardLang = "en") -> ProfileOut:
-    """The saved profile. The five fields and studies stay in English; the card is in `lang`."""
-    return await profiles.get(me.id, lang)
+async def get_profile(me: Student, profiles: Profiles, texts: Texts, lang: CardLang = "en") -> JSONResponse:
+    """The saved profile. The five fields and studies stay in English (they are edited and read by the
+    agents); the card, Proofs of Skill and vouches are in `lang`."""
+    out = await profiles.get(me.id, lang)
+    return await in_reader_lang(
+        texts, out, me.id, lang, keep=frozenset({"fields", "facts", "studies", "card"})
+    )
 
 
 @router.patch("/profile/me", response_model=ProfileOut, openapi_extra=roles("student"))

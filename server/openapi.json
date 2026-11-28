@@ -897,7 +897,7 @@
           "profile"
         ],
         "summary": "Get Profile",
-        "description": "The saved profile. The five fields and studies stay in English; the card is in `lang`.",
+        "description": "The saved profile. The five fields and studies stay in English (they are edited and read by the\nagents); the card, Proofs of Skill and vouches are in `lang`.",
         "operationId": "get_profile_profile_me_get",
         "security": [
           {

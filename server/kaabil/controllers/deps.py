@@ -169,9 +169,13 @@ ReaderLang = Annotated[
 
 
 async def in_reader_lang(
-    texts: TextTranslator, out: object, user_id: str | None, lang: Lang | None
+    texts: TextTranslator,
+    out: object,
+    user_id: str | None,
+    lang: Lang | None,
+    keep: frozenset[str] = frozenset(),
 ) -> JSONResponse:
     """The response with its English words in the reader's language (catalogue, agent and Proof Checker
     text; ids, links, quotes and scheme names stay as they are)."""
     data = jsonable_encoder(out)
-    return JSONResponse(await texts.tree(data, await texts.reader_lang(user_id, lang)))
+    return JSONResponse(await texts.tree(data, await texts.reader_lang(user_id, lang), keep))

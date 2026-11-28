@@ -187,6 +187,14 @@ const List<_Demo> _demos = [
     who: 'Priya Jadhav · card, plan, group, missions, a module',
   ),
   (
+    phone: '9000000010',
+    icon: Icons.workspace_premium,
+    en: 'Student (full demo)',
+    hi: 'विद्यार्थी (पूरा डेमो)',
+    mr: 'विद्यार्थी (पूर्ण डेमो)',
+    who: 'Sneha Patil · 5 paths with charts, scholarships, 2 proofs, jobs',
+  ),
+  (
     phone: '9800020004',
     icon: Icons.support_agent,
     en: 'Mentor',

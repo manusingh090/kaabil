@@ -1,8 +1,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
+from fastapi.responses import JSONResponse
 
-from kaabil.controllers.deps import Maps, SignedIn
+from kaabil.controllers.deps import Maps, SignedIn, Texts, in_reader_lang
 from kaabil.core.http import ERRORS, roles
 from kaabil.dto.map import JobCounts, MapOut, PlaceOut
 from kaabil.shared.common import Lang
@@ -26,16 +27,18 @@ def _near(lat: float | None, lon: float | None) -> GeoPoint | None:
 async def near_me(
     me: SignedIn,
     maps: Maps,
+    texts: Texts,
     lat: Lat = None,
     lon: Lon = None,
     radius_km: Radius = 40,
     career: Annotated[str | None, Query(max_length=64)] = None,
     lang: Annotated[Lang, Query()] = "en",
-) -> MapOut:
+) -> JSONResponse:
     """Everything for the Near me map in one light request: institutes (those that fit the student's
     plan first), mentors and openings near the centre, and counts. The centre is `lat`/`lon` when given,
     else the student's district centre. At most 150 pins; details on tap."""
-    return await maps.near_me(me, _near(lat, lon), radius_km, career, lang)
+    out = await maps.near_me(me, _near(lat, lon), radius_km, career, lang)
+    return await in_reader_lang(texts, out, me.id, lang, keep=frozenset({"label", "district"}))
 
 
 @router.get("/places/{place_id}", response_model=PlaceOut, openapi_extra=PEOPLE)
