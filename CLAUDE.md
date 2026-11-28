@@ -115,6 +115,12 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: In-app alerts (Jagdeep Singh), 4.6 of `docs/PLAN_NEXT.md`.
+  - Words: `shared/notification_texts.py` holds hand-written en, hi and mr templates per `text_key` (scheme and people's names never translated, mission titles from the catalogue, a plain fallback). `NotificationOut` gains `text` (in `?lang=`, else the account's language) and `target` (`{screen, id}`, worked out in code). New `GET /notifications/unread-count`. Deleting the profile deletes the student's notifications.
+  - Worker: two daily jobs in `services/alert_jobs.py`, first run at 00:05 India time (recurring jobs can now start at a set time). `deadline_alerts`: schemes closing within 7 days, for students whose latest Find money check has them as eligible or not sure; one alert per scheme, student, closing date and step (7, 3, 1, 0), a missed day caught up. `mission_alerts`: missions added in the last 14 days (new `missions.added_at`, kept across re-seeds) for students in a class, in a district with a site, who signed up before and have not taken it.
+  - Mentor chats: in a group, students are alerted when the mentor posts and the mentor when a student posts; one-to-one messages get their own text; alerts carry the chat or cohort id.
+  - New indexes: `notifications.user_unread`, `eligibility_checks.scheme`.
+  - App: a bell with the unread count on Home and the mentor home; `profile/screens/alerts_screen.dart` (list in the student's language, tap marks read and opens the scheme, mission, chat, cohort or card). `kaabil_core` `src/notifications.dart` (`NoticeData`; `AlertData` is the teacher's). No push, no Firebase. No new dependencies.
 - 2026-11-28: Gaon Missions on the map (Nikunj).
   - New collection `mission_sites` (`models/places.py`, 2dsphere `point`): ties a Village Mission to a village with a GPS point and `radius_m`, the area its proof photo should come from. It is what a location-aware Proof Checker will need; that check is not built yet.
   - Seeded by `scripts/seed_places.py` from `scripts/data/mission_sites.json` (16 demo village sites).

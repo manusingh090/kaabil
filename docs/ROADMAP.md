@@ -17,6 +17,7 @@ A proposed design for the next features (fill any form, local jobs on WhatsApp, 
 | Offline queue | Partly | Server ignores replayed message ids; the new app has no outbox yet |
 | Safety guardrails | Partly | Each agent has its own guardrails, and distress alerts the teacher; general Presidio and Granite Guardian checks are not wired in |
 | **Village Missions + Proof Checker** | **Built** (2026-11-25) | 8 missions; photo checks; teacher signs; ledger; Proof of Skill on the card. Payouts simulated, face blurring still to do |
+| In-app alerts | Built (2026-11-28) | Deadlines at 7, 3, 1, 0 days; new missions nearby; mentor messages; bell on Home; no push |
 | Door Openers (Connector) | Not built | Contract only |
 | Partner / CSR view | Not built | Old portal in `partner_web/` follows the earlier plan |
 | Data Updater | Not built | Contract only (`ProposedChangeOut`) |
