@@ -20,11 +20,14 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from kaabil.core.http import ApiError
-from kaabil.dto.notifications import NotificationOut, NotificationPage
+from kaabil.dto.notifications import NotificationOut, NotificationPage, UnreadCount
 from kaabil.models import Notification
+from kaabil.repositories.mission_repository import MissionRepository
 from kaabil.repositories.mongo import Db, new_id
 from kaabil.repositories.notification_repository import NotificationRepository
-from kaabil.shared.common import utcnow
+from kaabil.repositories.user_repository import UserRepository
+from kaabil.shared.common import Lang, utcnow
+from kaabil.shared.notification_texts import render, target_for
 from kaabil.shared.notifications import Channel, NotificationValues
 
 log = logging.getLogger(__name__)
@@ -64,9 +67,14 @@ class NotificationService:
         self,
         notifications: NotificationRepository,
         senders: Mapping[Channel, ChannelSender],
+        *,
+        users: UserRepository | None = None,
+        missions: MissionRepository | None = None,
     ) -> None:
         self._notes = notifications
         self._senders = dict(senders)
+        self._users = users
+        self._missions = missions
 
     async def notify(
         self,
@@ -114,29 +122,59 @@ class NotificationService:
 
     # ------------------------------------------------------------------ the signed-in person
 
-    async def page(self, user_id: str, *, limit: int, before: str | None) -> NotificationPage:
+    async def page(
+        self, user_id: str, *, limit: int, before: str | None, lang: Lang | None = None
+    ) -> NotificationPage:
         limit = max(1, min(limit, MAX_PAGE))
         items = await self._notes.page_for(user_id, limit=limit + 1, before=before)
         more = len(items) > limit
         items = items[:limit]
-        return NotificationPage(
-            items=[notification_out(n) for n in items], next_before=items[-1].id if more else None
-        )
+        outs = await self._outs(user_id, items, lang)
+        return NotificationPage(items=outs, next_before=items[-1].id if more else None)
 
-    async def mark_read(self, user_id: str, notification_id: str) -> NotificationOut:
+    async def unread(self, user_id: str) -> UnreadCount:
+        return UnreadCount(count=await self._notes.count_unread(user_id))
+
+    async def mark_read(
+        self, user_id: str, notification_id: str, lang: Lang | None = None
+    ) -> NotificationOut:
         found = await self._notes.mark_read(user_id, notification_id)
         if found is None:
             raise ApiError(404, "notification_not_found", "No such notification")
-        return notification_out(found)
+        return (await self._outs(user_id, [found], lang))[0]
+
+    async def forget(self, user_id: str) -> None:
+        """Part of deleting a student's data: their notifications go too."""
+        await self._notes.delete_for(user_id)
+
+    async def _outs(
+        self, user_id: str, items: list[Notification], lang: Lang | None
+    ) -> list[NotificationOut]:
+        """Write each alert in the reader's language: `lang`, else the language on their account."""
+        if lang is None:
+            user = await self._users.get(user_id) if self._users else None
+            lang = user.lang if user else "en"
+        mission_ids = sorted({str(n.values["mission_id"]) for n in items if "mission_id" in n.values})
+        missions = await self._missions.by_ids(mission_ids) if mission_ids and self._missions else {}
+        outs = []
+        for n in items:
+            values = dict(n.values)
+            mission = missions.get(str(values.get("mission_id", "")))
+            if mission is not None:
+                values["mission"] = mission.entry.title.get(lang)
+            outs.append(notification_out(n, render(n.text_key, values, lang)))
+        return outs
 
 
-def notification_out(n: Notification) -> NotificationOut:
+def notification_out(n: Notification, text: str) -> NotificationOut:
     return NotificationOut(
         id=n.id,
         kind=n.kind,
         channel=n.channel,
         text_key=n.text_key,
         values=n.values,
+        text=text,
+        target=target_for(n.kind, n.values),
         status=n.status,
         created_at=n.created_at,
         sent_at=n.sent_at,
@@ -148,4 +186,6 @@ def make_notification_service(db: Db, *, whatsapp: ChannelSender | None = None) 
     senders: dict[Channel, ChannelSender] = {"in_app": InAppSender()}
     if whatsapp is not None:
         senders["whatsapp"] = whatsapp
-    return NotificationService(NotificationRepository(db), senders)
+    return NotificationService(
+        NotificationRepository(db), senders, users=UserRepository(db), missions=MissionRepository(db)
+    )

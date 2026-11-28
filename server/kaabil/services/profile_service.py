@@ -19,6 +19,7 @@ from kaabil.services.card_text import CardTranslator
 from kaabil.services.file_service import FileService
 from kaabil.services.mentor_service import MentorService, make_mentor_service
 from kaabil.services.mission_service import MissionService, make_mission_service
+from kaabil.services.notification_service import NotificationService, make_notification_service
 from kaabil.services.profile_vectors import ProfileVectors, profile_text_hash
 from kaabil.services.voice_service import VoiceService
 from kaabil.shared.common import Lang
@@ -104,8 +105,10 @@ class ProfileService:
         forms: FormRepository | None = None,
         files: FileService | None = None,
         mentors: MentorService | None = None,
+        notifications: NotificationService | None = None,
     ) -> None:
         self._mentors = mentors
+        self._notifications = notifications
         self._profiles = profiles
         self._forms = forms
         self._files = files
@@ -164,7 +167,7 @@ class ProfileService:
 
     async def delete(self, student_id: str) -> None:
         """Delete the profile, its card, every conversation it came from, and the student's form details,
-        documents, forms and their files. Safe to repeat."""
+        documents, forms and their files, and their alerts. Safe to repeat."""
         if await self._chats.busy(student_id):
             raise ApiError(
                 409, "message_in_progress", "Wait for the current answer to finish, then try again"
@@ -182,6 +185,8 @@ class ProfileService:
             await self._files.delete_owner(student_id)  # documents, forms and filled forms
         if self._mentors is not None:
             await self._mentors.forget(student_id)
+        if self._notifications is not None:
+            await self._notifications.forget(student_id)
         await self._profiles.delete(student_id)
 
     async def confirm_facts(self, student_id: str, body: FactsConfirm, lang: Lang = "en") -> ProfileOut:
@@ -239,4 +244,5 @@ def make_profile_service(
         FormRepository(db),
         FileService(FileRepository(db), GridFsStore(db), None),  # deleting needs no key
         make_mentor_service(db),
+        make_notification_service(db),
     )

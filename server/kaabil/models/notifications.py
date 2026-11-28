@@ -37,6 +37,11 @@ class Notification(UserDoc):
             keys=(("user_id", 1), ("_id", -1)),
             partial_filter={"user_id": {"$type": "string"}},
         ),
+        Index(
+            name="user_unread",
+            keys=(("user_id", 1), ("status", 1)),
+            partial_filter={"user_id": {"$type": "string"}},
+        ),
         Index(name="channel_status", keys=(("channel", 1), ("status", 1), ("created_at", 1))),
     )
 

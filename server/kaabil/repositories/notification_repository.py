@@ -68,3 +68,9 @@ class NotificationRepository:
             return_document=ReturnDocument.AFTER,
         )
         return Notification.model_validate(raw) if raw else None
+
+    async def count_unread(self, user_id: str) -> int:
+        return await self._notes.count_documents({"user_id": user_id, "status": {"$ne": "read"}})
+
+    async def delete_for(self, user_id: str) -> None:
+        await self._notes.delete_many({"user_id": user_id})

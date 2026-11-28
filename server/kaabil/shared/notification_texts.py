@@ -1,0 +1,132 @@
+"""The words of every in-app alert, per language, and the screen a tap on it opens.
+
+A notification is stored as `text_key` + `values` (see `models/notifications.py`); the words are written
+here when the person reads it, in their language. Texts are written by hand (no translation call) and use
+the respectful, gender-neutral "you" (आप / तुम्ही), like Kaabil's chat replies.
+
+Scheme names, people's names, group names and openings are put in as they are, never translated (the
+glossary lock). Mission titles are the catalogue's own `LocalText`: the service looks them up by
+`mission_id` and passes them in as `mission`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from string import Formatter
+from typing import Literal
+
+from pydantic import Field
+
+from kaabil.shared.common import Lang, Model
+
+TEXTS: Mapping[str, Mapping[Lang, str]] = {
+    "deadline.days_left": {
+        "en": "{scheme} closes in {days} days, on {closes_on}. Apply before then.",
+        "hi": "{scheme} के लिए आवेदन {days} दिन में, {closes_on} को बंद होगा। उससे पहले आवेदन कीजिए।",
+        "mr": "{scheme} साठी अर्ज {days} दिवसांत, {closes_on} रोजी बंद होईल. त्याआधी अर्ज करा.",
+    },
+    "deadline.tomorrow": {
+        "en": "{scheme} closes tomorrow, {closes_on}. Apply today.",
+        "hi": "{scheme} के लिए आवेदन कल, {closes_on} को बंद होगा। आज ही आवेदन कीजिए।",
+        "mr": "{scheme} साठी अर्ज उद्या, {closes_on} रोजी बंद होईल. आजच अर्ज करा.",
+    },
+    "deadline.today": {
+        "en": "Last day: {scheme} closes today. Apply now.",
+        "hi": "आखिरी दिन: {scheme} के लिए आवेदन आज बंद होगा। अभी आवेदन कीजिए।",
+        "mr": "शेवटचा दिवस: {scheme} साठी अर्ज आज बंद होईल. आत्ताच अर्ज करा.",
+    },
+    "mission.new": {
+        "en": "New Village Mission in your area: {mission}. It pays ₹{pay}.",
+        "hi": "आपके इलाके में नया Village Mission: {mission}। इसके लिए ₹{pay} मिलेंगे।",
+        "mr": "तुमच्या भागात नवीन Village Mission: {mission}. यासाठी ₹{pay} मिळतील.",
+    },
+    "mentor.new_message": {
+        "en": "{name} wrote in {chat}.",
+        "hi": "{name} ने {chat} में संदेश भेजा।",
+        "mr": "{name} यांनी {chat} मध्ये संदेश पाठवला.",
+    },
+    "mentor.new_direct_message": {
+        "en": "{name} sent you a message.",
+        "hi": "{name} ने आपको संदेश भेजा।",
+        "mr": "{name} यांनी तुम्हाला संदेश पाठवला.",
+    },
+    "mentor.joined": {
+        "en": "New member in {cohort}: {name}.",
+        "hi": "{cohort} में नया सदस्य: {name}।",
+        "mr": "{cohort} मध्ये नवीन सदस्य: {name}.",
+    },
+    "mentor.join_request": {
+        "en": "Request to join {cohort}: {name}.",
+        "hi": "{cohort} में जुड़ने का अनुरोध: {name}।",
+        "mr": "{cohort} मध्ये सामील होण्याची विनंती: {name}.",
+    },
+    "mentor.you_are_in": {
+        "en": "You are now in {cohort}. Say hello to the group.",
+        "hi": "अब आप {cohort} में हैं। समूह को नमस्ते कहिए।",
+        "mr": "आता तुम्ही {cohort} मध्ये आहात. गटाला नमस्कार करा.",
+    },
+    "mentor.endorsed": {
+        "en": "{name} vouched for your skill: {skill}.",
+        "hi": "{name} ने आपके इस कौशल की पुष्टि की: {skill}।",
+        "mr": "{name} यांनी तुमच्या या कौशल्याची खात्री दिली: {skill}.",
+    },
+    "mentor.referred": {
+        "en": "Your mentor referred you for {opening}.",
+        "hi": "आपके मेंटर ने आपको {opening} के लिए सुझाया है।",
+        "mr": "तुमच्या मेंटरनी {opening} साठी तुमची शिफारस केली आहे.",
+    },
+}
+
+FALLBACK: Mapping[Lang, str] = {
+    "en": "You have a new alert.",
+    "hi": "आपके लिए एक नई सूचना है।",
+    "mr": "तुमच्यासाठी एक नवीन सूचना आहे.",
+}
+"""Shown for a text_key with no text here, or values missing a placeholder: never a broken sentence."""
+
+
+def placeholders(template: str) -> set[str]:
+    return {name for _, name, _, _ in Formatter().parse(template) if name}
+
+
+def render(text_key: str, values: Mapping[str, str | int], lang: Lang) -> str:
+    """The alert's words in `lang` (English when the language has no text)."""
+    texts = TEXTS.get(text_key)
+    if texts is None:
+        return FALLBACK[lang]
+    template = texts.get(lang) or texts["en"]
+    if not placeholders(template) <= set(values):
+        return FALLBACK[lang]
+    return template.format_map({k: str(v) for k, v in values.items()})
+
+
+Screen = Literal["scheme", "mission", "conversation", "cohort", "card", "mentors"]
+
+
+class NotificationTarget(Model):
+    """What a tap on the alert opens in the app."""
+
+    screen: Screen
+    id: str | None = Field(None, max_length=128, description="Which scheme, mission, chat or cohort")
+
+
+def target_for(kind: str, values: Mapping[str, str | int]) -> NotificationTarget | None:
+    """Worked out in code from what the alert is about; None when it opens nothing."""
+
+    def value(name: str) -> str | None:
+        found = values.get(name)
+        return str(found) if found is not None else None
+
+    if kind == "deadline" and value("scheme_id"):
+        return NotificationTarget(screen="scheme", id=value("scheme_id"))
+    if kind == "mission" and value("mission_id"):
+        return NotificationTarget(screen="mission", id=value("mission_id"))
+    if kind == "mentor_reply" and value("conversation_id"):
+        return NotificationTarget(screen="conversation", id=value("conversation_id"))
+    if kind == "cohort_join" and value("cohort_id"):
+        return NotificationTarget(screen="cohort", id=value("cohort_id"))
+    if kind == "endorsement":
+        return NotificationTarget(screen="card")
+    if kind == "referral":
+        return NotificationTarget(screen="mentors")
+    return None
