@@ -40,7 +40,7 @@ A request goes controller, then service, then repository, then MongoDB, and the 
 | Flutter app | the API contract | [`openapi.json`](openapi.json) (generated); bodies in `kaabil/dto/` |
 | LangGraph agents | running Guide/Profile graph, Decider questions, structured agent outputs | `kaabil/integrations/graph/`, `kaabil/integrations/agents/` |
 | Voice | speech to text, translation, text to speech through Sarvam | `kaabil/services/voice_service.py`, `kaabil/integrations/sarvam.py` |
-| MongoDB | 25 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
+| MongoDB | 26 application collections; two library-owned checkpoint collections; GridFS bucket `file_blobs` | `kaabil/models/`, `kaabil/repositories/checkpoints.py` |
 | Stored files, embeddings, vector search | encrypted files, BGE-M3 vectors, search index setup | `kaabil/services/file_service.py`, `kaabil/integrations/embeddings.py`, `vector/` |
 | WhatsApp | client (text, template, buttons, list, audio, media), webhook, handler registry for bots | `kaabil/integrations/whatsapp.py`, `kaabil/services/whatsapp_service.py`; see [WHATSAPP.md](WHATSAPP.md) |
 | WhatsApp employer vacancies | Vonage or Twilio sandbox inbox, voice note to a private draft, employer publishes, student feed and interest | `kaabil/integrations/whatsapp_relay.py`, `kaabil/services/employer_job_service.py`; see [WHATSAPP_JOBS.md](WHATSAPP_JOBS.md) |

@@ -316,17 +316,27 @@ class MissionDecisionData {
 
 /// A teacher-signed Proof of Skill, shown on the Kaabil Card.
 class SkillProofData {
-  SkillProofData({required this.missionId, required this.title, required this.skill, this.verifiedOn});
+  SkillProofData({
+    required this.missionId,
+    required this.title,
+    required this.skill,
+    this.verifiedOn,
+    this.confirmedBy,
+  });
 
   factory SkillProofData.fromJson(Json j) => SkillProofData(
         missionId: j['mission_id'] as String,
         title: (j['title'] as String?) ?? '',
         skill: (j['skill'] as String?) ?? '',
         verifiedOn: _date(j['verified_on']),
+        confirmedBy: j['confirmed_by'] as String?,
       );
 
   final String missionId;
   final String title;
   final String skill;
   final DateTime? verifiedOn;
+
+  /// The employer who confirmed the work, for a job (null for a teacher-signed mission).
+  final String? confirmedBy;
 }

@@ -35,3 +35,13 @@ class ConfirmedJob(JobDraft):
     openings: Openings
     pay: Pay
     period: Period
+
+
+HireStatus = Literal["interested", "accepted", "declined", "proof_sent", "redo", "confirmed"]
+"""One student and one vacancy. interested: the student tapped "I'm interested" and the employer has
+their details. accepted or declined: the employer's answer; numbers are shared only after accepted.
+proof_sent: a photo of the work waits for the employer. redo: the employer asked for a new photo, with
+a note. confirmed: the employer said the work is done; a Proof of Skill goes on the Kaabil Card."""
+
+HireDecision = Literal["accept", "decline"]
+ProofDecision = Literal["confirm", "redo"]

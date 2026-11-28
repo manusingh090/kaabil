@@ -11,7 +11,6 @@ import 'package:kaabil_app/app/theme.dart';
 import 'package:kaabil_app/profile/app.dart';
 import 'package:kaabil_app/profile/location.dart';
 import 'package:kaabil_app/profile/screens/mentor_screens.dart';
-import 'package:kaabil_app/profile/screens/mission_screens.dart';
 import 'package:kaabil_app/profile/screens/near_me_screens.dart';
 import 'package:kaabil_app/profile/state.dart';
 import 'package:kaabil_core/kaabil_core.dart';
@@ -312,25 +311,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('fits-only')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('filter-missions')), findsOneWidget);
-    expect(find.textContaining('Gaon Missions  1'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('row-limb_water_tank')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('row-limb_water_tank')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('proof-radius')), findsOneWidget);
-    expect(find.textContaining('within 20 m'), findsOneWidget);
-    expect(find.byKey(const Key('proof-area')), findsOneWidget, reason: 'the proof ring is drawn');
-    await tester.tap(find.byKey(const Key('details')));
-    await tester.pumpAndSettle();
-    expect(find.byType(MissionScreen), findsOneWidget, reason: 'Details opens this one mission, not the list');
-    expect(find.byType(MissionsScreen), findsNothing);
-    expect(find.text('Check the village water tank'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('filter-missions')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('row-limb_water_tank')), findsNothing, reason: 'the Gaon Missions filter hides them');
+    expect(find.byKey(const Key('filter-missions')), findsNothing, reason: 'CSR missions are off the student map');
+    expect(find.byKey(const Key('row-limb_water_tank')), findsNothing);
 
     await tester.tap(find.byKey(const Key('row-govt_iti_satara')));
     await tester.pumpAndSettle();
