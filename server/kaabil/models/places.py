@@ -60,8 +60,8 @@ class MissionSite(Document):
     """Where a Village Mission can be done: a village, a GPS point and a radius in metres.
 
     The map shows these as Gaon Missions. They are also what a Proof Checker needs to judge location:
-    a proof photo for this mission should carry GPS within `radius_m` of `point` (not checked yet; see
-    server/README.md, Near me)."""
+    a proof photo for this mission should carry GPS within `radius_m` of `point`, or anywhere in the village
+    while `approximate` (checked by MissionService; see server/README.md, Near me)."""
 
     collection: ClassVar[str] = "mission_sites"
     indexes: ClassVar[tuple[Index, ...]] = (

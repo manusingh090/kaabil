@@ -18,6 +18,7 @@ from kaabil.repositories.search_indexes import ensure_search_indexes
 from kaabil.services.chat_service import chat_runtime
 from kaabil.services.embedding_service import embedding_runtime
 from kaabil.services.employer_job_service import EmployerJobService, employer_job_runtime
+from kaabil.services.mission_service import backfill_photo_bands
 from kaabil.services.whatsapp_service import whatsapp_runtime
 from kaabil.shared.common import Model
 
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             await ensure_indexes(app.state.db)
             await ensure_search_indexes(app.state.db)
+            await backfill_photo_bands(app.state.db)
             async with (
                 embedding_runtime(settings.embeddings) as embedder,
                 chat_runtime(app.state.db, settings, embedder) as chat,

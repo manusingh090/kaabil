@@ -23,19 +23,23 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from kaabil.integrations.agents.others import PhotoCheckOut
 from kaabil.shared.common import Model
+from kaabil.shared.missions import HASH_BANDS, REUSE_DISTANCE
+
+assert REUSE_DISTANCE < HASH_BANDS  # so two near-identical photos always share a band
 
 logger = logging.getLogger(__name__)
 
 MAX_SIDE = 1280
 JPEG_QUALITY = 85
-REUSE_DISTANCE = 6
-"""Two dHashes this close (out of 64 bits) are treated as the same photo."""
 IST = timezone(timedelta(hours=5, minutes=30))
 """Phones write the photo's time without a zone; Kaabil's students are in India."""
 
 _GPS_IFD = 0x8825
 _EXIF_IFD = 0x8769
 _DATETIME_ORIGINAL = 36867
+_OFFSET_TIME = 0x9010
+_OFFSET_TIME_ORIGINAL = 0x9011
+_GPS_H_POSITIONING_ERROR = 31
 _DATETIME = 306
 _MAKE = 271
 _MODEL = 272
@@ -140,6 +144,8 @@ class Photo:
     lng: float | None
     taken_at: datetime | None
     meta: PhotoMeta = PhotoMeta()
+    gps_accuracy_m: float | None = None
+    """How sure the phone was of the location, in metres, when it wrote it (many phones do not)."""
 
 
 def _ratio(value: Any) -> float:
@@ -171,12 +177,35 @@ def _gps(exif: Image.Exif) -> tuple[float | None, float | None]:
     return lat, lng
 
 
+def _gps_accuracy(exif: Image.Exif) -> float | None:
+    gps = exif.get_ifd(_GPS_IFD)
+    try:
+        value = _ratio(gps.get(_GPS_H_POSITIONING_ERROR))
+    except (TypeError, ValueError, ZeroDivisionError, IndexError):
+        return None
+    return round(value, 1) if 0 < value < 100_000 else None
+
+
+def _zone(raw: Any) -> timezone | None:
+    """An EXIF time offset such as "+05:30" or "-04:00"."""
+    match = re.fullmatch(r"([+-])(\d{2}):(\d{2})", _text(raw) or "")
+    if not match:
+        return None
+    sign = -1 if match[1] == "-" else 1
+    delta = timedelta(hours=int(match[2]), minutes=int(match[3]))
+    return timezone(sign * delta) if delta <= timedelta(hours=14) else None
+
+
 def _taken_at(exif: Image.Exif) -> datetime | None:
-    raw = exif.get_ifd(_EXIF_IFD).get(_DATETIME_ORIGINAL) or exif.get(_DATETIME)
+    """When the photo was taken, in the time zone the phone wrote; India time when it wrote none."""
+    ifd = exif.get_ifd(_EXIF_IFD)
+    original = ifd.get(_DATETIME_ORIGINAL)
+    raw = original or exif.get(_DATETIME)
     if not isinstance(raw, str):
         return None
+    zone = _zone(ifd.get(_OFFSET_TIME_ORIGINAL if original else _OFFSET_TIME)) or IST
     try:
-        return datetime.strptime(raw.strip("\x00 ").strip(), "%Y:%m:%d %H:%M:%S").replace(tzinfo=IST)
+        return datetime.strptime(raw.strip("\x00 ").strip(), "%Y:%m:%d %H:%M:%S").replace(tzinfo=zone)
     except ValueError:
         return None
 
@@ -279,6 +308,7 @@ def read_photo(data: bytes) -> Photo:
             exif = raw.getexif()
             lat, lng = _gps(exif)
             taken_at = _taken_at(exif)
+            accuracy = _gps_accuracy(exif) if lat is not None else None
             meta = read_meta(data, raw, exif)
             image = ImageOps.exif_transpose(raw).convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
@@ -286,7 +316,15 @@ def read_photo(data: bytes) -> Photo:
     image.thumbnail((MAX_SIDE, MAX_SIDE))
     out = io.BytesIO()
     image.save(out, "JPEG", quality=JPEG_QUALITY, optimize=True)
-    return Photo(jpeg=out.getvalue(), dhash=dhash(image), lat=lat, lng=lng, taken_at=taken_at, meta=meta)
+    return Photo(
+        jpeg=out.getvalue(),
+        dhash=dhash(image),
+        lat=lat,
+        lng=lng,
+        taken_at=taken_at,
+        meta=meta,
+        gps_accuracy_m=accuracy,
+    )
 
 
 SYSTEM = """You check proof photos for Village Missions: small real tasks rural students do for their

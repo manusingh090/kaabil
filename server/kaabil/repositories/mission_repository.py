@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -11,7 +12,17 @@ from pymongo.errors import DuplicateKeyError
 from kaabil.models import LedgerEntry, Mission, MissionTask
 from kaabil.repositories.mongo import Db, new_id, to_mongo
 from kaabil.shared.common import utcnow
-from kaabil.shared.missions import MissionCatalogue, ProofCheck
+from kaabil.shared.missions import MissionCatalogue, ProofCheck, hash_bands
+
+
+@dataclass(frozen=True)
+class SeenPhoto:
+    """A stored photo whose hash shares a band with a new one (a candidate for "sent before")."""
+
+    task_id: str
+    student_id: str
+    mission_id: str
+    photo_hash: str
 
 
 class MissionRepository:
@@ -94,13 +105,32 @@ class MissionRepository:
         cursor = self._tasks.find({"student_id": {"$in": student_ids}}, {"photo_jpeg": 0})
         return [MissionTask.model_validate(raw) async for raw in cursor]
 
-    async def photo_hashes(self, except_task: str) -> list[str]:
-        """Every stored photo hash but this task's, to spot a photo sent again.
-        Prototype scale: read them all; a pilot would bucket the hashes."""
+    async def similar_photos(self, photo_hash: str, except_task: str) -> list[SeenPhoto]:
+        """Other tasks' photos that share at least one hash band with this one, through the band index.
+        Every photo within REUSE_DISTANCE bits shares a band, so none is missed; the caller measures the
+        exact distance."""
         cursor = self._tasks.find(
-            {"photo_hash": {"$type": "string"}, "_id": {"$ne": except_task}}, {"photo_hash": 1}
+            {"photo_hash_bands": {"$in": hash_bands(photo_hash)}, "_id": {"$ne": except_task}},
+            {"student_id": 1, "mission_id": 1, "photo_hash": 1},
         )
-        return [raw["photo_hash"] async for raw in cursor]
+        return [
+            SeenPhoto(str(raw["_id"]), str(raw["student_id"]), str(raw["mission_id"]), str(raw["photo_hash"]))
+            async for raw in cursor
+            if isinstance(raw.get("photo_hash"), str)
+        ]
+
+    async def backfill_hash_bands(self) -> int:
+        """Give photos stored before the band index their bands. Safe to run at every start."""
+        done = 0
+        cursor = self._tasks.find(
+            {"photo_hash": {"$type": "string"}, "photo_hash_bands.0": {"$exists": False}}, {"photo_hash": 1}
+        )
+        async for raw in cursor:
+            await self._tasks.update_one(
+                {"_id": raw["_id"]}, {"$set": {"photo_hash_bands": hash_bands(raw["photo_hash"])}}
+            )
+            done += 1
+        return done
 
     async def submit(
         self,
@@ -121,6 +151,7 @@ class MissionRepository:
                     "teacher_id": teacher_id,
                     "photo_jpeg": photo_jpeg,
                     "photo_hash": photo_hash,
+                    "photo_hash_bands": hash_bands(photo_hash),
                     "check": check.model_dump(mode="python"),
                     "submitted_at": now,
                     "updated_at": now,

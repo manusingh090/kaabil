@@ -74,19 +74,56 @@ AiVerdict = Literal["likely", "possible", "no_signs"]
 matches an image generator and there are no camera details. no_signs: nothing found, which is not proof
 of a real photo (metadata can be stripped, and no detector is reliable)."""
 
+REUSE_DISTANCE = 6
+"""Two dHashes this close (out of 64 bits) are treated as the same photo."""
+HASH_BANDS = 8
+"""The 64-bit hash is stored as 8 one-byte bands. Two hashes at most REUSE_DISTANCE (< 8) bits apart
+differ in at most REUSE_DISTANCE bands, so they always share a band: looking up photos that share a
+band finds every near match without reading every stored hash."""
+
+
+def hash_bands(photo_hash: str) -> list[str]:
+    """The hash's 8 bytes, each tagged with its position ("0a3", "1ff", ...), for the reuse lookup."""
+    return [f"{i}{photo_hash[2 * i : 2 * i + 2]}" for i in range(HASH_BANDS)]
+
+
+PlaceFrom = Literal["photo", "phone"]
+"""Where the location came from: the photo's own record (best), or the phone when the proof was sent
+(used when the photo has none, as browsers and chat apps often strip it)."""
+
+ReusedFrom = Literal["other_student", "own_other_mission", "own_redo"]
+"""Whose earlier photo this one matches: another student's, the same student's for another mission, or
+the photo the teacher already asked them to replace."""
+
+Look = Literal["fine", "closely"]
+
 
 class ProofCheck(Model):
-    """What the Proof Checker found. GPS, time, reuse and metadata are checked in code; the picture by
-    the AI. Advice for the teacher only: it never approves or rejects on its own."""
+    """What the Proof Checker found. GPS, place, time, reuse and metadata are checked in code; the picture
+    by the AI. Advice for whoever confirms the work: it never approves or rejects on its own."""
 
     shows_task: Verdict = Field(description="The AI's view: does the photo show the task?")
     what_it_shows: str = Field("", max_length=300, description="The AI's short description of the photo")
     faces_present: bool = False
     ai_checked: bool = Field(False, description="False when the AI check was unavailable")
     reused: bool = Field(False, description="The same or a near-identical photo was sent before")
-    gps: Literal["present", "missing"] = "missing"
+    reused_from: ReusedFrom | None = Field(None, description="Whose earlier photo it matches")
+    gps: Literal["present", "missing"] = Field("missing", description="Location in the photo's own record")
     lat: float | None = Field(None, ge=-90, le=90)
     lng: float | None = Field(None, ge=-180, le=180)
+    gps_accuracy_m: float | None = Field(None, ge=0, description="The photo's own location accuracy")
+    phone_lat: float | None = Field(None, ge=-90, le=90, description="The phone's location when sending")
+    phone_lng: float | None = Field(None, ge=-180, le=180)
+    phone_accuracy_m: float | None = Field(None, ge=0)
+    phone_gap_m: int | None = Field(
+        None, ge=0, description="Distance between the photo's and the phone's location, when both are known"
+    )
+    place: Verdict = Field("not_sure", description="Taken at the mission's place?")
+    place_from: PlaceFrom | None = None
+    site_village: str | None = Field(None, max_length=80, description="The nearest place for this mission")
+    site_distance_m: int | None = Field(None, ge=0, description="How far from that place it was taken")
+    site_radius_m: int | None = Field(None, ge=0, description="The distance that still counts as there")
+    site_approximate: bool = Field(False, description="The place is a village centre, not the exact spot")
     taken_at: datetime | None = Field(None, description="From the photo's own record, when present")
     time: Verdict = Field("not_sure", description="Taken after the mission was accepted?")
     camera: str | None = Field(None, max_length=80, description="Camera make and model from the metadata")
@@ -103,9 +140,9 @@ class ProofCheck(Model):
     @model_validator(mode="before")
     @classmethod
     def _drop_computed(cls, data: object) -> object:
-        # ai_generated is worked out from the other fields; a stored or echoed copy is ignored.
-        if isinstance(data, dict) and "ai_generated" in data:
-            data = {k: v for k, v in data.items() if k != "ai_generated"}
+        # These are worked out from the other fields; a stored or echoed copy is ignored.
+        if isinstance(data, dict) and data.keys() & COMPUTED:
+            data = {k: v for k, v in data.items() if k not in COMPUTED}
         return data
 
     @computed_field  # type: ignore[prop-decorator]
@@ -118,37 +155,96 @@ class ProofCheck(Model):
             return "possible"
         return "no_signs"
 
-    def flags(self) -> list[str]:
-        """Plain reasons for the teacher to look closely, most serious first."""
-        out = []
+    def _findings(self) -> list[tuple[str, bool]]:
+        """Each reason to look, most serious first, with whether it alone means "look closely"."""
+        out: list[tuple[str, bool]] = []
         if self.reused:
-            out.append("This photo (or one very like it) was sent before")
+            out.append((_REUSED[self.reused_from], True))
         if self.ai_generated == "likely":
-            out.append(f"The photo's own record says it was made by {self.ai_tool}")
+            out.append((f"The photo's own record says it was made by {self.ai_tool}", True))
         elif self.ai_generated == "possible":
             why = (
                 self.ai_clues or "the AI sees signs of an AI image tool"
                 if self.looks_ai_made == "yes"
                 else "its size matches AI image tools and it has no camera details"
             )
-            out.append(f"It may be AI-made: {why}")
+            out.append((f"It may be AI-made: {why}", True))
         if self.shows_task == "not_met":
-            out.append("The AI thinks the photo does not show the task")
+            out.append(("The AI thinks the photo does not show the task", True))
+        if self.place == "not_met" and self.site_distance_m is not None:
+            far = _far(self.site_distance_m)
+            if self.place_from == "photo":
+                out.append((f"The photo was taken {far} from {self.site_village}", True))
+            else:  # the phone's location when sending: the photo may have been sent later from elsewhere
+                text = f"The phone was {far} from {self.site_village} when the proof was sent"
+                out.append((f"{text}; the photo has no location of its own", False))
+        if self.phone_gap_m is not None and self.phone_gap_m > self._gap_allowed():
+            text = f"The phone was {_far(self.phone_gap_m)} from where the photo was taken when it was sent"
+            out.append((f"{text} (fine if it was sent later from elsewhere)", False))
         if self.time == "not_met":
-            out.append("The photo looks older than the mission")
+            out.append(("The photo looks older than the mission", True))
         if self.edited_with:
-            out.append(f"Edited with {self.edited_with}")
+            out.append((f"Edited with {self.edited_with}", False))
         if self.camera is None and self.ai_generated != "likely":
-            out.append(
-                "No camera details in the photo: it may be a screenshot, a download or a forwarded photo"
-            )
+            out.append((NO_CAMERA, False))
+        if self.place == "met" and self.site_approximate:
+            spot = f"Taken in {self.site_village}; the exact spot for this mission is not set yet"
+            out.append((spot, False))
         if self.faces_present:
-            out.append("People's faces are visible; the photo is shown only to you and the student")
+            out.append(("People's faces are visible; the photo is shown only to you and the student", False))
         if self.gps == "missing":
-            out.append("No location in the photo")
+            out.append(
+                (
+                    "No location in the photo; the phone's location is used"
+                    if self.place_from == "phone"
+                    else "No location in the photo or from the phone",
+                    False,
+                )
+            )
         if not self.ai_checked:
-            out.append("The AI photo check was unavailable; please look carefully")
+            out.append(("The AI photo check was unavailable; please look carefully", False))
         return out
+
+    def _gap_allowed(self) -> float:
+        photo = min(self.gps_accuracy_m or 0.0, 100.0)
+        phone = min(self.phone_accuracy_m or 0.0, 2000.0)
+        return PHONE_GAP_M + photo + phone
+
+    def flags(self) -> list[str]:
+        """Plain reasons to look closely, most serious first."""
+        return [text for text, _ in self._findings()]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def look(self) -> Look:
+        """fine when nothing serious was found; closely otherwise. Advice only: a person decides."""
+        return "closely" if any(serious for _, serious in self._findings()) else "fine"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def summary(self) -> str:
+        """One line for the person who confirms the work, worked out in code from the findings."""
+        serious = sum(s for _, s in self._findings())
+        if serious == 0:
+            return "Looks fine"
+        return f"Look closely: {serious} thing{'s' if serious > 1 else ''} to check"
+
+
+NO_CAMERA = "No camera details in the photo: it may be a screenshot, a download or a forwarded photo"
+COMPUTED = frozenset({"ai_generated", "look", "summary"})
+PHONE_GAP_M = 500
+"""The photo's and the phone's locations further apart than this (beyond their accuracy) are noted."""
+
+_REUSED: dict[ReusedFrom | None, str] = {
+    "other_student": "Another student sent this photo (or one very like it) before",
+    "own_other_mission": "The student sent this photo (or one very like it) for another mission",
+    "own_redo": "This is the same photo that was already sent back for a new one",
+    None: "This photo (or one very like it) was sent before",
+}
+
+
+def _far(metres: int) -> str:
+    return f"{metres} m" if metres < 1000 else f"{metres / 1000:.1f} km"
 
 
 class SkillProof(Model):

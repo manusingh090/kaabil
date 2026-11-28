@@ -115,6 +115,11 @@ Server rules:
 
 Newest first.
 
+- 2026-11-28: Proof Checker: place, whose photo, time zone, summary (Jagdeep Singh), 4.5 of `docs/PLAN_NEXT.md`.
+  - Place: the photo's EXIF GPS (and its accuracy), else the phone's location, which `POST /missions/{id}/proof` now takes as optional form fields `lat`, `lng`, `accuracy_m`, against the mission's nearest active `mission_sites` entry (`$geoNear`); its `radius_m`, or 1 km for an `approximate` village-centre site. A phone-only location is a note, not a red flag.
+  - Reuse through an index: `mission_tasks.photo_hash_bands` (8 one-byte bands of the dHash, new index `photo_bands`) finds every photo within 6 bits without reading all hashes; older photos get bands at API startup. It says whose photo it was: `reused_from` other_student, own_other_mission or own_redo (the photo already sent back).
+  - Time read in the zone the photo records (`OffsetTimeOriginal`), India time when there is none.
+  - `ProofCheck` gains `gps_accuracy_m`, `phone_lat`, `phone_lng`, `phone_accuracy_m`, `phone_gap_m`, `place`, `place_from`, `site_village`, `site_distance_m`, `site_radius_m`, `site_approximate`, `reused_from`, and computed `look` (fine or closely) and `summary` ("Looks fine" or "Look closely: N things to check"). Face blurring is paused for the demo. No new dependencies.
 - 2026-11-28: WhatsApp employer vacancies for Village Missions (Diwansu Pilania; merged with main by Jagdeep Singh). The demo uses the Vonage sandbox and the Vercel inbox in `whatsapp_webhook/`. The API collects callbacks and stores one private vacancy per voice note (new collection `employer_jobs`). FFmpeg, Sarvam and OpenRouter prepare the draft. A seeded employer reviews and publishes in the Flutter profile app. Students can view jobs and register interest. Laptop setup and the optional Twilio path are in `server/WHATSAPP_JOBS.md`. The Twilio SDK verifies Twilio request signatures. To sit next to main's Meta WhatsApp client and job worker, the relay client is `integrations/whatsapp_relay.py`, and the vacancy code is `services/employer_job_service.py` (`EmployerJobService`) and `repositories/employer_job_repository.py`. New server dependency: twilio. Needs `ffmpeg` on the machine.
 - 2026-11-28: In-app alerts (Jagdeep Singh), 4.6 of `docs/PLAN_NEXT.md`.
   - Words: `shared/notification_texts.py` holds hand-written en, hi and mr templates per `text_key` (scheme and people's names never translated, mission titles from the catalogue, a plain fallback). `NotificationOut` gains `text` (in `?lang=`, else the account's language) and `target` (`{screen, id}`, worked out in code). New `GET /notifications/unread-count`. Deleting the profile deletes the student's notifications.
@@ -123,7 +128,7 @@ Newest first.
   - New indexes: `notifications.user_unread`, `eligibility_checks.scheme`.
   - App: a bell with the unread count on Home and the mentor home; `profile/screens/alerts_screen.dart` (list in the student's language, tap marks read and opens the scheme, mission, chat, cohort or card). `kaabil_core` `src/notifications.dart` (`NoticeData`; `AlertData` is the teacher's). No push, no Firebase. No new dependencies.
 - 2026-11-28: Gaon Missions on the map (Nikunj).
-  - New collection `mission_sites` (`models/places.py`, 2dsphere `point`): ties a Village Mission to a village with a GPS point and `radius_m`, the area its proof photo should come from. It is what a location-aware Proof Checker will need; that check is not built yet.
+  - New collection `mission_sites` (`models/places.py`, 2dsphere `point`): ties a Village Mission to a village with a GPS point and `radius_m`, the area its proof photo should come from. The Proof Checker checks the place against it (see the Proof Checker entry above).
   - Seeded by `scripts/seed_places.py` from `scripts/data/mission_sites.json` (16 demo village sites).
   - `GET /map` returns them as `kind=mission` pins with `radius_m`; `counts.missions` now counts nearby sites.
   - App: a fourth Near me filter, Gaon Missions. Tapping a mission draws its proof area on the map and says how close the photo must be; Details opens Village Missions.
