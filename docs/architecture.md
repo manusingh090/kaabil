@@ -6,7 +6,7 @@ The full picture is in [KAABIL.md](KAABIL.md). The images are from the Round 2 d
 
 ![App screens](images/app_screens.png)
 
-Login, Home, Know me, My paths and My scholarships, from the student app (`app/lib/main_profile.dart`).
+Home in Hindi, the Kaabil Card with Proofs of Skill, Near me in Marathi, a mentor signing a mission with the Proof Checker, and a mentor's students, from the app (`app/lib/main_profile.dart`) with the `seed_demo` and `seed_showcase` data.
 
 ## System
 
